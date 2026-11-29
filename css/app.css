@@ -1074,3 +1074,47 @@ button.icard2:hover{transform:translateY(-3px)}
 .gsvg .gpt circle{fill:#000;stroke:none}
 .gsvg .gpt text{font:15px "Times New Roman",Times,serif;font-weight:400;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:3px}
 .gsvg .gtl{font:700 18px Arial,sans-serif;fill:#333;stroke-width:4px}
+
+/* ===== تحديث: السؤال ملاصق لمساحة الحل على الجوال والآيباد، بلا أرقام للأسئلة ===== */
+.qhead .shufbtn{margin-inline-start:auto;padding:6px 14px;font-size:.92rem;border-radius:999px;white-space:nowrap}
+.qextra{display:flex;flex-direction:column;gap:6px}
+.qextra .lvlmsg{margin:0}.qextra .ideaLink{margin-top:0}
+@media (max-width:999.98px){
+  .qlayout{display:flex;flex-direction:column}
+  .qside,.qmain{display:contents}
+  .qlayout .card{order:6}
+  .qlayout .qcard{order:1;margin-bottom:8px}
+  .qlayout #wcard{order:2}
+  .qlayout .ckbox{order:3}
+  .qlayout #hints{order:4}
+  .qlayout #res{order:5}
+  .qlayout .qextra{order:6}
+  .qlayout .qnums{order:7}
+  .qlayout .qcard .qtext{margin-bottom:0}
+}
+/* منع قفز الصفحة عند إظهار التلميحات */
+#hints{overflow-anchor:none}
+.hints .fresh{animation:rv .35s ease both}
+/* قاعدة مساعدة تحت القاعدة الرئيسية */
+.rulenote{direction:rtl;text-align:start;background:#FFFBEB;border:1.5px dashed #F59E0B;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:1rem;line-height:1.9;color:#1e293b}
+/* علامة كل مطلوب في السؤال */
+.reqs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:6px}
+.reqs>span{display:inline-flex;align-items:center;gap:6px;background:#EEF2FF;border-radius:10px;padding:2px 12px}
+.reqs i,i.qm{font-style:normal;color:#C62828;font-weight:900;font-size:1.05em}
+.note i.qm{margin-inline-end:4px}
+/* رسم المحصلة في الحل النموذجي */
+.rfwrap{display:block;margin:4px 0}.rfwrap svg{max-width:100%}
+/* الشبكة التفاعلية لرسم المحصلة */
+.vgrid{display:block;margin:10px auto 0;max-width:460px;font-weight:500;font-size:.92rem;text-align:center;font-family:"IBM Plex Sans Arabic",Cairo,sans-serif;line-height:1.6}
+.vgrid .vg-head{color:#374151;margin-bottom:4px}
+.vgrid .vg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.vgrid .vg-svg{direction:ltr;border:1.5px solid #CBD5E1;border-radius:12px;background:#fff;overflow:hidden;touch-action:none}
+.vgrid svg.vg{display:block;width:100%;height:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.vgrid svg.vg.dragging{cursor:grabbing}
+.vgrid .vg-pos{font-family:"Times New Roman",serif;font-size:.95rem;color:#475569;margin-top:2px}
+.vgrid .vg-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.vgrid .vg-btns .btn{padding:6px 12px;font-size:.88rem}
+.vgrid .vg-msg{margin-top:6px;border-radius:10px;padding:6px 10px;font-weight:700}
+.vgrid .vg-msg.ok{background:#DCFCE7;color:#166534}.vgrid .vg-msg.no{background:#FEF2F2;color:#991B1B}
+.vgrid .vg-sol{transition:opacity .5s}
+.vgrid .vg-svg.ok{border-color:#22C55E;box-shadow:0 0 0 3px #BBF7D0}
