@@ -1,0 +1,140 @@
+/* شبكة بيانية تفاعلية لرسم المحصلة: المتجهان مرسومان، والطالب يسحب متجه المحصلة (بالإصبع أو القلم أو الفأرة)
+   إلى مكانه الصحيح بطريقة متوازي الأضلاع أو المثلث، ثم يتحقق من رسمه. */
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e };
+  const C = { a: "#1565C0", b: "#2E7D32", r: "#C62828", ok: "#15803D" };
+  const fmt = (p) => "(" + p[0] + ", " + p[1] + ")";
+  const eq = (p, q) => p[0] === q[0] && p[1] === q[1];
+
+  function build(box) {
+    let D; try { D = JSON.parse(box.dataset.v) } catch (e) { return }
+    box.classList.add("on");
+    const a = D.a, b = D.b, op = D.op || 1, na = D.na || "u", nb = D.nb || "v";
+    const w = op > 0 ? b : [-b[0], -b[1]], r = [a[0] + w[0], a[1] + w[1]];
+    const sg = op > 0 ? "+" : "−", rname = na + sg + nb;
+    /* حدود الشبكة: مربّعة وتتسع للمتجهات والمحصلة مع هامش للسحب */
+    const P = [[0, 0], a, b, w, r];
+    let x0 = Math.min(...P.map(p => p[0])) - 2, x1 = Math.max(...P.map(p => p[0])) + 2, y0 = Math.min(...P.map(p => p[1])) - 2, y1 = Math.max(...P.map(p => p[1])) + 2;
+    let span = Math.max(x1 - x0, y1 - y0, 10);
+    const px = span - (x1 - x0), py = span - (y1 - y0); x0 -= Math.floor(px / 2); x1 = x0 + span; y0 -= Math.floor(py / 2); y1 = y0 + span;
+    const step = span > 16 ? 4 : 2;
+
+    box.innerHTML = `<div class="vg-head"><span class="vg-dot" style="background:${C.r}"></span> اسحب طرفي المتجه الأحمر <b dir="ltr">${rname}</b> (أو اسحبه من منتصفه لتحريكه كاملاً)</div>
+      <div class="vg-svg"></div>
+      <div class="vg-pos" dir="ltr"></div>
+      <div class="vg-btns"><button type="button" class="btn ok vg-check">✔ تحقّق من رسمي</button><button type="button" class="btn vg-copy">➕ نسخة من <span dir="ltr">${op > 0 ? nb : "−" + nb}</span> (للمثلث)</button><button type="button" class="btn ghost vg-reset">↺ إعادة</button></div>
+      <div class="vg-msg" hidden></div>`;
+    const m = 0.7, svg = el("svg", { direction: "ltr", viewBox: `${x0 - m} ${-(y1 + m)} ${span + 2 * m} ${span + 2 * m}`, class: "vg", role: "img", "aria-label": "شبكة بيانية لرسم المحصلة" });
+    box.querySelector(".vg-svg").appendChild(svg);
+    const uid = "vg" + Math.random().toString(36).slice(2, 7), defs = el("defs", {}, svg);
+    for (const [k, col] of Object.entries({ a: C.a, b: C.b, r: C.r, k: "#111", ok: C.ok })) {
+      const mk = el("marker", { id: uid + k, markerUnits: "userSpaceOnUse", markerWidth: .5, markerHeight: .5, refX: .46, refY: .25, orient: "auto", viewBox: "0 0 .5 .5" }, defs);
+      el("path", { d: "M0,0L.5,.25L0,.5z", fill: col }, mk);
+    }
+    const G = el("g", {}, svg);
+    for (let x = x0; x <= x1; x++) el("line", { x1: x, y1: -y0, x2: x, y2: -y1, stroke: x % 5 ? "#E5E7EB" : "#CBD5E1", "stroke-width": .03 }, G);
+    for (let y = y0; y <= y1; y++) el("line", { x1: x0, y1: -y, x2: x1, y2: -y, stroke: y % 5 ? "#E5E7EB" : "#CBD5E1", "stroke-width": .03 }, G);
+    el("line", { x1: x0, y1: 0, x2: x1 + .45, y2: 0, stroke: "#111", "stroke-width": .05, "marker-end": `url(#${uid}k)` }, G);
+    el("line", { x1: 0, y1: -y0, x2: 0, y2: -(y1 + .45), stroke: "#111", "stroke-width": .05, "marker-end": `url(#${uid}k)` }, G);
+    const txt = (x, y, s, at) => { const t = el("text", Object.assign({ x, y, "font-size": .42, "font-family": "Times New Roman", fill: "#374151" }, at || {}), G); t.textContent = s; return t };
+    for (let x = x0 + 1; x < x1; x++) if (x && x % step === 0) txt(x, .55, x, { "text-anchor": "middle" });
+    for (let y = y0 + 1; y < y1; y++) if (y && y % step === 0) txt(-.15, -y + .14, y, { "text-anchor": "end" });
+    txt(x1 - .1, -.25, "x", { "font-style": "italic", "font-size": .5 }); txt(.15, -(y1 - .25), "y", { "font-style": "italic", "font-size": .5 });
+    const arrow = (p, q, col, k, sw, da, par) => el("line", Object.assign({ x1: p[0], y1: -p[1], x2: q[0], y2: -q[1], stroke: col, "stroke-width": sw || .09, "stroke-linecap": "round", "marker-end": `url(#${uid}${k})` }, da ? { "stroke-dasharray": da } : {}), par || G);
+    const name = (p, s, col) => { const L = Math.hypot(p[0], p[1]) || 1, cr = p[0] * r[1] - p[1] * r[0], sd = cr > 0 ? 1 : -1, nx = p[1] / L, ny = -p[0] / L;
+      const t = txt(p[0] * .55 + sd * nx * .55, -(p[1] * .55 + sd * ny * .55) + .17, s, { "text-anchor": "middle", "font-weight": "bold", "font-style": "italic", "font-size": .55, fill: col }); return t };
+    arrow([0, 0], a, C.a, "a"); arrow([0, 0], b, C.b, "b");
+    name(a, na, C.a); name(b, nb, C.b);
+    /* طبقة الحل (تظهر بعد التحقق الصحيح) */
+    const S = el("g", { opacity: 0, class: "vg-sol" }, svg);
+    const dsh = (p, q) => el("line", { x1: p[0], y1: -p[1], x2: q[0], y2: -q[1], stroke: "#6B7280", "stroke-width": .05, "stroke-dasharray": ".22 .16" }, S);
+    dsh(a, r); dsh(w, r); if (op < 0) arrow([0, 0], w, C.b, "b", .07, ".25 .18", S);
+
+    /* النسخة القابلة للسحب من v (أو −v) لطريقة المثلث */
+    const CP = el("g", { class: "vg-cp", style: "display:none;cursor:move" }, svg);
+    const cpLine = arrow([0, 0], w, C.b, "b", .08, ".25 .16", CP), cpHit = el("line", { x1: 0, y1: 0, x2: 0, y2: 0, stroke: "transparent", "stroke-width": .9, "stroke-linecap": "round" }, CP);
+    const cpLab = el("text", { "font-size": .5, "font-weight": "bold", "font-style": "italic", "font-family": "Times New Roman", fill: C.b, "text-anchor": "middle" }, CP); cpLab.textContent = op > 0 ? nb : "−" + nb;
+
+    /* المحصلة القابلة للسحب */
+    const RG = el("g", { class: "vg-r" }, svg);
+    const rLine = arrow([0, 0], [1, 1], C.r, "r", .12, null, RG);
+    const rHit = el("line", { stroke: "transparent", "stroke-width": .9, "stroke-linecap": "round", style: "cursor:move" }, RG);
+    const tailC = el("circle", { r: .2, fill: "#fff", stroke: C.r, "stroke-width": .07 }, RG), headC = el("circle", { r: .2, fill: C.r }, RG);
+    const tailH = el("circle", { r: .62, fill: "transparent", style: "cursor:grab" }, RG), headH = el("circle", { r: .62, fill: "transparent", style: "cursor:grab" }, RG);
+    const rLab = el("text", { "font-size": .48, "font-weight": "bold", "font-family": "Times New Roman", fill: C.r, "text-anchor": "middle" }, RG); rLab.textContent = rname;
+
+    /* موضع البداية: أبعد مكان عن المتجهين والمحصلة الصحيحة حتى لا يكشف الحل */
+    const keys = []; for (const v of [a, b, w, r]) for (let k = 0; k <= 8; k++) keys.push([v[0] * k / 8, v[1] * k / 8]);
+    keys.push(a.map((x, i) => x + (r[i] - a[i]) / 2), w.map((x, i) => x + (r[i] - w[i]) / 2));
+    let best = null, bs = -1;
+    for (let tx = x0 + 1; tx <= x1 - 1; tx++) for (let ty = y0 + 1; ty <= y1 - 1; ty++) {
+      const hx = tx + 2, hy = ty + 1; if (hx > x1 - 1 || hy > y1 - 1) continue;
+      let sc = 1e9; for (const q of keys) for (const f of [0, .5, 1]) sc = Math.min(sc, Math.hypot(tx + 2 * f - q[0], ty + f - q[1]));
+      if (sc > bs) { bs = sc; best = [tx, ty] }
+    }
+    const far = best || [x0 + 1, y0 + 1];
+    const init = () => ({ t: far.slice(), h: [far[0] + 2, far[1] + 1], c: [0, 0], cpOn: false });
+    let st = init(), done = false;
+    const clamp = p => [Math.max(x0, Math.min(x1, p[0])), Math.max(y0, Math.min(y1, p[1]))];
+    const draw = () => {
+      const t = st.t, h = st.h;
+      for (const [e, p, q] of [[rLine, t, h], [rHit, t, h]]) { e.setAttribute("x1", p[0]); e.setAttribute("y1", -p[1]); e.setAttribute("x2", q[0]); e.setAttribute("y2", -q[1]) }
+      tailC.setAttribute("cx", t[0]); tailC.setAttribute("cy", -t[1]); tailH.setAttribute("cx", t[0]); tailH.setAttribute("cy", -t[1]);
+      headC.setAttribute("cx", h[0]); headC.setAttribute("cy", -h[1]); headH.setAttribute("cx", h[0]); headH.setAttribute("cy", -h[1]);
+      const L = Math.hypot(h[0] - t[0], h[1] - t[1]) || 1, nx = -(h[1] - t[1]) / L, ny = (h[0] - t[0]) / L, sd = (h[0] - t[0]) >= 0 ? 1 : -1;
+      rLab.setAttribute("x", (t[0] + h[0]) / 2 + nx * .5 * sd); rLab.setAttribute("y", -((t[1] + h[1]) / 2 + ny * .5 * sd) + .16);
+      const c = st.c, ce = [c[0] + w[0], c[1] + w[1]];
+      for (const e of [cpLine, cpHit]) { e.setAttribute("x1", c[0]); e.setAttribute("y1", -c[1]); e.setAttribute("x2", ce[0]); e.setAttribute("y2", -ce[1]) }
+      cpLab.setAttribute("x", c[0] + w[0] * .5 + .45); cpLab.setAttribute("y", -(c[1] + w[1] * .5) + .17);
+      CP.style.display = st.cpOn ? "" : "none";
+      box.querySelector(".vg-pos").innerHTML = `<span style="color:${C.r}">${rname}</span>: from ${fmt(t)} to ${fmt(h)}`;
+    };
+    /* السحب: Pointer Events تعمل مع الإصبع والقلم الإلكتروني والفأرة */
+    const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, -q.y] };
+    let drag = null;
+    const start = (kind) => e => {
+      if (done && kind !== "c") return;
+      e.preventDefault(); e.stopPropagation();
+      const p = pt(e); drag = { kind, p0: p, t0: st.t.slice(), h0: st.h.slice(), c0: st.c.slice(), id: e.pointerId };
+      try { svg.setPointerCapture(e.pointerId) } catch (x) {}
+      box.querySelector(".vg-msg").hidden = true; svg.classList.add("dragging");
+    };
+    tailH.addEventListener("pointerdown", start("t")); headH.addEventListener("pointerdown", start("h")); rHit.addEventListener("pointerdown", start("m"));
+    cpHit.addEventListener("pointerdown", start("c")); cpLine.addEventListener("pointerdown", start("c"));
+    svg.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return; e.preventDefault();
+      const p = pt(e), dx = Math.round(p[0] - drag.p0[0]), dy = Math.round(p[1] - drag.p0[1]);
+      if (drag.kind === "t") { const n = clamp([Math.round(p[0]), Math.round(p[1])]); if (!eq(n, st.h)) st.t = n }
+      else if (drag.kind === "h") { const n = clamp([Math.round(p[0]), Math.round(p[1])]); if (!eq(n, st.t)) st.h = n }
+      else if (drag.kind === "m") { const t = clamp([drag.t0[0] + dx, drag.t0[1] + dy]), h = clamp([drag.h0[0] + dx, drag.h0[1] + dy]); if (h[0] - t[0] === drag.h0[0] - drag.t0[0] && h[1] - t[1] === drag.h0[1] - drag.t0[1]) { st.t = t; st.h = h } }
+      else { const c = clamp([drag.c0[0] + dx, drag.c0[1] + dy]), ce = clamp([c[0] + w[0], c[1] + w[1]]); if (ce[0] - c[0] === w[0] && ce[1] - c[1] === w[1]) st.c = c }
+      draw();
+    });
+    const end = e => { if (drag && e.pointerId === drag.id) { drag = null; svg.classList.remove("dragging") } };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+
+    const msg = (html, ok) => { const d = box.querySelector(".vg-msg"); d.innerHTML = html; d.className = "vg-msg " + (ok ? "ok" : "no"); d.hidden = false };
+    box.querySelector(".vg-check").onclick = () => {
+      const t = st.t, h = st.h;
+      const par = eq(t, [0, 0]) && eq(h, r), tri = op < 0 && eq(t, b) && eq(h, a);
+      if (par || tri) {
+        done = true; S.setAttribute("opacity", 1); RG.classList.add("ok"); box.querySelector(".vg-svg").classList.add("ok");
+        msg(par ? `✔ أحسنت! المحصلة <b dir="ltr">${rname}</b> تبدأ من نقطة الأصل وتنتهي عند <b dir="ltr">${fmt(r)}</b> — قطر متوازي الأضلاع${op < 0 ? ` المرسوم على <span dir="ltr">${na}</span> و<span dir="ltr">−${nb}</span>` : ""}.`
+          : `✔ أحسنت! (طريقة المثلث) المتجه من رأس <span dir="ltr">${nb}</span> إلى رأس <span dir="ltr">${na}</span> يمثّل <b dir="ltr">${rname}</b> ويكافئ المتجه من الأصل إلى <b dir="ltr">${fmt(r)}</b>.`, true);
+        return;
+      }
+      const dv = [h[0] - t[0], h[1] - t[1]];
+      if (eq(dv, r)) msg(`طول المحصلة واتجاهها صحيحان ✓ لكن ابدأها من نقطة الأصل (ذيل <span dir="ltr">${na}</span> و<span dir="ltr">${nb}</span>)${op < 0 ? `، أو من رأس <span dir="ltr">${nb}</span> إلى رأس <span dir="ltr">${na}</span>` : ""}.`, false);
+      else if (eq(t, [0, 0])) msg(`البداية صحيحة ✓ لكن رأس المحصلة ليس في مكانه. ${op > 0 ? `أكمل متوازي الأضلاع على <span dir="ltr">${na}</span> و<span dir="ltr">${nb}</span>، أو انقل نسخة من <span dir="ltr">${nb}</span> إلى رأس <span dir="ltr">${na}</span>.` : `ارسم <span dir="ltr">−${nb}</span> (عكس اتجاه <span dir="ltr">${nb}</span>) ثم أكمل متوازي الأضلاع مع <span dir="ltr">${na}</span>.`}`, false);
+      else msg(`ابدأ المحصلة من نقطة الأصل — من ذيل المتجهين — ثم حدّد رأسها${op > 0 ? "" : `، أو ارسمها من رأس <span dir="ltr">${nb}</span> إلى رأس <span dir="ltr">${na}</span>`}.`, false);
+    };
+    box.querySelector(".vg-copy").onclick = () => { st.cpOn = !st.cpOn; draw() };
+    box.querySelector(".vg-reset").onclick = () => {
+      st = init(); done = false; S.setAttribute("opacity", 0); RG.classList.remove("ok"); box.querySelector(".vg-svg").classList.remove("ok");
+      box.querySelector(".vg-msg").hidden = true; draw();
+    };
+    draw();
+  }
+  window.IMZ_VEC = { mount(root) { (root || document).querySelectorAll(".vgrid[data-v]:not(.on)").forEach(build) } };
+})();
