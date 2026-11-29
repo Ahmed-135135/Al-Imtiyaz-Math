@@ -1118,3 +1118,26 @@ button.icard2:hover{transform:translateY(-3px)}
 .vgrid .vg-msg.ok{background:#DCFCE7;color:#166534}.vgrid .vg-msg.no{background:#FEF2F2;color:#991B1B}
 .vgrid .vg-sol{transition:opacity .5s}
 .vgrid .vg-svg.ok{border-color:#22C55E;box-shadow:0 0 0 3px #BBF7D0}
+/* ===== تركيز العين على السؤال: أدوات صغيرة هادئة + صندوق سؤال بارز ===== */
+.qtools{display:flex;align-items:center;gap:6px;margin-bottom:10px;min-height:0}
+.qtools .tsp{flex:1}
+.qtools .tlabel{font-size:.82rem;color:#64748B;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.qtools .tbtn{min-height:32px;height:32px;border:1px solid #E2E8F0;background:#F8FAFC;color:#475569;border-radius:999px;padding:0 10px;font:inherit;font-size:.8rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:none;text-shadow:none;margin:0;transform:none}
+.qtools .tbtn:hover{background:#EEF2FF;color:#4338CA}
+.qtools .tshuf{width:32px;padding:0;justify-content:center;font-size:1rem}
+.qtools .rulebtn{background:#F8FAFC;color:#475569}
+.qtools .rulebtn.on{background:#EEF2FF;color:#4338CA;box-shadow:none;border-color:#C7D2FE}
+.seg{display:inline-flex;background:#F1F5F9;border-radius:999px;padding:3px;gap:2px}
+.seg .sg{min-height:26px;height:26px;border:0;background:transparent;color:#94A3B8;font:inherit;font-size:.76rem;font-weight:700;padding:0 10px;border-radius:999px;cursor:pointer;box-shadow:none;text-shadow:none;transform:none}
+.seg .sg.cur{background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.seg .sg.l1.cur{color:#15803D}.seg .sg.l2.cur{color:#B45309}.seg .sg.l3.cur{color:#B91C1C}
+.qbox{background:#fff;border:1.5px solid #E0E7FF;border-inline-start:5px solid #4F46E5;border-radius:14px;padding:14px 14px 12px;box-shadow:0 2px 10px rgba(79,70,229,.08)}
+.qbox .qtext{margin:0;font-size:1.42rem;line-height:1.95;color:#0F172A}
+@media (max-width:560px){.qbox{padding:12px 10px 10px}.qbox .qtext{font-size:1.2rem}.qtools .tbtn span{display:none}.qtools .rulebtn{width:32px;padding:0;justify-content:center}}
+/* أدوات مساحة الحل: صغيرة ومسطّحة حتى لا تنافس السؤال */
+#wcard .wtitle{font-size:.95rem;color:#64748B;margin:0 0 6px}
+#wcard .tools{gap:4px;flex-wrap:wrap;margin-bottom:6px}
+#wcard .tools>button,#wcard .tools .pen-wrap>button{min-height:30px;height:30px;padding:0 9px;font-size:.76rem;font-weight:700;border-radius:999px;border:1px solid #E2E8F0;background:#F8FAFC;color:#475569;box-shadow:none;text-shadow:none;transform:none}
+#wcard .tools>button.on,#wcard .tools .pen-wrap>button.on{background:#EEF2FF;border-color:#C7D2FE;color:#4338CA}
+#wcard .tools .sw{width:10px;height:10px}
+#wcard .cap{font-size:.74rem;color:#94A3B8;line-height:1.6;margin:4px 0}

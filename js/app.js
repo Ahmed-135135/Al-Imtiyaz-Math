@@ -539,11 +539,15 @@ function renderTrain(n, i, l, review, qid) {
   const d = L.ideas[i - 1], vid = videoFor(n, "ideas", i);
   /* بلا أرقام للأسئلة: زر واحد لسؤال عشوائي */
   const canMore = review || CUR.pool.length > 1;
-  const nav = canMore ? `<button class="btn shufbtn" onclick="A.again()" title="سؤال آخر عشوائي"><span class="ico3d">🎲</span> سؤال آخر</button>` : "";
-  const top = `<div class="card qcard"><div class="qhead"><span class="chip">الفكرة ${i}: ${esc(d.n)}</span>${d.r ? `<button class="rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : ""}${review ? `<span class="chip">🎲 ${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"}</span>` : ""}${nav}</div>
-    ${review ? `<div class="qhead"><span class="chip" style="color:var(--l${l})">${LE(n, i, l)} ${LN(n, i, l)}</span></div>` : d.flat ? "" : `<div class="lvlrow">${[1, 2, 3].map(x => d.ex.some(e => e.lvl === x) ? `<button class="lvl l${x} ${x === l ? "cur" : ""}" onclick="A.level(${x})">${LVLE[x]} ${LVLN[x]}</button>` : "").join("")}</div>`}
+  /* شريط أدوات هادئ ورفيع فوق السؤال: المستويات + القاعدة + سؤال آخر — والسؤال هو العنصر البارز */
+  const nav = canMore ? `<button class="tbtn tshuf" onclick="A.again()" title="سؤال آخر عشوائي" aria-label="سؤال آخر">🎲</button>` : "";
+  const ruleB = d.r ? `<button class="tbtn rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}" title="القاعدة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : "";
+  const seg = review ? `<span class="tlabel">${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"} · <b style="color:var(--l${l})">${LN(n, i, l)}</b></span>`
+    : d.flat ? `<span class="tlabel">${esc(d.n)}</span>`
+    : `<div class="seg" role="tablist">${[1, 2, 3].map(x => d.ex.some(e => e.lvl === x) ? `<button class="sg l${x} ${x === l ? "cur" : ""}" onclick="A.level(${x})" role="tab" aria-selected="${x === l}">${LVLN[x]}</button>` : "").join("")}</div>`;
+  const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
-    <p class="qtext">${CUR.ex.q}</p></div>`;
+    <div class="qbox"><p class="qtext">${CUR.ex.q}</p></div></div>`;
   const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة ${i}</button>` : "");
   view().innerHTML = `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, "الفكرة " + i + ": " + d.n, n + "|i" + i);
