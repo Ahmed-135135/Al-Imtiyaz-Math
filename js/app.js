@@ -582,7 +582,7 @@ function solveHtml() {
   return `<div class="card" id="wcard">
     <h3 class="wtitle">✍️ مساحة الحل</h3>
     <div class="tools" id="tools">
-      <div class="pen-wrap"><button id="penbtn" class="on"><span class="sw" id="pensw"></span> القلم ▾</button>
+      <div class="pen-wrap"><button id="penbtn"><span class="sw" id="pensw"></span> القلم ▾</button>
         <div class="pen-menu" id="penmenu" hidden>
           <div class="pm-lbl">اللون</div><div class="pm-row">
             <button data-c="#111111"><span class="sw" style="background:#111"></span> أسود</button>
@@ -595,7 +595,7 @@ function solveHtml() {
     </div>
     <div class="pad" id="padw"><canvas id="pad" aria-label="صفحة مسطّرة للكتابة"></canvas></div>
     <button class="padh" id="padh" type="button" title="اسحب لتكبير مساحة الحل أو تصغيرها، أو المس لإضافة سطر"><span></span></button>
-    <p class="cap">اكتب كل خطوة في سطر — تكبر المساحة تلقائياً عندما تصل لآخر سطر، ويمكنك سحب المقبض أسفلها. إذا كنت تكتب بالقلم الإلكتروني فعّل «✋ تمرير بالإصبع».</p>
+    <p class="cap">اكتب كل خطوة في سطر — تكبر المساحة تلقائياً عندما تصل لآخر سطر، ويمكنك سحب المقبض أسفلها. الإصبع يمرّر الصفحة، فاضغط «القلم» لتكتب بإصبعك. القلم الإلكتروني يكتب دائماً.</p>
     <details class="typed-box" id="typedbox"><summary>⌨️ أو اكتب حلّك بالمعادلات</summary><div id="mlines" style="margin-top:8px"></div><button class="addln" id="addln">+ سطر جديد</button></details>
     <div class="actions"><button class="btn lg hintbtn" id="hintbtn"></button><button class="btn ok lg" id="cmpbtn"></button></div>
   </div>
@@ -603,10 +603,11 @@ function solveHtml() {
 }
 
 /* ---------- لوح الكتابة ---------- */
-const TOOL = { c: "#111111", w: 2.5, e: false }; let PAN = false, ro = null;
+/* الوضع الافتراضي على الأجهزة اللمسية: التمرير بالإصبع، ويتحوّل للكتابة عند اختيار القلم */
+const TOOL = { c: "#111111", w: 2.5, e: false }; let PAN = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer:coarse)").matches, ro = null;
 function mountSolve() {
   const k = CUR.key; const A0 = ANS[k] || (ANS[k] = { s: [], H: 192, tx: [""], ink: null, show: false, hint: 0 });
-  CUR.A = A0; const a = att(k);
+  CUR.A = A0; const a = att(k); TOOL.e = false; /* سؤال جديد يبدأ بلا ممحاة */
   CUR.A.hint = Math.max(CUR.A.hint, 0);
   const cv = $("#pad"), cx = cv.getContext("2d"), wrap = $("#padw");
   const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -650,15 +651,15 @@ function mountSolve() {
   /* الأدوات */
   const penbtn = $("#penbtn"), menu = $("#penmenu");
   const upd = () => {
-    penbtn.classList.toggle("on", !TOOL.e); $("#eraser").classList.toggle("on", TOOL.e); $("#pensw").style.background = TOOL.c;
+    penbtn.classList.toggle("on", !PAN && !TOOL.e); $("#eraser").classList.toggle("on", !PAN && TOOL.e); $("#pensw").style.background = TOOL.c;
     menu.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", b.dataset.c === TOOL.c));
     menu.querySelectorAll("[data-w]").forEach(b => b.classList.toggle("on", +b.dataset.w === TOOL.w));
     $("#pan").classList.toggle("on", PAN); wrap.classList.toggle("panmode", PAN);
   };
-  penbtn.onclick = e => { e.stopPropagation(); if (TOOL.e) TOOL.e = false; else menu.hidden = !menu.hidden; upd() };
-  menu.onclick = e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) { TOOL.c = b.dataset.c; menu.hidden = true } if (b.dataset.w) TOOL.w = +b.dataset.w; TOOL.e = false; upd() };
-  $("#eraser").onclick = () => { TOOL.e = !TOOL.e; menu.hidden = true; upd() };
-  $("#pan").onclick = () => { PAN = !PAN; upd() };
+  penbtn.onclick = e => { e.stopPropagation(); if (PAN || TOOL.e) { PAN = false; TOOL.e = false; menu.hidden = true } else menu.hidden = !menu.hidden; upd() };
+  menu.onclick = e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) { TOOL.c = b.dataset.c; menu.hidden = true } if (b.dataset.w) TOOL.w = +b.dataset.w; TOOL.e = false; PAN = false; upd() };
+  $("#eraser").onclick = () => { TOOL.e = PAN ? true : !TOOL.e; PAN = false; menu.hidden = true; upd() };
+  $("#pan").onclick = () => { PAN = !PAN; menu.hidden = true; upd() };
   $("#undo").onclick = () => { A0.s.pop(); redraw(); shrink(); onInk() };
   /* مقبض أسفل مساحة الحل: اسحبه لتكبير المساحة أو تصغيرها، أو المسه لإضافة سطر */
   const hdl = $("#padh"); let hd = null;
