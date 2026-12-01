@@ -152,7 +152,9 @@
   };
   B.teacherLogin = async function (email, password) {
     const c = B.teacherClient(); if (!c) throw new Error("nosupabase");
-    const { data, error } = await c.auth.signInWithPassword({ email: String(email || "").trim(), password: password || "" });
+    /* لوحة مفاتيح الجوال قد تضيف حرفاً كبيراً أو مسافة: نوحّد البريد ونحذف المسافات من طرفي كلمة المرور */
+    const em = String(email || "").replace(/\s+/g, "").toLowerCase(), pw = String(password || "").replace(/^\s+|\s+$/g, "");
+    const { data, error } = await c.auth.signInWithPassword({ email: em, password: pw });
     if (error) throw error; return data;
   };
   /* لوحة المعلم: آخر النتائج أولاً */

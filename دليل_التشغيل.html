@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل تشغيل منصة الامتياز</title>
+<style>
+@font-face{font-family:Cairo;font-weight:400;src:url(vendor/fonts/cairo-arabic-400-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:800;src:url(vendor/fonts/cairo-arabic-800-normal.woff2)}
+body{margin:0;background:#F3F5FA;color:#0F172A;font-family:Cairo,Tahoma,sans-serif;line-height:1.9}
+main{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+h1{color:#1B2A57;font-size:1.7rem;margin:10px 0 0}
+h2{color:#1B2A57;font-size:1.25rem;margin:28px 0 8px;border-bottom:2px solid #D9DEEA;padding-bottom:4px}
+.step{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.07);padding:14px 18px;margin:12px 0}
+.step h3{margin:0 0 6px;color:#D7263D;font-size:1.05rem}
+ol,ul{padding-inline-start:22px;margin:6px 0}
+code,.ltr{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;background:#EEF2FF;border-radius:6px;padding:1px 6px;font-size:.92em}
+pre{direction:ltr;text-align:left;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:12px;overflow-x:auto;font-size:.85rem;line-height:1.6}
+.note{background:#FFF7ED;border-right:4px solid #EA580C;border-radius:10px;padding:10px 14px;margin:10px 0}
+.ok{background:#F0FDF4;border-right:4px solid #16A34A;border-radius:10px;padding:10px 14px;margin:10px 0}
+b{color:#1B2A57}
+</style>
+</head>
+<body><main>
+<h1>دليل تشغيل منصة «الامتياز في الرياضيات»</h1>
+<p>المرحلة الأولى: تطبيق الطالب للوحدة الرابعة، ودخول كل طالب برمز خاص، وصفحة المعلم لإضافة الطلاب. الإعداد يتم مرة واحدة ويستغرق نحو 15–20 دقيقة.</p>
+
+<h2>ما الذي في المجلد؟</h2>
+<ul>
+<li><code>index.html</code> — تطبيق الطالب.</li>
+<li><code>teacher.html</code> — صفحة المعلم (إضافة الطلاب ورموزهم).</li>
+<li><code>js/config.js</code> — <b>الإعدادات</b>: إعدادات Firebase وأسماء الوحدات والدروس.</li>
+<li><code>js/videos.js</code> — <b>روابط فيديوهات يوتيوب</b> لكل فكرة وتمرين.</li>
+<li><code>data/unit4.js</code> — محتوى الوحدة الرابعة (الأفكار والتمارين والحلول).</li>
+<li><code>pdf/</code> — أوراق الطالب والحلول بصيغة PDF.</li>
+<li><code>firestore.rules</code> — قواعد الأمان التي تلصقها في Firebase.</li>
+</ul>
+
+<h2>أولاً: جرّب المنصة الآن (بدون أي إعداد)</h2>
+<div class="step">
+<p>افتح الملف <code>index.html</code> بالضغط عليه مرتين (يفضّل متصفح Chrome)، وادخل بالرمز <code>DEMO1</code>.</p>
+<p>هذا «وضع التجربة»: كل شيء يعمل، لكن التقدّم يُحفظ على جهازك فقط. بعد ربط Firebase يختفي وضع التجربة تلقائياً.</p>
+</div>
+
+<h2>ثانياً: إنشاء مشروع Firebase (قاعدة البيانات ورموز الطلاب)</h2>
+<div class="step"><h3>الخطوة 1 — إنشاء المشروع</h3>
+<ol><li>ادخل إلى <span class="ltr">console.firebase.google.com</span> بحساب Google الخاص بك.</li>
+<li>اضغط <b>Create a project</b>، واكتب اسماً مثل <code>imtiyaz-math</code>.</li>
+<li>يمكنك إيقاف Google Analytics — لا نحتاجه. ثم <b>Create project</b>.</li></ol>
+<div class="ok">لا تحتاج بطاقة دفع: الخطة المجانية (Spark) تكفي لعدد كبير من الطلاب. لا تضغط على أي زر ترقية إلى Blaze.</div></div>
+
+<div class="step"><h3>الخطوة 2 — تفعيل الدخول</h3>
+<ol><li>من القائمة الجانبية: <b>Build ← Authentication ← Get started</b>.</li>
+<li>تبويب <b>Sign-in method</b> ← اختر <b>Email/Password</b> ← فعّل الخيار الأول ← <b>Save</b>.</li></ol></div>
+
+<div class="step"><h3>الخطوة 3 — إنشاء حساب المعلم (حسابك)</h3>
+<ol><li>في Authentication ← تبويب <b>Users</b> ← <b>Add user</b>.</li>
+<li>اكتب بريدك الإلكتروني وكلمة مرور قوية. هذا الحساب تدخل به إلى صفحة المعلم فقط.</li></ol></div>
+
+<div class="step"><h3>الخطوة 4 — إنشاء قاعدة البيانات</h3>
+<ol><li><b>Build ← Firestore Database ← Create database</b>.</li>
+<li>اختر موقعاً قريباً (مثل الشرق الأوسط أو أوروبا) ← <b>Next</b>.</li>
+<li>اختر <b>Start in production mode</b> ← <b>Create</b>.</li></ol></div>
+
+<div class="step"><h3>الخطوة 5 — قواعد الأمان (مهمة جداً)</h3>
+<ol><li>داخل Firestore افتح تبويب <b>Rules</b>.</li>
+<li>احذف النص الموجود، وانسخ محتوى الملف <code>firestore.rules</code> كاملاً والصقه.</li>
+<li>استبدل <code>TEACHER_EMAIL</code> ببريدك الذي أنشأته في الخطوة 3 (مع إبقاء علامتي التنصيص).</li>
+<li>اضغط <b>Publish</b>.</li></ol>
+<div class="note">هذه القواعد تضمن أن كل طالب يرى بياناته فقط، وأنك وحدك ترى بيانات الجميع وأرقام أولياء الأمور.</div></div>
+
+<div class="step"><h3>الخطوة 6 — ربط المنصة بالمشروع</h3>
+<ol><li>اضغط رمز الترس ⚙️ بجانب <b>Project Overview</b> ← <b>Project settings</b>.</li>
+<li>في الأسفل عند <b>Your apps</b> اضغط رمز الويب <code>&lt;/&gt;</code>، واكتب اسماً مثل <code>imtiyaz-web</code> ← <b>Register app</b>.</li>
+<li>سيظهر لك نص فيه <code>firebaseConfig</code>. انسخ القيم الست والصقها في الملف <code>js/config.js</code> هكذا:</li></ol>
+<pre>firebase: {
+  apiKey: "AIza....",
+  authDomain: "imtiyaz-math.firebaseapp.com",
+  projectId: "imtiyaz-math",
+  storageBucket: "imtiyaz-math.firebasestorage.app",
+  messagingSenderId: "1234567890",
+  appId: "1:1234567890:web:abc123"
+},</pre>
+<p>افتح الملف بالمفكرة (Notepad) أو أي محرر نصوص، واحفظه.</p></div>
+
+<h2>ثالثاً: رفع المنصة على الإنترنت (Netlify)</h2>
+<div class="step"><h3>الخطوة 7 — الرفع بالسحب والإفلات</h3>
+<ol><li>أنشئ حساباً مجانياً في <span class="ltr">netlify.com</span> (حتى لا يُحذف الموقع لاحقاً).</li>
+<li>ادخل إلى <span class="ltr">app.netlify.com/drop</span>.</li>
+<li>اسحب <b>مجلد المنصة كاملاً</b> (المجلد الذي فيه <code>index.html</code>) وأفلته في المربع.</li>
+<li>خلال ثوانٍ يظهر رابط ينتهي بـ <code>netlify.app</code> — هذا رابط منصتك.</li>
+<li>من <b>Site configuration ← Change site name</b> يمكنك تغيير الاسم إلى شيء مثل <code>imtiyaz-math</code>.</li></ol>
+<div class="note">إذا لم يفتح الرابط عند الطلاب وطُلب منهم تسجيل دخول، فالموقع مضبوط على «خاص»: غيّره إلى عام من إعدادات الموقع في Netlify.</div></div>
+
+<div class="step"><h3>الخطوة 8 — إضافة الطلاب</h3>
+<ol><li>افتح <span class="ltr">رابط-منصتك/teacher.html</span> وادخل ببريدك وكلمة مرورك.</li>
+<li>اكتب اسم الطالب ورقم جوال ولي الأمر (مع رمز الدولة، بدون +) ← <b>إضافة وإنشاء رمز</b>.</li>
+<li>يظهر رمز من 6 خانات — أعطه للطالب. من الجدول يمكنك <b>إيقاف</b> أي طالب في أي وقت.</li></ol>
+<div class="note">لا ترسل رابط <code>teacher.html</code> للطلاب. حتى لو فتحوه فلن يستطيعوا الدخول، لكن الأفضل أن يبقى عندك.</div></div>
+
+<h2>رابعاً: تثبيت التطبيق عند الطالب</h2>
+<div class="step">
+<p>أرسل للطالب الرابط ورمزه. داخل التطبيق زر <b>«📲 ثبّت التطبيق على جهازك»</b> يعرف نوع الجهاز تلقائياً: إما أن يثبّت مباشرة، أو يعرض خطوات التثبيت المناسبة لجهاز الطالب. للرجوع إليها:</p>
+<ul>
+<li><b>آيفون وآيباد:</b> يفتح الرابط في <b>Safari</b> ← زر المشاركة ⬆️ ← <b>إضافة إلى الشاشة الرئيسية</b> ← <b>إضافة</b>.</li>
+<li><b>سامسونج (متصفح سامسونج):</b> القائمة ☰ أسفل الشاشة ← <b>إضافة الصفحة إلى</b> ← <b>الشاشة الرئيسية</b>. (أو من Chrome: القائمة ⋮ ← <b>تثبيت التطبيق</b>).</li>
+<li><b>هواوي:</b> يفتح الرابط في <b>متصفح هواوي</b> ← القائمة ← <b>إضافة إلى الشاشة الرئيسية</b> أو <b>تثبيت</b>. في بعض الأجهزة تظهر الأيقونة في قائمة التطبيقات، فيسحبها الطالب إلى الشاشة الرئيسية.</li>
+<li><b>أندرويد الأخرى (Chrome):</b> القائمة ⋮ ← <b>تثبيت التطبيق</b>.</li>
+<li><b>الكمبيوتر (ويندوز أو ماك):</b> في Chrome أو Edge اضغط أيقونة التثبيت في شريط العنوان. وفي Safari على الماك: قائمة <b>ملف</b> ← <b>إضافة إلى Dock</b>. ويمكن أيضاً استخدام المنصة مباشرة من المتصفح دون تثبيت.</li>
+</ul>
+<div class="ok">التطبيق يتكيّف تلقائياً مع حجم الشاشة واتجاهها: عمود واحد على الجوال، وعمودان على التابلت الأفقي والكمبيوتر (السؤال والتلميح بجانب مساحة الحل). وعند تدوير الجهاز أثناء الكتابة يتكيّف الحل المكتوب مع العرض الجديد دون أن يضيع أو يُقص.</div>
+<p>بعد التثبيت يفتح التطبيق بملء الشاشة من أيقونة «الامتياز»، ويعمل التدريب حتى بدون إنترنت (عدا الفيديوهات وأول تسجيل دخول). وعلى الكمبيوتر يمكن التراجع عن آخر خط بالاختصار <code>Ctrl + Z</code>.</p></div>
+
+<h2>خامساً: إضافة فيديوهات الشرح</h2>
+<div class="step">
+<ol><li>ارفع الفيديو على يوتيوب، واختر في <b>الظهور (Visibility)</b>: <b>غير مدرج (Unlisted)</b>.</li>
+<li>انسخ رابط الفيديو.</li>
+<li>افتح <code>js/videos.js</code> والصق الرابط بين علامتي التنصيص أمام رقم الفكرة، مثل:<br><code>3: "https://youtu.be/AbCdEfGhIjK",   // القوى السالبة والمقامات</code></li>
+<li>احفظ الملف، ثم في Netlify افتح موقعك ← <b>Deploys</b> ← اسحب المجلد كاملاً مرة أخرى إلى مربع الرفع.</li></ol>
+<p>يظهر زر «▶️ شاهد شرح الفكرة» للطلاب عند فتحهم التطبيق في المرة التالية. الفكرة التي ليس لها رابط لا يظهر لها زر.</p>
+<div class="note">الفيديو غير المدرج لا يظهر في بحث يوتيوب، لكن من يملك رابطه يستطيع مشاهدته.</div></div>
+
+<h2>أسئلة متكررة</h2>
+<div class="step">
+<p><b>طالب نسي رمزه؟</b> تجده في جدول صفحة المعلم.</p>
+<p><b>طالب غيّر جهازه؟</b> يدخل برمزه نفسه، ويعود تقدّمه كما كان لأنه محفوظ في قاعدة البيانات.</p>
+<p><b>هل أحتاج إعادة إرسال شيء للطلاب بعد التحديث؟</b> لا. كل ما ترفعه على Netlify يصلهم تلقائياً.</p>
+<p><b>ماذا تسجّل المنصة؟</b> لكل طالب: الأفكار والتمارين التي حلّها، وتقييمه لنفسه (صحيح/خطأ)، وعدد التلميحات، ومشاهدات الفيديو، ودقائق التدريب يومياً. هذه البيانات تُستخدم في تقارير المرحلة الثانية.</p>
+</div>
+</main></body></html>

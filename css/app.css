@@ -1146,3 +1146,5 @@ button.icard2:hover{transform:translateY(-3px)}
 .roles button{flex:1;border:0;background:transparent;font:inherit;font-weight:800;font-size:.95rem;color:#475569;padding:8px 10px;border-radius:999px;cursor:pointer}
 .roles button.on{background:#fff;color:#3730A3;box-shadow:0 1px 4px rgba(15,23,42,.15)}
 #ltea label{display:block}.codein.tin{letter-spacing:0;font-size:1rem;text-transform:none;text-align:left}
+.pwrap{position:relative}.pwrap input{padding-inline-end:44px}
+.pwrap .peye{position:absolute;top:50%;transform:translateY(-50%);right:6px;border:0;background:transparent;font-size:1.15rem;cursor:pointer;padding:4px 6px;line-height:1}

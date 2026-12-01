@@ -21,13 +21,14 @@ function sbTeacher() {
   function loginForm(err) {
     $("#out").hidden = true;
     view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
-      <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" required>
-      <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" required>
+      <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div>
       <div class="err" id="er">${esc(err || "")}</div><button class="btn primary block lg" id="tb" style="margin-top:8px">دخول</button></form>
       <p class="small" style="text-align:center;margin-top:10px"><a href="index.html">← دخول الطلاب</a></p></div>`;
+    $("#peye").onclick = () => { const i = $("#pw"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
     $("#tf").onsubmit = async e => { e.preventDefault(); $("#tb").disabled = true;
-      const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value });
-      if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : error.message); return }
+      const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.replace(/\s+/g, "").toLowerCase(), password: $("#pw").value.replace(/^\s+|\s+$/g, "") });
+      if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(error.message) ? "الحساب غير مؤكَّد — فعّل Auto Confirm أو أكّد البريد في Supabase." : error.message); return }
       $("#out").hidden = false; start() };
   }
   function start() {
