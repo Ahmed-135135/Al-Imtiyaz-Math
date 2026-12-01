@@ -20,12 +20,18 @@
 .small{font-size:.8rem;color:var(--mute)}
 .newcode{background:var(--oks);border-radius:12px;padding:12px;margin-top:10px;font-weight:800;color:#166534}
 .newcode b{direction:ltr;display:inline-block;font-size:1.4rem;letter-spacing:.12em}
+.trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tsp{flex:1}
+.tfil{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-top:12px}@media(max-width:600px){.tfil{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.kpis div{background:var(--soft,#F1F5F9);border-radius:12px;padding:10px;text-align:center}.kpis b{display:block;font-size:1.5rem;color:var(--navy,#1B2A57)}.kpis span{font-size:.8rem;color:var(--mute)}
+.sc{display:inline-block;min-width:48px;text-align:center;border-radius:999px;padding:2px 8px;font-weight:800;font-size:.85rem}.sc.hi{background:#DCFCE7;color:#166534}.sc.mid{background:#FEF3C7;color:#92400E}.sc.lo{background:#FEE2E2;color:#991B1B}
+tr.det td{background:#F8FAFC}.qchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.qc{border:1px solid #E2E8F0;border-radius:8px;padding:1px 7px;font-size:.78rem;background:#fff}.qc.ok{border-color:#86EFAC;color:#166534}.qc.no{border-color:#FCA5A5;color:#991B1B}
 </style>
 </head>
 <body>
 <header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><button class="bar-user" id="out" hidden>خروج</button></header>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <script src="vendor/firebase.bundle.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/auto-render.min.js"></script>
 <script src="js/config.js"></script>

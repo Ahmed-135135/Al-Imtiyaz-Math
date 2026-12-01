@@ -341,7 +341,7 @@ function renderLogin(err) {
       <button class="btn primary block lg" id="lbtn">دخول</button>
     </form>
     <div class="instw" style="width:min(100%,360px);margin-top:12px">${installHtml()}</div>
-    ${B.mode === "demo" ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
+    ${B.mode !== "firebase" && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";
@@ -833,6 +833,7 @@ window.A = {
   },
   xpick(u, id, i) { const Q = examsOf(u), q = Q.find(x => x.id === id), a = att(examKey(u, id)); delete a.reset; a.p = i; a.r = (i === q.a || (q.alt || []).includes(i)) ? 1 : 0; a.n = (a.n || 0) + 1; a.t = Date.now(); saveP(); const y = window.scrollY; renderExamQ(u, id); window.scrollTo(0, y) },
   xretry(u, id) { renderExamQ.retry = true; const y = window.scrollY; renderExamQ(u, id); window.scrollTo(0, y) },
+  xsend(u) { examSubmit(u); toast("📤 أُرسلت نتيجتك للمعلم" + (navigator.onLine === false ? " (ستصل عند عودة الاتصال)" : "")) },
   qpick(oi) { const q = QZ.items[QZ.idx]; if (QZ.now && q.pick != null) return; q.pick = oi; const y = window.scrollY; drawQ(); window.scrollTo(0, y) },
   qmove(d) { QZ.idx = Math.max(0, Math.min(QZ.items.length - 1, QZ.idx + d)); drawQ(); window.scrollTo(0, 0) },
   qgo(k) { QZ.idx = Math.max(0, Math.min(QZ.items.length - 1, k)); drawQ(); window.scrollTo(0, 0) },
@@ -988,6 +989,12 @@ function finishQuiz() {
   QZ.items.forEach(x => { if (!(x.pick != null && x.it.o[x.pick].ok)) P.qerr[x.it.id] = (P.qerr[x.it.id] || 0) + 1 });
   const prev = P.quiz[QZ.key] || {}; P.quiz[QZ.key] = { best: Math.max(prev.best || 0, score), last: score, n: (prev.n || 0) + 1, pass: !!(prev.pass || pass), t: Date.now() };
   saveP();
+  /* إرسال النتيجة إلى لوحة المعلم (Supabase) */
+  if (B.submit) try {
+    B.submit({ title: quizTitle(QZ.n, QZ.kind, QZ.arg), score: N ? 100 * score / N : 0,
+      answers: { type: "quiz", kind: QZ.kind, lesson: QZ.n, arg: QZ.arg || null, correct: score, total: N, pass, timed: !!QZ.end,
+        items: QZ.items.map(x => ({ id: x.it.id, idea: x.idea || null, pick: x.pick == null ? null : x.pick, ok: !!(x.pick != null && x.it.o[x.pick].ok) })) } });
+  } catch (e) { console.warn(e) }
   const L = lessonOf(QZ.n), back = quizBack(QZ.n, QZ.kind, QZ.arg);
   view().innerHTML = `<div class="card qres ${pass ? "ok" : "no"}"><div class="qscore"><b>${score}</b><span>من ${N}</span></div>
       <h2>${pass ? (QZ.kind === "i" ? "🌟 أحسنت! اجتزت «تحقّق من فهمك»" : "🌟 أحسنت! نجحت في الاختبار") : "💪 لم تصل لدرجة النجاح بعد (" + Math.ceil(cfg.pass * N / cfg.n) + " من " + N + ")"}</h2>
@@ -1010,7 +1017,9 @@ function examState(u, q) { const a = P.att[examKey(u, q.id)]; if (!a) return "";
 function examReset(u, types) {
   const Q = examsOf(u), now = Date.now(); if (!P.xhist) P.xhist = {}; const H = P.xhist[u] || (P.xhist[u] = []);
   types.forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q));
-    if (st.some(Boolean)) H.push({ t: now, type, total: arr.length, tried: st.filter(Boolean).length, right: st.filter(x => x === "right").length, wrong: st.filter(x => x === "wrong").length });
+    if (st.some(Boolean)) { const rec = { t: now, type, total: arr.length, tried: st.filter(Boolean).length, right: st.filter(x => x === "right").length, wrong: st.filter(x => x === "wrong").length }; H.push(rec);
+      if (B.submit) try { B.submit({ title: "اختبارات سابقة — الوحدة " + u + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: rec.total ? 100 * rec.right / rec.total : 0,
+        answers: Object.assign({ type: "exam", unit: u, part: type, items: arr.map((q, i) => ({ id: q.id, state: st[i] || "" })) }, rec) }) } catch (e) { console.warn(e) } }
     arr.forEach(q => { const k = examKey(u, q.id); if (P.att[k]) P.att[k] = { t: now, reset: 1 }; delete ANS[k] }) });
   saveP();
 }
@@ -1045,7 +1054,15 @@ function renderExams(u) {
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}
     <div class="card xbox">${examGrid(u, type, null)}<p class="xleg"><span class="lg0"></span> لم يُحلّ <span class="lg1"></span> صحيح <span class="lg2"></span> خطأ <span class="lg3"></span> شاهد الحل</p></div>
     <p class="xsum">أجبت ${Q.filter(q => examState(u, q)).length} من ${Q.length} سؤالاً · ${right} صحيحة</p>
-    ${Q.some(q => examState(u, q)) ? `<div class="xreset"><button class="btn" onclick="A.xresetAsk(${u})">↻ ابدأ من جديد</button></div>` : ""}`;
+    ${Q.some(q => examState(u, q)) ? `<div class="xreset">${B.hasSB ? `<button class="btn primary" onclick="A.xsend(${u})">📤 أرسل نتيجتي للمعلم</button>` : ""}<button class="btn" onclick="A.xresetAsk(${u})">↻ ابدأ من جديد</button></div>` : ""}`;
+}
+/* إرسال نتيجة الاختبارات السابقة الحالية للمعلم دون مسح الحلول */
+function examSubmit(u) {
+  const Q = examsOf(u); if (!Q || !B.submit) return;
+  ["m", "e"].forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q)); if (!st.some(Boolean)) return;
+    const right = st.filter(x => x === "right").length;
+    B.submit({ title: "اختبارات سابقة — الوحدة " + u + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: arr.length ? 100 * right / arr.length : 0,
+      answers: { type: "exam", unit: u, part: type, total: arr.length, tried: st.filter(Boolean).length, right, wrong: st.filter(x => x === "wrong").length, items: arr.map((q, i) => ({ id: q.id, state: st[i] || "" })) } }) });
 }
 function examHead(u, q, Q) {
   const same = Q.filter(x => x.t === q.t), k = same.indexOf(q), ix = Q.indexOf(q);

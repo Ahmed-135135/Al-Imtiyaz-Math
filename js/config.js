@@ -18,12 +18,28 @@ window.IMTIYAZ_CONFIG = {
     appId: ""
   },
 
+  /* إعدادات Supabase: لحفظ نتائج الطلاب (الاختبارات) وعرضها في لوحة المعلم.
+     url و key من لوحة Supabase ← Project Settings ← API. المفتاح المنشور (publishable) آمن للوضع في الموقع. */
+  supabase: {
+    url: "https://suaffgwjtjkkgekbyivg.supabase.co",
+    key: "sb_publishable_4qf-DwguoAQMsEJ6QYiuAg_DR_v0dTO",
+    table: "student_responses"
+  },
+
+  /* رمز بسيط لفتح لوحة المعلم (اتركه "" لإلغائه). تنبيه: هو حماية شكلية فقط. */
+  teacherPin: "",
+
+  /* رموز دخول الطلاب (تُستعمل ما دامت إعدادات Firebase فارغة).
+     أضف كل طالب بسطر: { code: "رمز", name: "اسم الطالب", grade: "الشعبة" } — grade اختياري. */
+  students: [
+  ],
+
   /* شرط إتقان الفكرة: عدد الإجابات الصحيحة المطلوبة في كل مستوى.
      مثال: { 1: 3, 2: 2, 3: 1 } = 3 صحيحة في الأساسي، و2 في المتوسط، و1 في تفكير عليا.
      باقي التمارين تبقى متاحة للتدريب الإضافي. */
   mastery: { 1: 3, 2: 2, 3: 1 },
 
-  /* رموز وضع التجربة (تُستعمل فقط عندما تكون إعدادات Firebase فارغة) */
+  /* رموز التجربة (تعمل دائماً ما دامت إعدادات Firebase فارغة) */
   demoStudents: [
     { code: "DEMO1", name: "طالب تجريبي" },
     { code: "DEMO2", name: "طالب تجريبي ٢" }

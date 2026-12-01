@@ -4,6 +4,80 @@
 const C = window.IMTIYAZ_CONFIG, $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const view = $("#view");
+/* ================= Supabase: نتائج الطلاب ================= */
+const SBC = C.supabase || {};
+const hasSB = !!(SBC.url && SBC.key && window.supabase && window.supabase.createClient);
+if (hasSB) { sbTeacher(); return }
+function sbTeacher() {
+  const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const TABLE = SBC.table || "student_responses";
+  const fmtD = d => { try { return new Date(d).toLocaleString("ar-QA-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) } catch (e) { return d } };
+  const typeOf = r => (r.answers && r.answers.type) || "";
+  const cls = v => v >= 80 ? "hi" : v >= 50 ? "mid" : "lo";
+  let ROWS = [], F = { s: "", t: "", q: "" };
+  if (C.teacherPin && sessionStorage.getItem("imz_tpin") !== C.teacherPin) {
+    view.innerHTML = `<div class="card" style="max-width:380px;margin:30px auto"><h1 class="pt">دخول المعلم</h1><form id="pf"><input class="inp" id="pin" type="password" dir="ltr" placeholder="الرمز" autofocus><div class="err" id="pe"></div><button class="btn primary block lg" style="margin-top:8px">دخول</button></form></div>`;
+    $("#pf").onsubmit = e => { e.preventDefault(); if ($("#pin").value === C.teacherPin) { sessionStorage.setItem("imz_tpin", C.teacherPin); sbTeacher() } else $("#pe").textContent = "الرمز غير صحيح." };
+    return;
+  }
+  async function load() {
+    view.innerHTML = `<p class="empty">جارٍ تحميل النتائج…</p>`;
+    const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false }).limit(5000);
+    if (error) {
+      view.innerHTML = `<div class="card"><h1 class="pt">تعذّر تحميل النتائج</h1><p class="ltr small">${esc(error.message || error)}</p>
+        <p>تحقق من: رابط المشروع والمفتاح في <b>js/config.js</b>، واسم الجدول <b>${esc(TABLE)}</b>، وأن سياسة RLS تسمح بالقراءة (select).</p>
+        <button class="btn primary" id="rl">↻ إعادة المحاولة</button></div>`; $("#rl").onclick = load; return;
+    }
+    ROWS = data || []; draw();
+  }
+  function filtered() {
+    const q = F.q.trim();
+    return ROWS.filter(r => (!F.s || r.student_name === F.s) && (!F.t || typeOf(r) === F.t) && (!q || (r.worksheet_title || "").includes(q) || (r.student_name || "").includes(q)));
+  }
+  function draw() {
+    const R = filtered(), names = [...new Set(ROWS.map(r => r.student_name))].sort((a, b) => (a || "").localeCompare(b || "", "ar"));
+    const avg = R.length ? Math.round(R.reduce((a, r) => a + (+r.score || 0), 0) / R.length) : 0;
+    const by = {}; R.forEach(r => { const k = r.student_name || "—"; const o = by[k] || (by[k] = { n: 0, sum: 0, best: 0, last: r.created_at, grade: r.grade }); o.n++; o.sum += +r.score || 0; o.best = Math.max(o.best, +r.score || 0) });
+    view.innerHTML = `<div class="card"><div class="trow"><h1 class="pt" style="margin:0">📊 نتائج الطلاب</h1><span class="tsp"></span>
+        <button class="btn" id="csv">⬇️ تصدير CSV</button><button class="btn primary" id="rf">↻ تحديث</button></div>
+      <div class="tfil"><select class="inp" id="fs"><option value="">كل الطلاب</option>${names.map(n => `<option ${n === F.s ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+        <select class="inp" id="ft"><option value="">كل الأنواع</option><option value="quiz" ${F.t === "quiz" ? "selected" : ""}>اختبارات المنصة القصيرة</option><option value="exam" ${F.t === "exam" ? "selected" : ""}>اختبارات سابقة</option></select>
+        <input class="inp" id="fq" placeholder="بحث في العنوان أو الاسم" value="${esc(F.q)}"></div>
+      <div class="kpis"><div><b>${R.length}</b><span>نتيجة</span></div><div><b>${Object.keys(by).length}</b><span>طالب</span></div><div><b>${avg}%</b><span>متوسط الدرجات</span></div></div></div>
+    <div class="card"><h2 class="pt" style="font-size:1.1rem">ملخص كل طالب</h2><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الطالب</th><th class="hide-m">الشعبة</th><th>عدد المحاولات</th><th>المتوسط</th><th>الأعلى</th><th>آخر نشاط</th></tr></thead><tbody>
+      ${Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], "ar")).map(([n, o]) => { const a = Math.round(o.sum / o.n); return `<tr><td><a href="#" data-s="${esc(n)}"><b>${esc(n)}</b></a></td><td class="hide-m small">${esc(o.grade || "—")}</td><td>${o.n}</td><td><span class="sc ${cls(a)}">${a}%</span></td><td>${Math.round(o.best)}%</td><td class="small">${esc(fmtD(o.last))}</td></tr>` }).join("") || `<tr><td colspan="6" class="empty">لا توجد نتائج بعد.</td></tr>`}
+    </tbody></table></div></div>
+    <div class="card"><h2 class="pt" style="font-size:1.1rem">كل النتائج (الأحدث أولاً)</h2><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>التاريخ</th><th>الطالب</th><th>الاختبار</th><th>الدرجة</th><th></th></tr></thead><tbody>
+      ${R.slice(0, 500).map((r, i) => { const a = r.answers || {}; return `<tr><td class="small">${esc(fmtD(r.created_at))}</td><td><b>${esc(r.student_name)}</b></td><td>${esc(r.worksheet_title)}</td>
+        <td><span class="sc ${cls(+r.score || 0)}">${Math.round(+r.score || 0)}%</span>${a.total != null ? `<div class="small">${a.correct != null ? a.correct : a.right} من ${a.total}</div>` : ""}</td>
+        <td><button class="btn" data-d="${i}">التفاصيل</button></td></tr><tr class="det" id="d${i}" hidden><td colspan="5">${detail(r)}</td></tr>` }).join("") || `<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>`}
+    </tbody></table></div>${R.length > 500 ? `<p class="small">يُعرض أحدث 500 نتيجة — استخدم التصفية أو التصدير لرؤية الباقي.</p>` : ""}</div>
+    <div id="tprint"></div>`;
+    $("#rf").onclick = load; $("#csv").onclick = () => csv(R);
+    $("#fs").onchange = e => { F.s = e.target.value; draw() }; $("#ft").onchange = e => { F.t = e.target.value; draw() };
+    $("#fq").oninput = e => { F.q = e.target.value; clearTimeout(draw._t); draw._t = setTimeout(() => { draw(); const q = $("#fq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length) }, 350) };
+    view.querySelectorAll("[data-s]").forEach(a => a.onclick = e => { e.preventDefault(); F.s = a.dataset.s; draw(); window.scrollTo(0, 0) });
+    view.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const d = $("#d" + b.dataset.d); d.hidden = !d.hidden; b.textContent = d.hidden ? "التفاصيل" : "إخفاء" });
+    if (window.IMTIYAZ_PRINT) IMTIYAZ_PRINT.loadUnits().then(() => IMTIYAZ_PRINT.mount($("#tprint"), { teacher: true }));
+  }
+  function detail(r) {
+    const a = r.answers || {}, it = a.items || [];
+    const info = [a.type === "quiz" ? "اختبار قصير في المنصة" : a.type === "exam" ? "أسئلة الاختبارات السابقة" : "", a.lesson ? "الدرس " + a.lesson : a.unit ? "الوحدة " + a.unit : "",
+      a.pass != null ? (a.pass ? "✅ ناجح" : "❌ لم ينجح") : "", a.timed ? "⏱️ بمؤقت" : "", a.tried != null ? "حلّ " + a.tried + " من " + a.total : "", a.code ? "الرمز: " + a.code : "", r.grade ? "الشعبة: " + r.grade : ""].filter(Boolean);
+    const chips = it.map((x, k) => { const ok = x.ok === true || x.state === "right", bad = x.ok === false || x.state === "wrong";
+      return `<span class="qc ${ok ? "ok" : bad ? "no" : ""}" title="${esc(x.id || "")}">${k + 1}${x.idea ? "·ف" + x.idea : ""} ${ok ? "✓" : bad ? (x.pick == null && x.ok === false ? "—" : "✗") : x.state === "done" ? "👁" : "·"}</span>` }).join("");
+    return `<div class="small">${info.map(esc).join(" · ")}</div>${chips ? `<div class="qchips">${chips}</div>` : ""}`;
+  }
+  function csv(R) {
+    const cols = ["created_at", "student_name", "grade", "worksheet_title", "score", "correct", "total"];
+    const line = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const body = R.map(r => { const a = r.answers || {}; return [r.created_at, r.student_name, r.grade, r.worksheet_title, Math.round(+r.score || 0), a.correct != null ? a.correct : a.right, a.total].map(line).join(",") }).join("\r\n");
+    const blob = new Blob(["\ufeff" + cols.join(",") + "\r\n" + body], { type: "text/csv;charset=utf-8" });
+    const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "imtiyaz-results-" + new Date().toISOString().slice(0, 10) + ".csv"; l.click();
+  }
+  load();
+}
+/* ================= Firebase (إدارة الطلاب — اختياري) ================= */
 if (!(C.firebase && C.firebase.apiKey && C.firebase.projectId)) {
   view.innerHTML = `<div class="card"><h1 class="pt">لم يتم ربط Firebase بعد</h1><p>لوحة المعلم تحتاج إعداد Firebase أولاً. اتبع الخطوات في «دليل التشغيل»، ثم الصق إعدادات مشروعك في الملف <b class="ltr">js/config.js</b>.</p><p class="small">حتى ذلك الحين يمكن للطلاب تجربة المنصة بالرموز التجريبية.</p></div>`;
   return;

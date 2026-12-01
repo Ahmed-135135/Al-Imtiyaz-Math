@@ -12,6 +12,14 @@
     del(k) { try { localStorage.removeItem(k) } catch (e) {} }
   };
 
+  /* Supabase: حفظ نتائج الطلاب في الجدول student_responses */
+  const SBC = C.supabase || {};
+  const hasSB = !!(SBC.url && SBC.key && window.supabase && window.supabase.createClient);
+  let sb = null;
+  if (hasSB) { try { sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } }) } catch (e) { sb = null } }
+  const TABLE = SBC.table || "student_responses";
+  const roster = () => (C.students || []).concat(C.demoStudents || []);
+
   let app = null, auth = null, db = null;
   if (hasFB) {
     app = FB.initializeApp(C.firebase);
@@ -21,7 +29,8 @@
   }
 
   const B = {
-    mode: hasFB ? "firebase" : "demo",
+    mode: hasFB ? "firebase" : sb ? "supabase" : "demo",
+    sb, hasSB: !!sb,
     student: null, // {uid, name, code}
     LS, norm, codeEmail, codePass,
 
@@ -29,7 +38,7 @@
     restore() {
       if (!hasFB) {
         const s = LS.get("imz_session", null);
-        if (s) B.student = s;
+        if (s) { B.student = s; setTimeout(() => B.flush(), 1500) }
         return Promise.resolve(B.student);
       }
       return new Promise(res => {
@@ -62,10 +71,11 @@
       code = norm(code);
       if (!code) throw new Error("empty");
       if (!hasFB) {
-        const s = (C.demoStudents || []).find(x => norm(x.code) === code);
+        const s = roster().find(x => norm(x.code) === code);
         if (!s) throw new Error("badcode");
-        B.student = { uid: "demo-" + code, name: s.name, code };
+        B.student = { uid: "demo-" + code, name: s.name, code, grade: s.grade || "" };
         LS.set("imz_session", B.student);
+        setTimeout(() => B.flush(), 1500);
         return B.student;
       }
       try { await FB.signInWithEmailAndPassword(auth, codeEmail(code), codePass(code)) }
@@ -73,7 +83,7 @@
         if (/network/i.test(e.code || e.message)) throw new Error("network");
         throw new Error("badcode");
       }
-      try { return await B._loadProfile(auth.currentUser.uid) }
+      try { const st = await B._loadProfile(auth.currentUser.uid); setTimeout(() => B.flush(), 1500); return st }
       catch (e) { await FB.signOut(auth); throw e }
     },
 
@@ -103,5 +113,44 @@
       } catch (e) { return false }
     }
   };
+  /* ---------- نتائج الطلاب إلى Supabase ----------
+     كل نتيجة تُضاف أولاً إلى «صندوق صادر» محلي، ثم تُرسل؛ فإن لم يتوفر الإنترنت تُرسل لاحقاً تلقائياً. */
+  const OUT = "imz_outbox";
+  let flushing = false;
+  B.submit = function (r) {
+    if (!B.student) return;
+    const row = {
+      student_name: B.student.name || "طالب",
+      grade: B.student.grade || C.grade || "",
+      worksheet_title: String(r.title || "").slice(0, 300),
+      score: Math.round(+r.score || 0),
+      answers: Object.assign({ code: B.student.code || "", at: new Date().toISOString() }, r.answers || {})
+    };
+    const q = LS.get(OUT, []); q.push(row); LS.set(OUT, q.slice(-200));
+    B.flush();
+  };
+  B.pending = () => LS.get(OUT, []).length;
+  B.flush = async function () {
+    if (!sb || flushing || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    flushing = true;
+    try {
+      let q = LS.get(OUT, []);
+      while (q.length) {
+        const { error } = await sb.from(TABLE).insert(q[0]);
+        if (error) { console.warn("Supabase insert:", error.message || error); break }
+        q = LS.get(OUT, []); q.shift(); LS.set(OUT, q);
+      }
+    } catch (e) { console.warn("Supabase:", e && e.message) }
+    flushing = false;
+  };
+  /* لوحة المعلم: آخر النتائج أولاً */
+  B.fetchResponses = async function (limit) {
+    if (!sb) throw new Error("nosupabase");
+    const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false }).limit(limit || 2000);
+    if (error) throw error;
+    return data || [];
+  };
+  if (typeof window !== "undefined") window.addEventListener("online", () => B.flush());
+
   window.IMTIYAZ_BACKEND = B;
 })();
