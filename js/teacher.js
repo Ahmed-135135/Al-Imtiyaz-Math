@@ -9,15 +9,31 @@ const SBC = C.supabase || {};
 const hasSB = !!(SBC.url && SBC.key && window.supabase && window.supabase.createClient);
 if (hasSB) { sbTeacher(); return }
 function sbTeacher() {
-  const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } });
+  /* نفس الجلسة المحفوظة عند دخول المعلم من صفحة الدخول */
+  const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "imz-teacher-auth" } });
   const TABLE = SBC.table || "student_responses";
   const fmtD = d => { try { return new Date(d).toLocaleString("ar-QA-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) } catch (e) { return d } };
   const typeOf = r => (r.answers && r.answers.type) || "";
   const cls = v => v >= 80 ? "hi" : v >= 50 ? "mid" : "lo";
   let ROWS = [], F = { s: "", t: "", q: "" };
+  $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false; start() } else loginForm() });
+  function loginForm(err) {
+    $("#out").hidden = true;
+    view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
+      <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" required>
+      <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" required>
+      <div class="err" id="er">${esc(err || "")}</div><button class="btn primary block lg" id="tb" style="margin-top:8px">دخول</button></form>
+      <p class="small" style="text-align:center;margin-top:10px"><a href="index.html">← دخول الطلاب</a></p></div>`;
+    $("#tf").onsubmit = async e => { e.preventDefault(); $("#tb").disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value });
+      if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : error.message); return }
+      $("#out").hidden = false; start() };
+  }
+  function start() {
   if (C.teacherPin && sessionStorage.getItem("imz_tpin") !== C.teacherPin) {
     view.innerHTML = `<div class="card" style="max-width:380px;margin:30px auto"><h1 class="pt">دخول المعلم</h1><form id="pf"><input class="inp" id="pin" type="password" dir="ltr" placeholder="الرمز" autofocus><div class="err" id="pe"></div><button class="btn primary block lg" style="margin-top:8px">دخول</button></form></div>`;
-    $("#pf").onsubmit = e => { e.preventDefault(); if ($("#pin").value === C.teacherPin) { sessionStorage.setItem("imz_tpin", C.teacherPin); sbTeacher() } else $("#pe").textContent = "الرمز غير صحيح." };
+    $("#pf").onsubmit = e => { e.preventDefault(); if ($("#pin").value === C.teacherPin) { sessionStorage.setItem("imz_tpin", C.teacherPin); start() } else $("#pe").textContent = "الرمز غير صحيح." };
     return;
   }
   async function load() {
@@ -25,7 +41,7 @@ function sbTeacher() {
     const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false }).limit(5000);
     if (error) {
       view.innerHTML = `<div class="card"><h1 class="pt">تعذّر تحميل النتائج</h1><p class="ltr small">${esc(error.message || error)}</p>
-        <p>تحقق من: رابط المشروع والمفتاح في <b>js/config.js</b>، واسم الجدول <b>${esc(TABLE)}</b>، وأن سياسة RLS تسمح بالقراءة (select).</p>
+        <p>تحقق من: رابط المشروع والمفتاح في <b>js/config.js</b>، واسم الجدول <b>${esc(TABLE)}</b>، وأن صلاحية القراءة (select) ممنوحة للمستخدمين المسجّلين (authenticated).</p>
         <button class="btn primary" id="rl">↻ إعادة المحاولة</button></div>`; $("#rl").onclick = load; return;
     }
     ROWS = data || []; draw();
@@ -76,6 +92,7 @@ function sbTeacher() {
     const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "imtiyaz-results-" + new Date().toISOString().slice(0, 10) + ".csv"; l.click();
   }
   load();
+  }
 }
 /* ================= Firebase (إدارة الطلاب — اختياري) ================= */
 if (!(C.firebase && C.firebase.apiKey && C.firebase.projectId)) {

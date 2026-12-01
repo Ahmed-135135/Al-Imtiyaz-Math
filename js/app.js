@@ -335,16 +335,32 @@ function renderLogin(err) {
     <div class="t2">${esc(C.teacher)}</div>
     <div class="t3">${esc(C.grade)}</div>
     <form id="lf" autocomplete="off">
-      <label for="code">رمز الدخول الخاص بك</label>
-      <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••">
+      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div>` : ""}
+      <div id="lstu"><label for="code">رمز الدخول الخاص بك</label>
+      <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••"></div>
+      <div id="ltea" hidden><label for="temail">البريد الإلكتروني للمعلم</label>
+      <input id="temail" class="codein tin" type="email" dir="ltr" autocomplete="username" placeholder="teacher@example.com">
+      <label for="tpass" style="margin-top:8px">كلمة المرور</label>
+      <input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••"></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
     </form>
     <div class="instw" style="width:min(100%,360px);margin-top:12px">${installHtml()}</div>
     ${B.mode !== "firebase" && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
+  let role = "s";
+  document.querySelectorAll(".roles [data-role]").forEach(r => r.onclick = () => {
+    role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r));
+    $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = "";
+    $("#lbtn").textContent = role === "t" ? "دخول لوحة المعلم" : "دخول"; (role === "t" ? $("#temail") : $("#code")).focus();
+  });
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";
+    if (role === "t") {
+      try { await B.teacherLogin($("#temail").value, $("#tpass").value); location.href = "teacher.html" }
+      catch (x) { const msg = String(x && x.message || ""); $("#lerr").textContent = /invalid|credentials/i.test(msg) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(msg) ? "الحساب غير مؤكَّد في Supabase." : /fetch|network/i.test(msg) ? "تعذّر الاتصال. تحقق من الإنترنت." : "تعذّر الدخول: " + msg; b.disabled = false; b.textContent = "دخول لوحة المعلم" }
+      return;
+    }
     try { await B.login($("#code").value); await startSession(); location.hash = "#/"; render() }
     catch (x) {
       const m = { empty: "اكتب رمز الدخول أولاً.", badcode: "الرمز غير صحيح. تأكد منه وحاول مرة أخرى.", inactive: "هذا الحساب موقوف. تواصل مع الأستاذ.", noprofile: "الحساب غير مكتمل. تواصل مع الأستاذ.", network: "لا يوجد اتصال بالإنترنت. أول دخول يحتاج اتصالاً." }[x.message] || "تعذّر الدخول، حاول مرة أخرى.";

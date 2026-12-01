@@ -1141,3 +1141,8 @@ button.icard2:hover{transform:translateY(-3px)}
 #wcard .tools>button.on,#wcard .tools .pen-wrap>button.on{background:#EEF2FF;border-color:#C7D2FE;color:#4338CA}
 #wcard .tools .sw{width:10px;height:10px}
 #wcard .cap{font-size:.74rem;color:#94A3B8;line-height:1.6;margin:4px 0}
+/* اختيار نوع الدخول: طالب / معلم */
+.roles{display:flex;background:#EEF2FF;border-radius:999px;padding:4px;gap:4px;margin:0 auto 12px;width:min(100%,320px)}
+.roles button{flex:1;border:0;background:transparent;font:inherit;font-weight:800;font-size:.95rem;color:#475569;padding:8px 10px;border-radius:999px;cursor:pointer}
+.roles button.on{background:#fff;color:#3730A3;box-shadow:0 1px 4px rgba(15,23,42,.15)}
+#ltea label{display:block}.codein.tin{letter-spacing:0;font-size:1rem;text-transform:none;text-align:left}

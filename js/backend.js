@@ -143,6 +143,18 @@
     } catch (e) { console.warn("Supabase:", e && e.message) }
     flushing = false;
   };
+  /* دخول المعلم عبر Supabase Auth (جلسة محفوظة منفصلة عن الطالب) */
+  let tc = null;
+  B.teacherClient = function () {
+    if (!hasSB) return null;
+    if (!tc) tc = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "imz-teacher-auth" } });
+    return tc;
+  };
+  B.teacherLogin = async function (email, password) {
+    const c = B.teacherClient(); if (!c) throw new Error("nosupabase");
+    const { data, error } = await c.auth.signInWithPassword({ email: String(email || "").trim(), password: password || "" });
+    if (error) throw error; return data;
+  };
   /* لوحة المعلم: آخر النتائج أولاً */
   B.fetchResponses = async function (limit) {
     if (!sb) throw new Error("nosupabase");
