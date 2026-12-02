@@ -392,32 +392,63 @@ function renderLogin(err) {
     <h1>${esc(C.appName)}</h1>
     <div class="t2">${esc(C.teacher)}</div>
     <div class="t3">${esc(C.grade)}</div>
+    <div class="lstats" id="lstats" hidden></div>
     <form id="lf" autocomplete="off">
       ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div>` : ""}
-      <div id="lstu"><label for="code">رمز الدخول الخاص بك</label>
-      <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••"></div>
+      <div id="lstu">${B.hasSB ? `<div class="atabs"><button type="button" class="on">دخول</button><button type="button" onclick="renderRegister()">🆕 حساب جديد</button></div>
+        <div id="sph"><label for="sphone">رقم جوالك</label>
+        <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="55123456">
+        <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
+        <div class="pwrap"><input id="spin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="current-password" placeholder="••••"><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
+        <div class="lrow"><label class="remem"><input type="checkbox" id="srem" checked> تذكرني على هذا الجهاز</label><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
+        <div id="scode" ${B.hasSB ? "hidden" : ""}><label for="code">رمز الدخول الخاص بك</label>
+        <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••"></div></div>
       <div id="ltea" hidden><label for="temail">البريد الإلكتروني للمعلم</label>
       <input id="temail" class="codein tin" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="teacher@example.com">
       <label for="tpass" style="margin-top:8px">كلمة المرور</label>
       <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
+      ${B.hasSB ? `<div id="sreg" class="reglinks"><button type="button" class="lnk" id="tocode">لديّ رمز دخول من الأستاذ</button></div>` : ""}
     </form>
     <div class="instw" style="width:min(100%,360px);margin-top:12px">${installHtml()}</div>
-    ${B.mode !== "firebase" && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
+    ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
-  let role = "s";
+  let role = "s", smode = B.hasSB ? "phone" : "code";
+  const kicked = B.LS.get("imz_kicked", null); if (kicked) { B.LS.del("imz_kicked"); $("#lerr").textContent = kicked === "suspended" ? "تم إيقاف حسابك. تواصل مع الأستاذ." : "لم يعد حسابك مفعّلاً. تواصل مع الأستاذ." }
+  const reg = B.LS.get("imz_reg", null); if (reg && $("#sphone")) { $("#sphone").value = reg.phone; if (!err && !kicked) $("#lerr").innerHTML = `<span class="okmsg">⏳ طلب تسجيلك أُرسل. ادخل برقمك ورمزك بعد موافقة الأستاذ.</span>` }
+  if (B.publicStats) B.publicStats().then(st => { const min = C.statsMin == null ? 30 : C.statsMin, e = $("#lstats"); if (!st || !e || (st.students || 0) < min) return;
+    const f = n => Number(n || 0).toLocaleString("en-US"); e.innerHTML = `<span>🚀 <b>${f(st.students)}</b> طالباً انضموا</span><span>👀 <b>${f(st.visits)}</b> زيارة</span>`; e.hidden = false });
+  if ($("#sforgot")) $("#sforgot").onclick = async () => {
+    const ph = $("#sphone").value; if (B.normPhone(ph).length < 10) { $("#lerr").textContent = "اكتب رقم جوالك أولاً، ثم اضغط «نسيت الرمز السري؟»."; $("#sphone").focus(); return }
+    const k = "imz_forgot_" + B.normPhone(ph); if (B.LS.get(k, 0) > Date.now() - 10 * 60000) { $("#lerr").innerHTML = `<span class="okmsg">طلبك أُرسل للأستاذ. سيرسل لك رمزاً جديداً على واتساب.</span>`; return }
+    try { await B.forgotPin(ph); B.LS.set(k, Date.now()); $("#lerr").innerHTML = `<span class="okmsg">✅ وصل طلبك للأستاذ. سيرسل لك رمزاً سرياً جديداً على واتساب.</span>` }
+    catch (x) { $("#lerr").textContent = x.message === "offline" ? "لا يوجد اتصال بالإنترنت." : "تعذّر إرسال الطلب. تواصل مع الأستاذ." }
+  };
+  if ($("#seye")) $("#seye").onclick = () => { const i = $("#spin"); i.type = i.type === "password" ? "text" : "password"; $("#seye").textContent = i.type === "password" ? "👁" : "🙈" };
+  if ($("#tocode")) $("#tocode").onclick = () => { smode = smode === "code" ? "phone" : "code"; $("#sph").hidden = smode === "code"; $("#scode").hidden = smode !== "code"; $("#tocode").textContent = smode === "code" ? "الدخول برقم الجوال" : "لديّ رمز دخول من الأستاذ"; $("#lerr").textContent = "" };
   if ($("#peye")) $("#peye").onclick = () => { const i = $("#tpass"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
   document.querySelectorAll(".roles [data-role]").forEach(r => r.onclick = () => {
     role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r));
-    $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = "";
-    $("#lbtn").textContent = role === "t" ? "دخول لوحة المعلم" : "دخول"; (role === "t" ? $("#temail") : $("#code")).focus();
+    $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = ""; if ($("#sreg")) $("#sreg").hidden = role !== "s";
+    $("#lbtn").textContent = role === "t" ? "دخول لوحة المعلم" : "دخول"; (role === "t" ? $("#temail") : smode === "code" ? $("#code") : $("#sphone")).focus();
   });
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";
     if (role === "t") {
       try { await B.teacherLogin($("#temail").value, $("#tpass").value); location.href = "teacher.html" }
       catch (x) { const msg = String(x && x.message || ""); $("#lerr").textContent = /invalid|credentials/i.test(msg) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(msg) ? "الحساب غير مؤكَّد في Supabase." : /fetch|network/i.test(msg) ? "تعذّر الاتصال. تحقق من الإنترنت." : "تعذّر الدخول: " + msg; b.disabled = false; b.textContent = "دخول لوحة المعلم" }
+      return;
+    }
+    if (smode === "phone") {
+      const ph = $("#sphone").value, pin = $("#spin").value;
+      if (!B.normPhone(ph) || !pin) { $("#lerr").textContent = "اكتب رقم جوالك ورمزك السري."; b.disabled = false; b.textContent = "دخول"; return }
+      try { await B.phoneLogin(ph, pin, $("#srem").checked); await startSession(); location.hash = "#/"; render() }
+      catch (x) {
+        const m = { none: "هذا الرقم غير مسجّل. اضغط «سجّل الآن» أولاً.", wrong: "الرمز السري غير صحيح.", pending: "⏳ طلبك قيد المراجعة. ستتمكن من الدخول بعد موافقة الأستاذ.", rejected: "لم يُقبل طلب تسجيلك. تواصل مع الأستاذ.",
+          suspended: "حسابك موقوف. تواصل مع الأستاذ.", locked: "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة.", offline: "لا يوجد اتصال بالإنترنت.", server: "تعذّر الاتصال بالخادم. حاول بعد قليل." }[x.message] || "تعذّر الدخول.";
+        $("#lerr").textContent = m; b.disabled = false; b.textContent = "دخول";
+      }
       return;
     }
     try { await B.login($("#code").value); await startSession(); location.hash = "#/"; render() }
@@ -428,6 +459,49 @@ function renderLogin(err) {
   };
 }
 
+
+/* ---------- تسجيل طالب جديد (ينتظر موافقة الأستاذ) ---------- */
+function renderRegister() {
+  $("#bar").hidden = true;
+  view().innerHTML = `<div class="login">
+    <img src="icons/icon-192.png" alt="">
+    <h1>${esc(C.appName)}</h1>
+    <div class="t2">${esc(C.teacher)}</div>
+    <form id="rf" autocomplete="off">
+      <div class="atabs"><button type="button" onclick="renderLogin()">دخول</button><button type="button" class="on">🆕 حساب جديد</button></div>
+      <label for="rname">اسمك الثلاثي</label><input id="rname" class="codein tin" maxlength="60" placeholder="مثال: أحمد علي محمد">
+      <label for="rphone" style="margin-top:8px">رقم جوالك (واتساب)</label><input id="rphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="55123456">
+      <label for="rparent" style="margin-top:8px">رقم جوال ولي الأمر (واتساب)</label><input id="rparent" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="66123456">
+      <label for="rpin" style="margin-top:8px">اختر رمزاً سرياً من 4 أرقام</label><input id="rpin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="••••">
+      <label for="rpin2" style="margin-top:8px">أعد كتابة الرمز السري</label><input id="rpin2" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="••••">
+      <p class="sub" style="font-size:.8rem;margin:8px 0 0">احفظ رمزك السري — ستدخل به مع رقم جوالك. رقم ولي الأمر يُستخدم لإرسال تقارير مستواك فقط.</p>
+      <div class="err" id="rerr"></div>
+      <button class="btn primary block lg" id="rbtn">إرسال طلب التسجيل</button>
+      <button type="button" class="lnk" onclick="renderLogin()">لديّ حساب — العودة للدخول</button>
+    </form></div>`;
+  $("#rf").onsubmit = async e => {
+    e.preventDefault(); const b = $("#rbtn"), er = $("#rerr"); er.textContent = "";
+    const name = $("#rname").value.trim(), ph = $("#rphone").value, pa = $("#rparent").value, pin = $("#rpin").value.replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).trim();
+    if (name.split(/\s+/).length < 2) return er.textContent = "اكتب اسمك الثلاثي.";
+    if (B.normPhone(ph).length < 10) return er.textContent = "رقم جوالك غير صحيح.";
+    if (B.normPhone(pa).length < 10) return er.textContent = "رقم جوال ولي الأمر غير صحيح.";
+    if (B.normPhone(ph) === B.normPhone(pa)) return er.textContent = "رقم ولي الأمر يجب أن يختلف عن رقمك.";
+    if (!/^\d{4,8}$/.test(pin)) return er.textContent = "الرمز السري 4 أرقام على الأقل.";
+    if (pin !== $("#rpin2").value.replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).trim()) return er.textContent = "الرمزان غير متطابقين.";
+    b.disabled = true; b.textContent = "جارٍ الإرسال…";
+    try {
+      await B.register(name, ph, pa, pin);
+      view().innerHTML = `<div class="login"><img src="icons/icon-192.png" alt=""><h1>✅ تم إرسال طلبك</h1>
+        <p class="sub" style="text-align:center;line-height:1.9">شكراً ${esc(name.split(/\s+/)[0])}! طلبك الآن عند الأستاذ للمراجعة.<br>بعد الموافقة ادخل برقم جوالك <b class="ltr">${esc(B.normPhone(ph))}</b> ورمزك السري.</p>
+        <button class="btn primary block lg" onclick="renderLogin()">العودة لصفحة الدخول</button></div>`;
+    } catch (x) {
+      er.textContent = { exists: "هذا الرقم مسجّل ومقبول مسبقاً — ادخل برقمك ورمزك.", suspended: "هذا الحساب موقوف. تواصل مع الأستاذ.", same: "رقم ولي الأمر يجب أن يختلف عن رقمك.", invalid: "تأكد من البيانات المدخلة.",
+        full: "طلبات التسجيل كثيرة الآن. تواصل مع الأستاذ.", offline: "لا يوجد اتصال بالإنترنت.", server: "تعذّر الاتصال بالخادم. هل أعدّ الأستاذ التسجيل؟" }[x.message] || "تعذّر إرسال الطلب.";
+      b.disabled = false; b.textContent = "إرسال طلب التسجيل";
+    }
+  };
+}
+window.renderRegister = renderRegister; window.renderLogin = () => renderLogin();
 async function startSession() {
   const local = B.loadLocal(); const remote = await B.loadRemote();
   P = mergeP(local, remote); B.saveLocal(P);

@@ -21,6 +21,9 @@
     S.rows = out;
     const { data: inf, error: e2 } = await sb.from("students_info").select("*"); if (e2) throw e2;
     S.info = {}; (inf || []).forEach(r => S.info[r.code] = r);
+    /* الطلاب المسجّلون برقم الجوال والمقبولون */
+    try { const { data: st } = await sb.from("students").select("code,name,parent_phone,status").eq("status", "approved"); S.reg = st || [] } catch (e) { S.reg = [] }
+    S.reg.forEach(r => { if (!S.info[r.code]) S.info[r.code] = { code: r.code, name: r.name, parent_phone: r.parent_phone }; else if (!S.info[r.code].parent_phone) S.info[r.code].parent_phone = r.parent_phone });
     /* آخر نشاط لكل طالب حتى خارج الفترة */
     const { data: last } = await sb.from("attempts").select("code,created_at").order("created_at", { ascending: false }).limit(1000);
     S.lastSeen = {}; (last || []).forEach(r => { if (!S.lastSeen[r.code]) S.lastSeen[r.code] = r.created_at });
@@ -30,6 +33,7 @@
     const by = {};
     const add = (code, name) => by[code] || (by[code] = { code, name: name || code, rows: [], days: new Set(), secs: 0 });
     (C.students || []).forEach(s => add(String(s.code).toUpperCase(), s.name));
+    (S.reg || []).forEach(s => add(s.code, s.name));
     S.rows.forEach(r => { const o = add(r.code, r.name); if (r.name) o.name = r.name; o.rows.push(r); o.days.add(new Date(r.created_at).toLocaleDateString("en-CA")); o.secs += Math.min(r.secs || 0, 900) });
     Object.values(S.info).forEach(i => { const o = add(i.code, i.name); if (!o.name || o.name === o.code) o.name = i.name || o.code });
     return Object.values(by).map(o => {

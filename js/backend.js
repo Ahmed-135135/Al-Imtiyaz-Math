@@ -18,7 +18,8 @@
   let sb = null;
   if (hasSB) { try { sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } }) } catch (e) { sb = null } }
   const TABLE = SBC.table || "student_responses";
-  const roster = () => (C.students || []).concat(C.demoStudents || []);
+  /* مع Supabase: لا دخول إلا بعد موافقة المعلم — رموز التجربة تعمل فقط إذا أضفت allowDemo: true في config.js */
+  const roster = () => (C.students || []).concat(!hasSB || C.allowDemo === true ? (C.demoStudents || []) : []);
 
   let app = null, auth = null, db = null;
   if (hasFB) {
@@ -37,8 +38,9 @@
     /* استعادة جلسة سابقة عند فتح التطبيق */
     restore() {
       if (!hasFB) {
-        const s = LS.get("imz_session", null);
-        if (s) { B.student = s; setTimeout(() => B.flush(), 1500) }
+        let s = LS.get("imz_session", null);
+        if (!s) try { s = JSON.parse(sessionStorage.getItem("imz_session") || "null") } catch (e) { s = null } /* «تذكرني» غير مفعّلة */
+        if (s) { B.student = s; setTimeout(() => B.flush(), 1500); if (s.reg) setTimeout(() => B.checkStatus(), 2500) }
         return Promise.resolve(B.student);
       }
       return new Promise(res => {
@@ -67,6 +69,57 @@
       }
     },
 
+    /* ---------- تسجيل الطالب برقم الجوال + موافقة المعلم ---------- */
+    normPhone(p) {
+      let d = String(p || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[^\d]/g, "");
+      d = d.replace(/^00/, "").replace(/^0+/, "");
+      const cc = String(C.phoneCC || "974");
+      if (d && d.length <= 9 && !d.startsWith(cc)) d = cc + d;
+      return d;
+    },
+    async register(name, phone, parent, pin) {
+      if (!sb) throw new Error("offline");
+      const { data, error } = await sb.rpc("student_register", { p_name: String(name || "").trim(), p_phone: B.normPhone(phone), p_parent: B.normPhone(parent), p_pin: String(pin || "") });
+      if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
+      if (!data || !data.ok) throw new Error((data && data.err) || "server");
+      LS.set("imz_reg", { phone: B.normPhone(phone), name: String(name).trim(), t: Date.now() });
+      return data;
+    },
+    async phoneLogin(phone, pin, remember) {
+      if (!sb) throw new Error("offline");
+      const { data, error } = await sb.rpc("student_login", { p_phone: B.normPhone(phone), p_pin: String(pin || "") });
+      if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
+      const st = data && data.status;
+      if (st !== "approved") throw new Error(st || "server");
+      B.student = { uid: data.code, code: data.code, name: data.name, reg: 1 };
+      if (remember === false) { try { sessionStorage.setItem("imz_session", JSON.stringify(B.student)) } catch (e) {} LS.del("imz_session") } else LS.set("imz_session", B.student);
+      LS.del("imz_reg");
+      setTimeout(() => B.flush(), 1500);
+      return B.student;
+    },
+    /* نسيت الرمز السري: يصل طلب للمعلم في تبويب «الطلاب» */
+    async forgotPin(phone) {
+      if (!sb) throw new Error("offline");
+      const { error } = await sb.rpc("student_forgot", { p_phone: B.normPhone(phone) });
+      if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
+      return true;
+    },
+    /* عدّاد الطلاب والزوار (زيارة واحدة لكل جهاز في اليوم) */
+    async publicStats() {
+      if (!sb) return null;
+      try {
+        const d = new Date().toDateString();
+        if (LS.get("imz_visit", "") !== d) { LS.set("imz_visit", d); sb.rpc("count_visit").then(() => {}, () => {}) }
+        const { data, error } = await sb.rpc("public_stats"); return error ? null : data;
+      } catch (e) { return null }
+    },
+    /* إذا أوقف المعلم الطالب يخرج من المنصة عند الفتح التالي */
+    async checkStatus() {
+      if (!sb || !B.student || !B.student.reg) return;
+      try { const { data, error } = await sb.rpc("student_status", { p_code: B.student.code });
+        if (!error && data && data !== "approved") { await B.logout(); LS.set("imz_kicked", data); location.reload() } } catch (e) {}
+    },
+
     async login(code) {
       code = norm(code);
       if (!code) throw new Error("empty");
@@ -88,7 +141,7 @@
     },
 
     async logout() {
-      LS.del("imz_session");
+      LS.del("imz_session"); try { sessionStorage.removeItem("imz_session") } catch (e) {}
       B.student = null;
       if (hasFB) { try { await FB.signOut(auth) } catch (e) {} }
     },

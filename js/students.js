@@ -1,0 +1,99 @@
+/* لوحة المعلم — الطلاب: طلبات التسجيل (قبول/رفض) وإدارة الطلاب المقبولين */
+(function () {
+  "use strict";
+  const C = window.IMTIYAZ_CONFIG || {}, $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = d => { try { return new Date(d).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }) } catch (e) { return "" } };
+  const site = () => new URL("./", location.href).href;
+  let sb = null, el = null, L = [], q = "", note = "";
+  const ST = { pending: ["⏳ بانتظار الموافقة", "mid"], approved: ["✅ مقبول", "hi"], rejected: ["❌ مرفوض", "lo"], suspended: ["⛔ موقوف", "lo"] };
+
+  async function load() {
+    el.innerHTML = `<p class="empty">جارٍ تحميل الطلاب…</p>`;
+    const { data, error } = await sb.from("students").select("*").order("created_at", { ascending: false });
+    if (error) {
+      el.innerHTML = `<div class="card"><h1 class="pt">تعذّر تحميل الطلاب</h1><p class="ltr small">${esc(error.message)}</p>
+        <p>إذا كانت أول مرة: نفّذ ملف <b>supabase_registration.sql</b> في Supabase ← SQL Editor، ثم أعد المحاولة.</p><button class="btn primary" id="srl">↻ إعادة المحاولة</button></div>`;
+      $("#srl").onclick = load; return;
+    }
+    L = data || []; draw();
+  }
+  const waLink = (phone, text) => "https://wa.me/" + String(phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+  const welcome = s => `مرحباً ${s.name.split(/\s+/)[0]} 👋\nتم قبولك في منصة «${C.appName || "الامتياز في الرياضيات"}».\nادخل من الرابط برقم جوالك ورمزك السري:\n${site()}\n\nمع تحيات ${C.teacher || "المعلم"}`;
+  function row(s) {
+    const [t, c] = ST[s.status] || [s.status, "na"];
+    const acts = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
+      : s.status === "approved" ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
+      : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
+    return `<tr><td><b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
+      <td class="ltr"><a href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">${esc(s.phone)}</a></td>
+      <td class="ltr"><a href="https://wa.me/${esc(s.parent_phone || "")}" target="_blank" rel="noopener">${esc(s.parent_phone || "—")}</a></td>
+      <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${acts}</div></td></tr>`;
+  }
+  function draw() {
+    const pend = L.filter(s => s.status === "pending"), match = s => !q || (s.name + " " + s.phone + " " + (s.parent_phone || "") + " " + s.code).toLowerCase().includes(q);
+    const app = L.filter(s => s.status === "approved" && match(s)), other = L.filter(s => (s.status === "rejected" || s.status === "suspended") && match(s));
+    const head = `<thead><tr><th>الطالب</th><th>جواله</th><th>ولي الأمر</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>`;
+    const resets = L.filter(s => s.reset_req && s.status !== "rejected");
+    el.innerHTML = `${note ? `<div class="card okc">${note}</div>` : ""}
+    ${resets.length ? `<div class="card pendc"><h2 class="pt" style="margin:0 0 6px;font-size:1.1rem">🔑 طلبات رمز سري جديد <span class="badge">${resets.length}</span></h2>
+      <p class="small">طلاب ضغطوا «نسيت الرمز السري؟». اضغط «🔑 رمز جديد» ثم أرسله له على واتساب.</p>
+      <div style="overflow-x:auto"><table class="tbl"><tbody>${resets.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="ltr">${esc(s.phone)}</td><td class="small">${fmt(s.reset_req)}</td>
+        <td><div class="acts"><button class="btn primary" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="nor" data-c="${s.code}">تجاهل</button></div></td></tr>`).join("")}</tbody></table></div></div>` : ""}
+    <div class="card ${pend.length ? "pendc" : ""}"><div class="trow"><h1 class="pt" style="margin:0">🆕 طلبات التسجيل ${pend.length ? `<span class="badge">${pend.length}</span>` : ""}</h1><span class="tsp"></span>
+      ${pend.length > 1 ? `<button class="btn primary" id="okall">✅ قبول الكل (${pend.length})</button>` : ""}<button class="btn" id="srf">↻ تحديث</button></div>
+      <p class="small">الطالب يسجّل باسمه ورقم جواله ورقم ولي أمره ورمز سري يختاره، ولا يدخل المنصة حتى تقبله هنا.</p>
+      ${pend.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${pend.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا توجد طلبات جديدة.</p>`}
+      <p class="small">رابط التسجيل الذي ترسله للطلاب: <a class="ltr" href="${esc(site())}" target="_blank">${esc(site())}</a> ← «سجّل الآن»</p></div>
+    <div class="card"><div class="trow"><h2 class="pt" style="margin:0;font-size:1.1rem">✅ الطلاب المقبولون (${L.filter(s => s.status === "approved").length})</h2><span class="tsp"></span>
+      <input class="inp" id="sq" placeholder="🔎 بحث بالاسم أو الرقم" value="${esc(q)}" style="width:auto;min-width:200px"></div>
+      ${app.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${app.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا يوجد طلاب مقبولون${q ? " بهذا البحث" : " بعد"}.</p>`}</div>
+    ${other.length ? `<details class="card"><summary><b>⛔ الموقوفون والمرفوضون (${other.length})</b></summary><div style="overflow-x:auto"><table class="tbl">${head}<tbody>${other.map(row).join("")}</tbody></table></div></details>` : ""}`;
+    $("#srf").onclick = () => { note = ""; load() };
+    $("#sq").oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); const i = $("#sq"); i.focus(); i.setSelectionRange(p, p) };
+    if ($("#okall")) $("#okall").onclick = async () => { if (!confirm("قبول كل الطلبات (" + pend.length + ")؟")) return; for (const s of pend) await approve(s, true); note = "✅ تم قبول " + pend.length + " طلاب. أبلغهم من زر «🟢 إبلاغ الطالب»."; load() };
+    el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a, L.find(s => s.code === b.dataset.c), b));
+  }
+  async function approve(s, quiet) {
+    const { error } = await sb.from("students").update({ status: "approved", approved_at: new Date().toISOString() }).eq("code", s.code);
+    if (error) { alert("تعذّر القبول: " + error.message); return false }
+    /* رقم ولي الأمر جاهز لتقارير واتساب */
+    const { data: ex } = await sb.from("students_info").select("code,parent_phone").eq("code", s.code).maybeSingle();
+    const r = { code: s.code, name: s.name, updated_at: new Date().toISOString() }; if (!ex || !ex.parent_phone) r.parent_phone = s.parent_phone;
+    await sb.from("students_info").upsert(r, { onConflict: "code" });
+    if (!quiet) note = `✅ تم قبول <b>${esc(s.name)}</b>. <a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 أبلغه على واتساب</a>`;
+    return true;
+  }
+  async function act(a, s, btn) {
+    if (!s) return; btn.disabled = true;
+    const upd = async (o, msg) => { const { error } = await sb.from("students").update(o).eq("code", s.code); if (error) alert(error.message); else note = msg; load() };
+    if (a === "nor") return upd({ reset_req: null }, "تم تجاهل طلب " + esc(s.name) + ".");
+    if (a === "ok") { if (await approve(s)) load(); else btn.disabled = false; return }
+    if (a === "no") { if (!confirm("رفض طلب " + s.name + "؟")) { btn.disabled = false; return } return upd({ status: "rejected" }, "تم رفض طلب " + esc(s.name) + ".") }
+    if (a === "stop") { if (!confirm("إيقاف " + s.name + "؟ لن يستطيع الدخول للمنصة.")) { btn.disabled = false; return } return upd({ status: "suspended" }, "⛔ تم إيقاف " + esc(s.name) + ".") }
+    if (a === "del") { if (!confirm("حذف " + s.name + " نهائياً من قائمة التسجيل؟ (نتائجه السابقة تبقى)")) { btn.disabled = false; return }
+      const { error } = await sb.from("students").delete().eq("code", s.code); if (error) alert(error.message); else note = "تم الحذف."; return load() }
+    if (a === "ed") {
+      const name = prompt("اسم الطالب:", s.name); if (name == null) { btn.disabled = false; return }
+      const par = prompt("رقم جوال ولي الأمر (بمفتاح الدولة):", s.parent_phone || ""); if (par == null) { btn.disabled = false; return }
+      const pd = par.replace(/\D/g, "");
+      await sb.from("students_info").upsert({ code: s.code, name: name.trim(), parent_phone: pd || null, updated_at: new Date().toISOString() }, { onConflict: "code" });
+      return upd({ name: name.trim() || s.name, parent_phone: pd || null }, "✏️ تم تعديل بيانات " + esc(name.trim()) + ".");
+    }
+    if (a === "pin") {
+      const pin = prompt("الرمز السري الجديد لـ " + s.name + " (4 أرقام):", String(Math.floor(1000 + Math.random() * 9000))); if (pin == null) { btn.disabled = false; return }
+      if (!/^\d{4,8}$/.test(pin.trim())) { alert("الرمز يجب أن يكون 4 أرقام على الأقل."); btn.disabled = false; return }
+      const { error } = await sb.rpc("teacher_set_pin", { p_code: s.code, p_pin: pin.trim() }); btn.disabled = false;
+      if (error) return alert(error.message);
+      note = `🔑 الرمز الجديد لـ <b>${esc(s.name)}</b>: <b class="ltr">${esc(pin.trim())}</b> <a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, "مرحباً " + s.name.split(/\s+/)[0] + "، رمزك السري الجديد في منصة الامتياز: " + pin.trim() + "\n" + site()))}">🟢 أرسله له</a>`;
+      s.reset_req = null; draw();
+    }
+  }
+  window.IMZ_STUDENTS = {
+    mount(container, client) { el = container; sb = client; note = ""; load() },
+    async pendingCount(client) { try {
+      const a = await client.from("students").select("code", { count: "exact", head: true }).eq("status", "pending");
+      const b = await client.from("students").select("code", { count: "exact", head: true }).not("reset_req", "is", null);
+      return (a.count || 0) + (b.error ? 0 : b.count || 0) } catch (e) { return 0 } }
+  };
+})();

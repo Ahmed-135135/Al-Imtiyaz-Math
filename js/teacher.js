@@ -98,9 +98,10 @@ function sbTeacher() {
   const tabs = $("#ttabs");
   function showTab(t) {
     TAB = t; sessionStorage.setItem("imz_ttab", t); tabs.hidden = false;
-    tabs.innerHTML = `<button class="${t === "f" ? "on" : ""}" data-t="f">📈 متابعة الطلاب</button><button class="${t === "r" ? "on" : ""}" data-t="r">📊 نتائج الاختبارات</button>`;
+    tabs.innerHTML = `<button class="${t === "f" ? "on" : ""}" data-t="f">📈 المتابعة</button><button class="${t === "s" ? "on" : ""}" data-t="s">👥 الطلاب <span class="badge" id="pcnt" hidden></span></button><button class="${t === "r" ? "on" : ""}" data-t="r">📊 النتائج</button>`;
     tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
-    if (t === "f" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else load();
+    if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
+    if (t === "f" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
   }
   showTab(TAB);
   }
