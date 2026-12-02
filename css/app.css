@@ -1247,3 +1247,21 @@ button.icard2:hover{transform:translateY(-3px)}
 .trainbig:active{transform:translateY(5px);box-shadow:0 1px 0 #3b0f7a}
 .trainbig>span:nth-child(2){flex:1;display:flex;flex-direction:column}.trainbig b{font-size:1.15rem}.trainbig small{opacity:.9}.trainbig .go{font-size:1.6rem}
 .lvb.lt{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;font-weight:800}
+/* ===== v115: كروت أصغر + عنوان درس فاتح يتميّز عنها ===== */
+.lhead{background:#fff!important;color:#1e1b4b!important;text-shadow:none!important;border:1px solid #e9e5ff;box-shadow:0 2px 12px rgba(30,27,75,.06)!important;border-inline-start:6px solid #7c3aed}
+.lhead h1{color:#1e1b4b}.lpct small{color:#64748b;opacity:1}.lpct b{color:#7c3aed}
+.lhead .lprog{background:#ede9fe}.lhead .lprog>i{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
+.ltlabel{font-weight:800;color:#64748b;font-size:.9rem;margin:16px 4px 8px}
+.ltiles{gap:14px;margin:0 0 22px}
+.ltile{flex-direction:row!important;align-items:center!important;min-height:0!important;padding:12px 14px!important;border-radius:18px;
+  box-shadow:0 6px 0 var(--edge),0 12px 20px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.4)}
+.ltile:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--edge),0 16px 24px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.4)}
+.ltile:active{transform:translateY(5px);box-shadow:0 1px 0 var(--edge)}
+.ltile .lti{width:50px!important;height:50px!important;border-radius:15px!important;margin:0!important;transform:rotate(-5deg);box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 -2px 0 rgba(0,0,0,.08),inset 0 2px 0 #fff}
+.ltile .lti svg{width:28px;height:28px}
+.ltile .ltbg{width:90px;height:90px;bottom:-22px;inset-inline-end:-12px;opacity:.12}
+.ltile .ltx b{font-size:1.12rem}
+.ltile .ltx small{font-size:.8rem;line-height:1.5}
+.ltpw{margin-top:4px}.ltile .ltp{height:6px}.ltpw em{font-size:.75rem}
+.ltile .ltg{display:block!important;font-size:1.5rem}
+@media(min-width:760px){.ltile{min-height:0!important;padding:14px 16px!important}.ltile .ltg{display:none!important}}

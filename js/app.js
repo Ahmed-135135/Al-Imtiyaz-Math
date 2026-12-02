@@ -595,10 +595,10 @@ function renderLesson(n, tab, pg) {
       m: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M4 7h4M4 12h4M4 17h4M10 8h6M10 12h6"/></svg>',
       b: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>'
     };
-    h += `<div class="ltiles">
-      ${L.ideas ? tile("tr", "#/l/" + n + "/ideas", IC.t, "التدريبات", (stages.length > 1 ? stages.length + " مراحل · " : "") + (L.ideas.length) + (L.ideas.length > 10 ? " فكرة" : L.ideas.length > 2 ? " أفكار" : " فكرة") + " · حللت " + ig + " من " + it, ig, it) : ""}
-      ${L.mz ? tile("mz", "#/l/" + n + "/mz", IC.m, "الملزمة", mo.length + " سؤالاً بترتيب الملزمة · حللت " + mRight, mRight, mo.length) : ""}
-      ${L.book ? tile("bk", "#/l/" + n + "/book", IC.b, "الكتاب المدرسي", bo.length + " تمريناً بأرقام الكتاب · حللت " + bRight, bRight, bo.length) : ""}
+    h += `<div class="ltlabel">اختر ما تريد مذاكرته</div><div class="ltiles">
+      ${L.ideas ? tile("tr", "#/l/" + n + "/ideas", IC.t, "التدريبات", (L.ideas.length) + (L.ideas.length > 10 ? " فكرة" : L.ideas.length > 2 ? " أفكار" : " فكرة") + " · حللت " + ig + " من " + it, ig, it) : ""}
+      ${L.mz ? tile("mz", "#/l/" + n + "/mz", IC.m, "الملزمة", mo.length + " سؤالاً · حللت " + mRight, mRight, mo.length) : ""}
+      ${L.book ? tile("bk", "#/l/" + n + "/book", IC.b, "الكتاب المدرسي", bo.length + " تمريناً · حللت " + bRight, bRight, bo.length) : ""}
     </div>`;
     setLast("الدرس " + n + ": " + L.t);
     view().innerHTML = h; return;
