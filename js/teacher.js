@@ -17,6 +17,7 @@ function sbTeacher() {
   const cls = v => v >= 80 ? "hi" : v >= 50 ? "mid" : "lo";
   let ROWS = [], F = { s: "", t: "", q: "" };
   $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
+  const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
   sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false; start() } else loginForm() });
   function loginForm(err) {
     $("#out").hidden = true;
@@ -92,7 +93,16 @@ function sbTeacher() {
     const blob = new Blob(["\ufeff" + cols.join(",") + "\r\n" + body], { type: "text/csv;charset=utf-8" });
     const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "imtiyaz-results-" + new Date().toISOString().slice(0, 10) + ".csv"; l.click();
   }
-  load();
+  /* تبويبان: متابعة الطلاب (جديد) + نتائج الاختبارات */
+  let TAB = sessionStorage.getItem("imz_ttab") || "f";
+  const tabs = $("#ttabs");
+  function showTab(t) {
+    TAB = t; sessionStorage.setItem("imz_ttab", t); tabs.hidden = false;
+    tabs.innerHTML = `<button class="${t === "f" ? "on" : ""}" data-t="f">📈 متابعة الطلاب</button><button class="${t === "r" ? "on" : ""}" data-t="r">📊 نتائج الاختبارات</button>`;
+    tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+    if (t === "f" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else load();
+  }
+  showTab(TAB);
   }
 }
 /* ================= Firebase (إدارة الطلاب — اختياري) ================= */

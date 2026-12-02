@@ -25,10 +25,20 @@
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.kpis div{background:var(--soft,#F1F5F9);border-radius:12px;padding:10px;text-align:center}.kpis b{display:block;font-size:1.5rem;color:var(--navy,#1B2A57)}.kpis span{font-size:.8rem;color:var(--mute)}
 .sc{display:inline-block;min-width:48px;text-align:center;border-radius:999px;padding:2px 8px;font-weight:800;font-size:.85rem}.sc.hi{background:#DCFCE7;color:#166534}.sc.mid{background:#FEF3C7;color:#92400E}.sc.lo{background:#FEE2E2;color:#991B1B}
 tr.det td{background:#F8FAFC}.qchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.qc{border:1px solid #E2E8F0;border-radius:8px;padding:1px 7px;font-size:.78rem;background:#fff}.qc.ok{border-color:#86EFAC;color:#166534}.qc.no{border-color:#FCA5A5;color:#991B1B}
+.ttabs{display:flex;gap:8px;max-width:1100px;margin:10px auto 0;padding:0 12px}.ttabs button{flex:1;font:inherit;font-weight:800;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px;cursor:pointer}.ttabs button.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.kpis.k4{grid-template-columns:repeat(4,1fr)}@media(max-width:600px){.kpis.k4{grid-template-columns:repeat(2,1fr)}}.kpis .warn b{color:#dc2626}
+.sc.na{background:#f1f5f9;color:#64748b}tr.idle td{background:#fff7ed}.ltr{direction:ltr;unicode-bidi:isolate}
+.btn.wa{background:#22c55e;color:#fff;border-color:#16a34a;white-space:nowrap}
+.heat{border-collapse:separate;border-spacing:3px;font-size:.85rem}.heat th{font-size:.78rem;color:var(--mute);white-space:nowrap;padding:4px;text-align:start}.heat thead th{text-align:center}
+.heat td.hc{min-width:42px;height:38px;text-align:center;border-radius:8px;font-weight:800;line-height:1.1}.heat td.hc small{display:block;font-size:.65rem;font-weight:400;opacity:.75}
+.hc.hi{background:#bbf7d0;color:#14532d}.hc.mid{background:#fde68a;color:#78350f}.hc.lo{background:#fecaca;color:#7f1d1d}.hc.na{background:#f8fafc;color:#cbd5e1}
+.rsw2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}@media(max-width:600px){.rsw2{grid-template-columns:1fr}}.rsw2 ul{margin:4px 0;padding-inline-start:18px}
+.wabox{padding:14px;max-width:520px;width:calc(100% - 24px);max-height:90vh;overflow:auto}.wabox textarea{resize:vertical}
 </style>
 </head>
 <body>
 <header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><button class="bar-user" id="out" hidden>خروج</button></header>
+<nav id="ttabs" class="ttabs" hidden></nav>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <script src="vendor/firebase.bundle.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -38,6 +48,8 @@ tr.det td{background:#F8FAFC}.qchips{display:flex;flex-wrap:wrap;gap:4px;margin-
 <script src="js/graph.js"></script>
 <script src="js/ibp.js"></script>
 <script src="js/printtest.js"></script>
+<script src="js/report.js"></script>
+<script src="js/follow.js"></script>
 <script src="js/teacher.js"></script>
 </body>
 </html>

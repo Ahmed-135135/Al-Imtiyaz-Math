@@ -143,6 +143,32 @@
     } catch (e) { console.warn("Supabase:", e && e.message) }
     flushing = false;
   };
+  /* ---------- سجل المحاولات التفصيلي (لمتابعة المعلم وتقرير ولي الأمر) ----------
+     كل إجابة تُسجَّل: الدرس، الفكرة، المستوى، نوع التصحيح (تلقائي/ذاتي)، صحيحة أم لا، التلميحات، الوقت. */
+  const TOUT = "imz_tbox", ATT = SBC.attempts || "attempts";
+  let tflushing = false;
+  B.track = function (ev) {
+    if (!B.student) return;
+    const row = Object.assign({ code: B.student.code || "", name: B.student.name || "طالب", at: new Date().toISOString() }, ev);
+    const q = LS.get(TOUT, []); q.push(row); LS.set(TOUT, q.slice(-3000));
+    clearTimeout(B._tt); B._tt = setTimeout(() => B.flushTrack(), 1200);
+  };
+  B.flushTrack = async function () {
+    if (!sb || tflushing || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    tflushing = true;
+    try {
+      let q = LS.get(TOUT, []);
+      while (q.length) {
+        const batch = q.slice(0, 50).map(r => ({ code: r.code, name: r.name, created_at: r.at, lesson: r.lesson || null, idea: r.idea || null, lvl: r.lvl || null, qid: r.qid ? String(r.qid).slice(0, 120) : null,
+          kind: r.kind || null, grading: r.grading || null, correct: r.correct == null ? null : !!r.correct, hints: r.hints || 0, saw_first: !!r.saw_first, secs: r.secs || 0, meta: r.meta || null }));
+        const { error } = await sb.from(ATT).insert(batch);
+        if (error) { console.warn("Supabase attempts:", error.message || error); break }
+        q = LS.get(TOUT, []); q.splice(0, batch.length); LS.set(TOUT, q);
+      }
+    } catch (e) { console.warn("Supabase:", e && e.message) }
+    tflushing = false;
+  };
+  const _flush = B.flush; B.flush = function () { B.flushTrack(); return _flush() };
   /* دخول المعلم عبر Supabase Auth (جلسة محفوظة منفصلة عن الطالب) */
   let tc = null;
   B.teacherClient = function () {

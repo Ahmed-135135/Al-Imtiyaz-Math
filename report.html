@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تقرير الطالب — الامتياز في الرياضيات</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body{background:#f5f3ff}
+main#view{max-width:760px;margin:0 auto;padding:14px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;border-radius:20px;padding:18px}
+.rhead h1{margin:2px 0;font-size:1.3rem}.rhead h2{margin:0;font-size:1.5rem}.rhead p,.rhead small{margin:4px 0 0;opacity:.85}
+.rlv{white-space:nowrap;border-radius:99px;padding:6px 12px;font-weight:800;background:#fff}
+.rlv.g{color:#15803d}.rlv.y{color:#b45309}.rlv.r{color:#b91c1c}.rlv.na{color:#475569}
+.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}@media(max-width:560px){.rk{grid-template-columns:repeat(2,1fr)}}
+.rk div{background:#fff;border-radius:14px;padding:10px;text-align:center;border:1px solid #e9e5ff}.rk b{display:block;font-size:1.5rem;color:#4c1d95}.rk span{font-size:.8rem;color:#64748b}
+.rsw{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.rsw{grid-template-columns:1fr}}
+.rsw ul{margin:6px 0 0;padding-inline-start:18px}.rsw li{margin:4px 0}.rsw small{color:#64748b}
+.card h3{margin:0 0 8px}
+.rnote{border-inline-start:4px solid #7c3aed}.rnote p{margin:6px 0 0;white-space:pre-wrap}
+.rt{width:100%;border-collapse:collapse;font-size:.92rem}.rt th,.rt td{padding:7px 5px;border-bottom:1px solid #eee;text-align:start}.rt th{color:#64748b;font-size:.8rem}
+.rbar{display:inline-block;width:70px;height:8px;border-radius:9px;background:#eee;vertical-align:middle;overflow:hidden}.rbar i{display:block;height:100%}.rbar i.g{background:#22c55e}.rbar i.y{background:#f59e0b}.rbar i.r{background:#ef4444}
+.rfoot{font-size:.8rem;color:#64748b;text-align:center;line-height:1.8}
+.rbtns{text-align:center;margin:10px 0 30px}
+@media print{.rbtns{display:none}body{background:#fff}}
+</style>
+</head>
+<body class="rpage">
+<main id="view"><p class="empty">جارٍ تحميل التقرير…</p></main>
+<script src="vendor/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/report.js"></script>
+</body>
+</html>
