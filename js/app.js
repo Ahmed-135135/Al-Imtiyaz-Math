@@ -111,7 +111,7 @@ function continueTarget(n) {
     if (ps.kind === "book" && ps.t) { /* آخر عمل كان في الكتاب */ const b = bookNext(); if (b) return b }
     const i = currentIdea(n);
     if (i) { const l = (ps.i === i && ps.l) ? ps.l : 1;
-      return { h: "#/t/" + n + "/" + i + "/" + l, label: "تابع: الفكرة " + i + " — " + L.ideas[i - 1].n + " (" + LN(n, i, l) + ")", i } }
+      return { h: "#/t/" + n + "/" + i + "/" + l, label: "تابع: الفكرة " + i + " — " + L.ideas[i - 1].n + "", i } }
   }
   return bookNext();
 }
@@ -157,7 +157,7 @@ function errUpdate(e, now) {
 }
 function errList() { return Object.values(P.err || {}).filter(x => lessonOf(x.n)).sort((a, b) => a.t - b.t) }
 function errTitle(x) {
-  if (x.i && (x.kind === "train" || x.kind === "review" || x.kind.startsWith("quiz"))) return "الفكرة " + x.i + ": " + ideaNameOf(x.n, x.i) + (x.l && !(ideaObj(x.n, x.i) || {}).flat ? " · " + LVLN[x.l] : "");
+  if (x.i && (x.kind === "train" || x.kind === "review" || x.kind.startsWith("quiz"))) return "الفكرة " + x.i + ": " + ideaNameOf(x.n, x.i) + "";
   return x.label || "سؤال";
 }
 /* مؤشر المستوى في كل فكرة — للمتابعة فقط ولا يمنع الانتقال */
@@ -170,7 +170,7 @@ function ideaLevel(n, i) {
   const t = r + w; if (t < 2) return null;
   const p = Math.max(0, (r - .4 * hr) / t); return { p, src: "self", n: t, lv: p >= .8 ? 3 : p >= .5 ? 2 : 1 };
 }
-const LVC = { 3: ["متمكّن", "g"], 2: ["متوسط", "y"], 1: ["يحتاج تدريب", "r"] };
+const LVC = { 3: ["متمكّن", "g"], 2: ["جيد", "y"], 1: ["يحتاج تدريب", "r"] };
 function lessonPct(n) {
   const L = lessonOf(n); if (!L) return 0;
   let tot = 0, got = 0;
@@ -514,7 +514,7 @@ function homeContinue() {
   if (!n) return null; /* طالب جديد: لا يظهر شيء */
   const ps = P.pos[n], L = lessonOf(n);
   if (ps.kind === "book" && ps.id && L.book && L.book.q[ps.id]) return { h: "#/b/" + n + "/" + ps.id, label: "الدرس " + n + " — تمرين " + L.book.q[ps.id].l + " من الكتاب" };
-  if (ps.i && L.ideas && L.ideas[ps.i - 1]) return { h: "#/t/" + n + "/" + ps.i + "/" + (ps.l || 1) + (ps.q ? "/" + ps.q : ""), label: "الدرس " + n + " — الفكرة " + ps.i + " (" + LN(n, ps.i, ps.l || 1) + ")" };
+  if (ps.i && L.ideas && L.ideas[ps.i - 1]) return { h: "#/t/" + n + "/" + ps.i + "/" + (ps.l || 1) + (ps.q ? "/" + ps.q : ""), label: "الدرس " + n + " — الفكرة " + ps.i  };
   return { h: "#/l/" + n, label: "الدرس " + n };
 }
 function weekStats() {
@@ -1104,7 +1104,7 @@ function renderMe() {
       : `<div class="mdone">🌟 لا توجد أخطاء معلّقة. استمر!</div>`}
   </div>`;
   if (weak.length) h += `<div class="card"><h2 style="margin:0 0 8px">🎯 يحتاج تدريباً أكثر</h2>${weak.map(x => `<button class="erow" onclick="location.hash='#/i/${x.n}/${x.i}'"><span class="lvdot ${LVC[x.r.lv][1]}"></span><span class="et">الدرس ${x.n} · ${esc(x.d.n)} <small>${Math.round(100 * x.r.p)}% · ${LVC[x.r.lv][0]}${x.r.src === "self" ? " (تقييم ذاتي)" : ""}</small></span><span class="go">‹</span></button>`).join("")}</div>`;
-  h += `<div class="card"><h2 style="margin:0 0 4px">مستواك في الأفكار</h2><p class="sub" style="margin:0 0 8px"><span class="lvdot g"></span> متمكّن <span class="lvdot y"></span> متوسط <span class="lvdot r"></span> يحتاج تدريب <span class="lvdot"></span> لم تتدرّب بعد — اضغط على أي فكرة للتدريب عليها</p>`;
+  h += `<div class="card"><h2 style="margin:0 0 4px">مستواك في الأفكار</h2><p class="sub" style="margin:0 0 8px"><span class="lvdot g"></span> متمكّن <span class="lvdot y"></span> جيد <span class="lvdot r"></span> يحتاج تدريب <span class="lvdot"></span> لم تتدرّب بعد — اضغط على أي فكرة للتدريب عليها</p>`;
   for (const cu of C.units) { const U = UNITS[cu.u]; if (!U) continue;
     const ls = cu.lessons.filter(([n]) => U.lessons[n] && U.lessons[n].ideas); if (!ls.length) continue;
     h += `<details class="meu" ${ls.some(([n]) => lv.some(x => x.n === n)) ? "open" : ""}><summary>${esc(cu.name)} — ${esc(cu.title)}</summary>${ls.map(([n]) => { const L = U.lessons[n], pc = lessonPct(n);
