@@ -1265,3 +1265,6 @@ button.icard2:hover{transform:translateY(-3px)}
 .ltpw{margin-top:4px}.ltile .ltp{height:6px}.ltpw em{font-size:.75rem}
 .ltile .ltg{display:block!important;font-size:1.5rem}
 @media(min-width:760px){.ltile{min-height:0!important;padding:14px 16px!important}.ltile .ltg{display:none!important}}
+/* v116: بلا ترقيم للأفكار */
+.mechips{gap:6px}.mechip{width:auto!important;height:auto!important;min-height:30px;padding:5px 10px;border-radius:10px;font-size:.78rem;font-weight:700;text-align:start;line-height:1.4}
+.stin .inum{background:none!important;box-shadow:none!important;font-size:1.1rem;width:auto!important}

@@ -111,7 +111,7 @@ function continueTarget(n) {
     if (ps.kind === "book" && ps.t) { /* آخر عمل كان في الكتاب */ const b = bookNext(); if (b) return b }
     const i = currentIdea(n);
     if (i) { const l = (ps.i === i && ps.l) ? ps.l : 1;
-      return { h: "#/t/" + n + "/" + i + "/" + l, label: "تابع: الفكرة " + i + " — " + L.ideas[i - 1].n + "", i } }
+      return { h: "#/t/" + n + "/" + i + "/" + l, label: "تابع: " + L.ideas[i - 1].n, i } }
   }
   return bookNext();
 }
@@ -157,7 +157,7 @@ function errUpdate(e, now) {
 }
 function errList() { return Object.values(P.err || {}).filter(x => lessonOf(x.n)).sort((a, b) => a.t - b.t) }
 function errTitle(x) {
-  if (x.i && (x.kind === "train" || x.kind === "review" || x.kind.startsWith("quiz"))) return "الفكرة " + x.i + ": " + ideaNameOf(x.n, x.i) + "";
+  if (x.i && (x.kind === "train" || x.kind === "review" || x.kind.startsWith("quiz"))) return ideaNameOf(x.n, x.i);
   return x.label || "سؤال";
 }
 /* مؤشر المستوى في كل فكرة — للمتابعة فقط ولا يمنع الانتقال */
@@ -514,7 +514,7 @@ function homeContinue() {
   if (!n) return null; /* طالب جديد: لا يظهر شيء */
   const ps = P.pos[n], L = lessonOf(n);
   if (ps.kind === "book" && ps.id && L.book && L.book.q[ps.id]) return { h: "#/b/" + n + "/" + ps.id, label: "الدرس " + n + " — تمرين " + L.book.q[ps.id].l + " من الكتاب" };
-  if (ps.i && L.ideas && L.ideas[ps.i - 1]) return { h: "#/t/" + n + "/" + ps.i + "/" + (ps.l || 1) + (ps.q ? "/" + ps.q : ""), label: "الدرس " + n + " — الفكرة " + ps.i  };
+  if (ps.i && L.ideas && L.ideas[ps.i - 1]) return { h: "#/t/" + n + "/" + ps.i + "/" + (ps.l || 1) + (ps.q ? "/" + ps.q : ""), label: "الدرس " + n + " — " + L.ideas[ps.i - 1].n };
   return { h: "#/l/" + n, label: "الدرس " + n };
 }
 function weekStats() {
@@ -615,7 +615,7 @@ function renderLesson(n, tab, pg) {
       h += `<div class="stg ${open ? "open" : ""}"><button class="stgh" onclick="A.stage('${n}',${open ? -1 : si})" aria-expanded="${open}"><span class="stn">${si + 1}</span><span class="stt"><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · حللت ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><span class="stc">${open ? "⌃" : "⌄"}</span></button>`;
       if (open) {
         h += `<div class="stb">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
-          return `<div class="sti ${i === cur ? "now" : ""}"><button class="stin" onclick="location.hash='#/i/${n}/${i}'"><span class="inum">${i}</span><b>${esc(d.n)}</b>${vid ? `<span class="ico3d vi">▶️</span>` : ""}</button>
+          return `<div class="sti ${i === cur ? "now" : ""}"><button class="stin" onclick="location.hash='#/i/${n}/${i}'"><span class="inum">💡</span><b>${esc(d.n)}</b>${vid ? `<span class="ico3d vi">▶️</span>` : ""}</button>
             <div class="ilv">${(() => { let g = 0, t = 0; for (const k in m.per) if (k !== "q") { g += m.per[k][0]; t += m.per[k][1] } return `<button class="lvb lt" onclick="location.hash='#/t/${n}/${i}/0'">🎯 التمارين <small>${g}/${t}</small></button>` })()}${m.per.q ? `<button class="lvb lq ${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">تحقّق من فهمك <small>${quizBest(n + "|i" + i) != null ? quizBest(n + "|i" + i) + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("")
           + `<div class="strev"><button class="btn" onclick="location.hash='#/r/${n}/${si + 1}'">🔀 مراجعة المرحلة ${si + 1}</button>${L.mcq ? `<button class="btn" onclick="location.hash='#/q/${n}/s/${si + 1}'">📝 اختبار المرحلة ${si + 1}${quizBest(n + "|s" + (si + 1)) != null ? " · " + quizBest(n + "|s" + (si + 1)) + "/" + QCFG.s.n : ""}</button>` : ""}</div></div>`;
       }
@@ -660,8 +660,8 @@ function renderIdea(n, i) {
   const L = lessonOf(n); if (!L || !L.ideas || !L.ideas[i - 1]) { location.hash = "#/"; return }
   const d = L.ideas[i - 1], S = ideaStats(n, i), M = ideaMastery(n, i), vid = videoFor(n, "ideas", i), last = i === L.ideas.length;
   const stages = lessonStages(L), stageIx = stages.findIndex(st => st.ideas.includes(i)), stageEnd = stageIx >= 0 && stages[stageIx].ideas[stages[stageIx].ideas.length - 1] === i;
-  curLesson = n; setBar("الدرس " + n + " — الفكرة " + i, "#/l/" + n + "/ideas");
-  view().innerHTML = `<span class="chip">الفكرة ${i} من ${L.ideas.length}${stageIx >= 0 ? " · المرحلة " + (stageIx + 1) : ""}</span>
+  curLesson = n; setBar("الدرس " + n, "#/l/" + n + "/ideas");
+  view().innerHTML = `${stageIx >= 0 ? `<span class="chip">المرحلة ${stageIx + 1}: ${esc(stages[stageIx].t)}</span>` : ""}
     <h1 class="pt">${esc(d.n)}</h1>
     <div class="card">
       ${ruleHtml(d)}
@@ -673,8 +673,8 @@ function renderIdea(n, i) {
     </div>
     ${stageEnd ? `<button class="btn block lg" style="margin-top:10px" onclick="location.hash='#/r/${n}/${stageIx + 1}'">🔀 مراجعة المرحلة ${stageIx + 1}</button>` : ""}
     <button class="btn block lg nextidea primary" onclick="location.hash='${last ? "#/l/" + n + "/ideas" : "#/i/" + n + "/" + (i + 1)}'">${last ? "عودة إلى التدريبات ›" : "الفكرة التالية: " + esc(L.ideas[i].n) + " ›"}</button>`;
-  if (vid) $("#vb").onclick = () => openVideo(vid, "الفكرة " + i + ": " + d.n, n + "|i" + i);
-  math(view()); setLast("الدرس " + n + " — الفكرة " + i + ": " + d.n);
+  if (vid) $("#vb").onclick = () => openVideo(vid, d.n, n + "|i" + i);
+  math(view()); setLast("الدرس " + n + " — " + d.n);
 }
 
 /* ---------- السؤال (تدريب / مراجعة / كتاب) ---------- */
@@ -712,8 +712,8 @@ function renderTrain(n, i, l, review, qid) {
     if (!e) { e = pool.find(x => trainState(n, i, x.id) !== "right") || pool[0]; history.replaceState(null, "", "#/t/" + n + "/" + i + "/" + l + "/" + e.id) }
     CUR = { kind: "train", n, i, l, ex: e, pool, ix: pool.indexOf(e) };
     setPos(n, { kind: "train", i, l, q: e.id });
-    setBar("الفكرة " + i + " — التمارين", soleIdea(n, i) ? "#/l/" + n + "/ideas" : "#/i/" + n + "/" + i);
-    setLast("الدرس " + n + " — الفكرة " + i + ": " + d0.n);
+    setBar("التمارين", soleIdea(n, i) ? "#/l/" + n + "/ideas" : "#/i/" + n + "/" + i);
+    setLast("الدرس " + n + " — " + d0.n);
   }
   CUR.key = n + "|i" + i + "|" + CUR.ex.id; CUR.steps = pickSteps(CUR.ex); CUR.q = CUR.ex; CUR.t0 = Date.now();
   const d = L.ideas[i - 1], vid = videoFor(n, "ideas", i);
@@ -727,9 +727,9 @@ function renderTrain(n, i, l, review, qid) {
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
     <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
-  const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة ${i}</button>` : "");
+  const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة</button>` : "");
   view().innerHTML = `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
-  if (vid) $("#qv").onclick = () => openVideo(vid, "الفكرة " + i + ": " + d.n, n + "|i" + i);
+  if (vid) $("#qv").onclick = () => openVideo(vid, d.n, n + "|i" + i);
   mountSolve(); math(view().querySelector(".qtext")); if ($("#rulebox")) math($("#rulebox"));
 }
 function renderBookQ(n, id, src) {
@@ -745,7 +745,7 @@ function renderBookQ(n, id, src) {
       <span class="chip">${mz ? "📘 ص " + q.pg + " · " : ""}${esc(g.t)}</span>
       <button class="btn" ${ix >= order.length - 1 ? "disabled" : ""} onclick="location.hash='${R}${n}/${order[ix + 1]}'">التالي ›</button></div>
       <div class="qtext"><span class="lnum">${esc(q.l)}</span> ${q.q}</div>
-      ${idea ? (mz ? `<button class="ideaLink more" onclick="location.hash='#/i/${n}/${q.idea}'">💪 تدرّب أكثر: الفكرة ${q.idea} — ${esc(idea.n)}</button>` : `<button class="ideaLink" onclick="location.hash='#/i/${n}/${q.idea}'">📘 هذا التمرين من الفكرة ${q.idea}: ${esc(idea.n)} — راجعها إن تعثّرت</button>`) : ""}
+      ${idea ? (mz ? `<button class="ideaLink more" onclick="location.hash='#/i/${n}/${q.idea}'">💪 تدرّب أكثر: ${esc(idea.n)}</button>` : `<button class="ideaLink" onclick="location.hash='#/i/${n}/${q.idea}'">📘 هذا التمرين من فكرة: ${esc(idea.n)} — راجعها إن تعثّرت</button>`) : ""}
       ${vid ? `<button class="ideaLink" id="qv">▶️ شاهد شرح حلّ هذا التمرين</button>` : ""}
     </div>${q.ck ? `<div class="card ckbox" id="ckbox"><b>🎯 تحقق من إجابتك</b><small>حُلّ أولاً في الملزمة أو في مساحة الحل، ثم اختر الناتج الذي وصلت إليه:</small><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${sa.ck != null ? (o.ok ? "ok" : sa.ck === k ? "bad" : "") : ""}" onclick="A.ck(${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div><div class="ckmsg" id="ckmsg">${sa.ck != null ? ckMsg(q, sa.ck) : ""}</div></div>` : ""}<div class="card hints" id="hints" hidden></div>` + `<div class="card qnums"><b>${mz ? "أسئلة الملزمة" : "تمارين الدرس"}</b>${mz ? D.g.map(gg => `<div class="mzg"><small>${esc(gg.t)}</small><div class="nums">${gg.ids.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.hash='${R}${n}/${x}'">${esc(D.q[x].l)}</button>`).join("")}</div></div>`).join("") : `<div class="nums" style="margin-top:8px">${order.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.hash='${R}${n}/${x}'">${esc(D.q[x].l)}</button>`).join("")}</div>`}</div>`;
   view().innerHTML = `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml()}</div></div>`;
@@ -971,7 +971,7 @@ function stBuild(btn, n, si) {
   const done = st.ideas.filter(i => ideaState(n, i) === "done").length;
   menu.innerHTML = `<div class="lvmh">المرحلة ${si + 1}: ${esc(st.t)} <small>${st.ideas.length} أفكار</small></div>
     ${st.ideas.map(i => { const s2 = ideaState(n, i), vid = videoFor(n, "ideas", i);
-      return `<button class="lvmi ${s2} ${i === cur ? "now" : ""}" onclick="location.hash='#/i/${n}/${i}'"><span class="qn">${s2 === "done" ? "✓" : i}</span><span class="nm">${esc(L.ideas[i - 1].n)}</span>${vid ? `<span>▶️</span>` : ""}${i === cur ? `<span class="itag">الحالية</span>` : s2 === "done" ? `<span class="okt">متقنة</span>` : ""}</button>` }).join("")}
+      return `<button class="lvmi ${s2} ${i === cur ? "now" : ""}" onclick="location.hash='#/i/${n}/${i}'"><span class="qn">${s2 === "done" ? "✓" : "•"}</span><span class="nm">${esc(L.ideas[i - 1].n)}</span>${vid ? `<span>▶️</span>` : ""}${i === cur ? `<span class="itag">الحالية</span>` : s2 === "done" ? `<span class="okt">متقنة</span>` : ""}</button>` }).join("")}
     <button class="lvmi rev" onclick="location.hash='#/r/${n}/${si + 1}'"><span class="qn">🔀</span><span class="nm">مراجعة المرحلة ${si + 1} (تدريب كتابي)</span></button>
     ${L.mcq ? `<button class="lvmi quiz" onclick="location.hash='#/q/${n}/s/${si + 1}'"><span class="qn">📝</span><span class="nm">اختبار المرحلة ${si + 1}${quizBest(n + "|s" + (si + 1)) != null ? " · أفضل " + quizBest(n + "|s" + (si + 1)) + "/" + QCFG.s.n : ""}</span>${quizPass(n + "|s" + (si + 1)) ? `<span class="okt">ناجح</span>` : ""}</button>` : ""}`;
   menu.hidden = false;
@@ -1026,7 +1026,7 @@ window.A = {
   sthover(ev, n, si) { if (stDirect(n, si)) return; clearTimeout(lvTimer); const b = ev.currentTarget; lvTimer = setTimeout(() => stBuild(b, n, si), 150) },
   lvleave() { clearTimeout(lvTimer); lvTimer = setTimeout(() => { if (!$("#lvmenu").matches(":hover")) lvClose() }, 250) },
   stage(n, si) { OPEN_STAGE[n] = si; const y = window.scrollY; render(); window.scrollTo(0, y) },
-  video(n, i) { const d = lessonOf(n).ideas[i - 1]; openVideo(videoFor(n, "ideas", i), "الفكرة " + i + ": " + d.n, n + "|i" + i) },
+  video(n, i) { const d = lessonOf(n).ideas[i - 1]; openVideo(videoFor(n, "ideas", i), d.n, n + "|i" + i) },
   mhelp() { $("#ititle").textContent = "ما معنى «أتقنت الفكرة»؟"; $("#ibody").innerHTML = `<p>لكل فكرة ثلاثة مستويات. تُعتبر الفكرة <b>متقنة</b> عندما تحلّ صحيحاً:</p><ul>${[1, 2, 3].map(l => `<li>${LVLE[l]} <b>${MASTERY[l]}</b> ${MASTERY[l] === 1 ? "سؤال" : "أسئلة"} في مستوى ${LVLN[l]}</li>`).join("")}<li>✅ واجتياز «تحقّق من فهمك» (${QCFG.i.pass} من ${QCFG.i.n} أسئلة اختيارية) — في الدروس التي فيها أسئلة اختيارية</li></ul><p>لا يلزمك حلّ كل التمارين؛ الباقي للتدريب الإضافي متى أردت. وتعرف أن حلّك صحيح بمقارنته بالحل النموذجي والضغط على «✔ حلّي صحيح».</p>`; $("#imodal").hidden = false },
   level(l) { location.hash = "#/t/" + CUR.n + "/" + CUR.i + "/" + l },
   pick(id) { location.hash = "#/t/" + CUR.n + "/" + CUR.i + "/" + CUR.l + "/" + id },
@@ -1109,7 +1109,7 @@ function renderMe() {
     const ls = cu.lessons.filter(([n]) => U.lessons[n] && U.lessons[n].ideas); if (!ls.length) continue;
     h += `<details class="meu" ${ls.some(([n]) => lv.some(x => x.n === n)) ? "open" : ""}><summary>${esc(cu.name)} — ${esc(cu.title)}</summary>${ls.map(([n]) => { const L = U.lessons[n], pc = lessonPct(n);
       return `<div class="mel"><div class="melh"><b>${n} ${esc(L.t)}</b><span>${pc}%</span></div><div class="ltp"><i style="width:${pc}%"></i></div><div class="mechips">${L.ideas.map((d, k) => { const r = ideaLevel(n, k + 1);
-        return `<button class="mechip ${r ? LVC[r.lv][1] : ""}" title="${esc(d.n)}${r ? " — " + LVC[r.lv][0] + " " + Math.round(100 * r.p) + "%" : ""}" onclick="location.hash='#/i/${n}/${k + 1}'">${k + 1}</button>` }).join("")}</div></div>` }).join("")}</details>`;
+        return `<button class="mechip ${r ? LVC[r.lv][1] : ""}" title="${esc(d.n)}${r ? " — " + LVC[r.lv][0] + " " + Math.round(100 * r.p) + "%" : ""}" onclick="location.hash='#/i/${n}/${k + 1}'">${esc(d.n)}</button>` }).join("")}</div></div>` }).join("")}</details>`;
   }
   h += `</div>`;
   if (qz.length) h += `<div class="card"><h2 style="margin:0 0 8px">📝 آخر نتائج الاختبارات القصيرة</h2>${qz.map(([k, q]) => { const N = QCFG[k.split("|")[1][0]] ? QCFG[k.split("|")[1][0]].n : 0;
@@ -1174,7 +1174,7 @@ function pickQuiz(n, kind, arg) {
   return shuffle(out).map(x => ({ ...x, order: shuffle([0, 1, 2, 3]), pick: null }));
 }
 function quizKey(n, kind, arg) { return n + "|" + (kind === "i" ? "i" + arg : kind === "s" ? "s" + arg : "L" + (arg || 1)) }
-function quizTitle(n, kind, arg) { const L = lessonOf(n); return kind === "i" ? "تحقّق من فهمك — الفكرة " + arg + ": " + L.ideas[arg - 1].n : kind === "s" ? "اختبار المرحلة " + arg + ": " + lessonStages(L)[arg - 1].t : "اختبار " + (arg || 1) + " — الدرس " + n + ": " + L.t }
+function quizTitle(n, kind, arg) { const L = lessonOf(n); return kind === "i" ? "تحقّق من فهمك — " + L.ideas[arg - 1].n : kind === "s" ? "اختبار المرحلة " + arg + ": " + lessonStages(L)[arg - 1].t : "اختبار " + (arg || 1) + " — الدرس " + n + ": " + L.t }
 function quizBack(n, kind, arg) { return kind === "i" ? (soleIdea(n, +arg) ? "#/l/" + n + "/ideas" : "#/i/" + n + "/" + arg) : "#/l/" + n + "/ideas" }
 function renderQuiz(n, kind, arg) {
   const L = lessonOf(n); if (!L || !L.mcq) { location.hash = "#/"; return }
@@ -1210,7 +1210,7 @@ function drawQ() {
     <div class="qtop"><span class="chip">${esc(quizTitle(QZ.n, QZ.kind, QZ.arg))}</span>${QZ.end ? `<span class="qclock">⏱️ <b id="qtimer">${fmtTime(QZ.end - Date.now())}</b></span>` : ""}</div>
     <div class="qprog"><b>السؤال ${QZ.idx + 1} من ${N}</b><small class="qleft">${left ? "بقي " + left + " دون إجابة" : "✓ أجبت عن كل الأسئلة"}</small></div>
     <div class="qdots">${dots}</div><p class="qhint">💡 إذا لم تعرف حل سؤال، انتقل لغيره واضغط رقمه لتعود إليه لاحقاً.</p>
-    ${QZ.kind !== "i" ? `<span class="chip">الفكرة ${q.idea}: ${esc(L.ideas[q.idea - 1].n)}</span>` : ""}
+    ${QZ.kind !== "i" ? `<span class="chip">${esc(L.ideas[q.idea - 1].n)}</span>` : ""}
     <div class="qtext">${it.q}</div>
     <div class="qopts">${q.order.map((oi, k) => { const o = it.o[oi]; let cls = "";
       if (answered) { if (QZ.now) { if (o.ok) cls = "right"; else if (oi === q.pick) cls = "wrong"; else cls = "dim" } else if (oi === q.pick) cls = "sel" }
@@ -1244,7 +1244,7 @@ function finishQuiz() {
       <div class="after"><button class="btn primary" onclick="A.qagain()">↻ أعد ${QZ.kind === "i" ? "المحاولة" : "الاختبار"}</button><button class="btn" onclick="location.hash='${back}'">رجوع ›</button></div></div>
     <h3 class="qrevh">مراجعة الإجابات</h3>
     ${QZ.items.map((x, k) => { const ok = x.pick != null && x.it.o[x.pick].ok, right = x.it.o.find(o => o.ok);
-      return `<div class="card qrev ${ok ? "ok" : "no"}"><div class="qrh"><span class="qrn">${ok ? "✓" : "✗"}</span><span>السؤال ${k + 1}${QZ.kind !== "i" ? " · الفكرة " + x.idea : ""}</span></div>
+      return `<div class="card qrev ${ok ? "ok" : "no"}"><div class="qrh"><span class="qrn">${ok ? "✓" : "✗"}</span><span>السؤال ${k + 1}${QZ.kind !== "i" && x.idea && (lessonOf(QZ.n).ideas || [])[x.idea - 1] ? " · " + esc(lessonOf(QZ.n).ideas[x.idea - 1].n) : ""}</span></div>
         <div class="qtext sm">${x.it.q}</div>
         ${ok ? `<p class="qa ok">إجابتك: \\(${right.t}\\)</p>` : `<p class="qa no">إجابتك: ${x.pick != null ? "\\(" + x.it.o[x.pick].t + "\\)" : "لم تُجب"}</p><p class="qa ok">الصحيح: \\(${right.t}\\)</p>${x.pick != null && x.it.o[x.pick].why ? `<p class="qwhy">💡 ${x.it.o[x.pick].why}</p>` : ""}`}
         <details><summary>عرض الحل</summary>${ibpBoth(x.it)}</details></div>` }).join("")}`;
