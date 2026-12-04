@@ -1636,5 +1636,5 @@ html,body{background:var(--bg)}
 .roles button.on{background:var(--u4)!important;color:#fff!important;box-shadow:none!important}
 .login a,.login .link,.login button.link{color:var(--acc)!important}
 .login input{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
-.login input::placeholder{color:var(--mute)!important;opacity:.8}
+.login input::placeholder,input::placeholder{color:var(--mute)!important;opacity:.55!important;font-weight:400!important;letter-spacing:0!important}
 .login input:focus{outline:2px solid var(--acc)!important;outline-offset:1px}

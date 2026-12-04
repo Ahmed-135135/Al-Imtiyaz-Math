@@ -397,16 +397,16 @@ function renderLogin(err) {
       ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div>` : ""}
       <div id="lstu">${B.hasSB ? `<div class="atabs"><button type="button" class="on">دخول</button><button type="button" onclick="renderRegister()">🆕 حساب جديد</button></div>
         <div id="sph"><label for="sphone">رقم جوالك</label>
-        <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="55123456">
+        <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456">
         <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
-        <div class="pwrap"><input id="spin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="current-password" placeholder="••••"><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
+        <div class="pwrap"><input id="spin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="current-password" placeholder="اكتب 4 أرقام"><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
         <div class="lrow"><label class="remem"><input type="checkbox" id="srem" checked> تذكرني على هذا الجهاز</label><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
         <div id="scode" ${B.hasSB ? "hidden" : ""}><label for="code">رمز الدخول الخاص بك</label>
-        <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••"></div></div>
+        <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="الرمز"></div></div>
       <div id="ltea" hidden><label for="temail">البريد الإلكتروني للمعلم</label>
       <input id="temail" class="codein tin" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="teacher@example.com">
       <label for="tpass" style="margin-top:8px">كلمة المرور</label>
-      <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
+      <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
       ${B.hasSB ? `<div id="sreg" class="reglinks"><button type="button" class="lnk" id="tocode">لديّ رمز دخول من الأستاذ</button></div>` : ""}
@@ -470,10 +470,10 @@ function renderRegister() {
     <form id="rf" autocomplete="off">
       <div class="atabs"><button type="button" onclick="renderLogin()">دخول</button><button type="button" class="on">🆕 حساب جديد</button></div>
       <label for="rname">اسمك الثلاثي</label><input id="rname" class="codein tin" maxlength="60" placeholder="مثال: أحمد علي محمد">
-      <label for="rphone" style="margin-top:8px">رقم جوالك (واتساب)</label><input id="rphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="55123456">
-      <label for="rparent" style="margin-top:8px">رقم جوال ولي الأمر (واتساب)</label><input id="rparent" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="66123456">
-      <label for="rpin" style="margin-top:8px">اختر رمزاً سرياً من 4 أرقام</label><input id="rpin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="••••">
-      <label for="rpin2" style="margin-top:8px">أعد كتابة الرمز السري</label><input id="rpin2" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="••••">
+      <label for="rphone" style="margin-top:8px">رقم جوالك (واتساب)</label><input id="rphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="مثال: 55123456">
+      <label for="rparent" style="margin-top:8px">رقم جوال ولي الأمر (واتساب)</label><input id="rparent" class="codein tin" type="tel" inputmode="tel" dir="ltr" placeholder="مثال: 66123456">
+      <label for="rpin" style="margin-top:8px">اختر رمزاً سرياً من 4 أرقام</label><input id="rpin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="اكتب 4 أرقام">
+      <label for="rpin2" style="margin-top:8px">أعد كتابة الرمز السري</label><input id="rpin2" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="اكتب 4 أرقام">
       <p class="sub" style="font-size:.8rem;margin:8px 0 0">احفظ رمزك السري — ستدخل به مع رقم جوالك. رقم ولي الأمر يُستخدم لإرسال تقارير مستواك فقط.</p>
       <div class="err" id="rerr"></div>
       <button class="btn primary block lg" id="rbtn">إرسال طلب التسجيل</button>
