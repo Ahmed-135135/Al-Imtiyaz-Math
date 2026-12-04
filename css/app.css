@@ -1703,3 +1703,17 @@ html,body{background:var(--bg)}
 .qx-kgrid span{border:1px solid #000;text-align:center;padding:2px;font-weight:800}.qx-kgrid b{margin-inline-end:6px}
 .qx-end{text-align:center;font-weight:800;margin-top:12px;border-top:2px solid #000;padding-top:6px}
 @media print{body.printing .qxsheet{font-size:11.5pt}.qx-q{break-inside:avoid}}
+/* نموذج الإجابة: حل أحمر بخط اليد ومختصر */
+.qx-sol{margin:0 8px 8px;padding:5px 10px 6px;border:1px solid #f1b9bd;border-inline-start:4px solid #c0262d;border-radius:6px;background:#fff8e6!important;font-size:10.5pt;line-height:1.5}
+.qx-sol,.qx-sol *{color:#c0262d!important}
+.qx-sl{display:block;font:700 9.5pt "IBM Plex Sans Arabic",sans-serif;margin-bottom:1px}
+.qx-steps{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.qx-st{display:inline-block;direction:ltr}
+.qx-st .katex{font-size:1.08em!important}
+.qx-tx{direction:rtl;font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif!important;font-size:1.12em;font-weight:700}
+.qx-tx .katex{font-size:1em!important}
+.qx-ar{font-size:.95em;opacity:.75}
+.qx-sol .katex .frac-line{border-color:#c0262d!important}
+.qx-opts.qk{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:2px 12px 6px}
+.qx-opts.qk .qx-ov{font-size:.95em}
+.qxkey .qx-qh{padding:4px 8px}.qxkey .qx-q{margin-bottom:6px}
