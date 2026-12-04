@@ -567,7 +567,8 @@ function renderHome() {
       const up = Math.round(ns.reduce((a, n) => a + lessonPct(n), 0) / ns.length);
       return `<button class="unit u${cu.u}" onclick="location.hash='#/u/${cu.u}'"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b>
         <small>${ns.length} دروس · أنجزت ${up}%</small><div class="prog"><i style="width:${up}%"></i></div></button>`;
-    }).join("")}</div>`;
+    }).join("")}${finalsList().length ? `<button class="unit ufin" onclick="location.hash='#/fe'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الثاني</b>
+        <small>${finalsList().length} اختبارات · ${finalsList()[0].u} – ${finalsList()[finalsList().length - 1].u}</small><div class="prog"><i style="width:${Math.round(finalsList().reduce((a, U) => a + examPct(U.u), 0) / finalsList().length)}%"></i></div></button>` : ""}</div>`;
 }
 
 function renderUnit(u) {
@@ -1272,6 +1273,16 @@ function finishQuiz() {
 }
 
 /* ---------- اختبارات الوحدة (أسئلة الأعوام السابقة) ---------- */
+const uname = u => (C.units.find(x => x.u == u) || {}).name || (UNITS[u] && UNITS[u].name) || "";
+const isFinal = u => !!(UNITS[u] && UNITS[u].final);
+const xTitle = u => isFinal(u) ? UNITS[u].exams.t : xTitle(u);
+function finalsList() { return Object.values(UNITS).filter(U => U.final).sort((a, b) => b.u - a.u) }
+function renderFinals() {
+  const F = finalsList(); curLesson = null; setBar("اختبارات نهاية الفصل الثاني", "#/");
+  view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي الثاني</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
+    <div class="fnl">${F.map(U => { const Q = U.exams.q, m = Q.filter(q => q.t === "m").length, d = Q.filter(q => examState(U.u, q)).length, r = Q.filter(q => examState(U.u, q) === "right").length, pc = Math.round(100 * d / Q.length);
+      return `<button class="fnc" onclick="location.hash='#/x/${U.u}'"><span class="fny">${U.u}</span><span class="fnt"><b>اختبار نهاية الفصل الثاني ${U.u}</b><small>${m} اختياري · ${Q.length - m} مقالي${d ? ` · حللت ${d} (${r} صحيحة)` : ""}</small><span class="fnp"><i style="width:${pc}%"></i></span></span><span class="go">‹</span></button>` }).join("")}</div>`;
+}
 function examsOf(u) { const U = UNITS[u]; return U && U.exams ? U.exams.q : null }
 function examKey(u, id) { return "x" + u + "|" + id }
 function examState(u, q) { const a = P.att[examKey(u, q.id)]; if (!a) return ""; if (a.r === 1) return "right"; if (a.r === 0) return "wrong"; return (a.c || (a.h && !a.reset)) ? "done" : "" }
@@ -1280,7 +1291,7 @@ function examReset(u, types) {
   const Q = examsOf(u), now = Date.now(); if (!P.xhist) P.xhist = {}; const H = P.xhist[u] || (P.xhist[u] = []);
   types.forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q));
     if (st.some(Boolean)) { const rec = { t: now, type, total: arr.length, tried: st.filter(Boolean).length, right: st.filter(x => x === "right").length, wrong: st.filter(x => x === "wrong").length }; H.push(rec);
-      if (B.submit) try { B.submit({ title: "اختبارات سابقة — الوحدة " + u + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: rec.total ? 100 * rec.right / rec.total : 0,
+      if (B.submit) try { B.submit({ title: xTitle(u) + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: rec.total ? 100 * rec.right / rec.total : 0,
         answers: Object.assign({ type: "exam", unit: u, part: type, items: arr.map((q, i) => ({ id: q.id, state: st[i] || "" })) }, rec) }) } catch (e) { console.warn(e) } }
     arr.forEach(q => { const k = examKey(u, q.id); if (P.att[k]) P.att[k] = { t: now, reset: 1 }; delete ANS[k] }) });
   saveP();
@@ -1308,10 +1319,10 @@ function examTabs(u, type, where) {
 }
 function renderExams(u) {
   const Q = examsOf(u); if (!Q) { location.hash = "#/"; return }
-  const cu = C.units.find(x => x.u == u), type = XTAB[u] || "m";
-  curLesson = null; setBar(UNITS[u].exams.t + " — " + cu.name, "#/u/" + u);
+  const cu = { name: uname(u) }, type = XTAB[u] || "m", fin = isFinal(u);
+  curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, fin ? "#/fe" : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
-  view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${esc(cu.name)} — أسئلة الوحدة من الاختبارات السابقة (${ys[0]} – ${ys[ys.length - 1]}) مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال.</p>
+  view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
     ${examTabs(u, type, "list")}
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}
     <div class="card xbox">${examGrid(u, type, null)}<p class="xleg"><span class="lg0"></span> لم يُحلّ <span class="lg1"></span> صحيح <span class="lg2"></span> خطأ <span class="lg3"></span> شاهد الحل</p></div>
@@ -1323,7 +1334,7 @@ function examSubmit(u) {
   const Q = examsOf(u); if (!Q || !B.submit) return;
   ["m", "e"].forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q)); if (!st.some(Boolean)) return;
     const right = st.filter(x => x === "right").length;
-    B.submit({ title: "اختبارات سابقة — الوحدة " + u + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: arr.length ? 100 * right / arr.length : 0,
+    B.submit({ title: xTitle(u) + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: arr.length ? 100 * right / arr.length : 0,
       answers: { type: "exam", unit: u, part: type, total: arr.length, tried: st.filter(Boolean).length, right, wrong: st.filter(x => x === "wrong").length, items: arr.map((q, i) => ({ id: q.id, state: st[i] || "" })) } }) });
 }
 function examHead(u, q, Q) {
@@ -1338,7 +1349,7 @@ const examNums = (u, q, Q) => { const t = XTAB[u] || q.t; return `<div class="ca
 function renderExamQ(u, id) {
   const Q = examsOf(u), q = Q && Q.find(x => x.id === id); if (!q) { location.hash = Q ? "#/x/" + u : "#/"; return }
   XTAB[u] = q.t; curLesson = q.l; const k = examKey(u, id), title = (q.t === "m" ? "اختياري " : "مقالي ") + (Q.filter(x => x.t === q.t).indexOf(q) + 1);
-  setBar(UNITS[u].exams.t + " — " + title, "#/x/" + u); setLast(UNITS[u].exams.t + " (" + C.units.find(x => x.u == u).name + "): سؤال " + title + " (" + q.y + ")");
+  setBar(UNITS[u].exams.t + " — " + title, "#/x/" + u); setLast(isFinal(u) ? UNITS[u].exams.t + ": سؤال " + title : UNITS[u].exams.t + " (" + uname(u) + "): سؤال " + title + " (" + q.y + ")");
   if (q.t === "e") {
     CUR = { kind: "exam", u, id, key: k, steps: pickSteps(q), q };
     view().innerHTML = `<div class="qlayout"><div class="qside"><div class="card qcard">${examHead(u, q, Q)}</div><div class="card hints" id="hints" hidden></div>${examNums(u, q, Q)}</div><div class="qmain">${solveHtml()}</div></div>`;
@@ -1388,6 +1399,7 @@ function render() {
       case "m": return renderBookQ(h[1], h[2], "m");
       case "mz": return renderLesson(h[1], "mz", h[2]);
       case "q": return renderQuiz(h[1], h[2], h[3]);
+      case "fe": return renderFinals();
       case "x": return h[2] ? renderExamQ(+h[1], h[2]) : renderExams(+h[1]);
       case "p": return renderPrint(h[1], h[2]);
       case "me": W = null; return renderMe();
