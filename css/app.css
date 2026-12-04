@@ -1671,7 +1671,7 @@ html,body{background:var(--bg)}
 
 /* ورقة اختبار نهاية الفصل (أسلوب الثانوية العامة) */
 .qxpaper{padding:8mm 7mm!important}
-.qxsheet{background:#fff!important;color:#000!important;font-size:12pt;line-height:1.7;direction:rtl}
+.qxsheet{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff!important;color:#000!important;font-size:12pt;line-height:1.7;direction:rtl}
 .qxsheet *{color:#000}
 .qx-head{width:100%;border-collapse:collapse;border:2px solid #000;margin-bottom:6px}
 .qx-head td{border:1px solid #000;padding:6px 8px;vertical-align:middle;width:30%}
@@ -1689,14 +1689,13 @@ html,body{background:var(--bg)}
 .qx-n{flex:none;min-width:26px;height:26px;border:1.5px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10.5pt;padding:0 4px}
 .qx-qt{flex:1;min-width:0}.qx-qt .xfig svg{border:1px solid #000!important;max-width:240px}
 .qx-qt .xfig4{grid-template-columns:repeat(4,minmax(0,110px))}
-.qx-opts{display:grid;border-top:1px solid #000}
-.qx-opts.q4{grid-template-columns:repeat(4,1fr)}.qx-opts.q2{grid-template-columns:repeat(2,1fr)}
-.qx-o{display:flex;align-items:center;gap:8px;padding:5px 8px;border-inline-start:1px solid #000;border-top:1px solid #000;direction:rtl;min-width:0}
-.qx-opts.q4 .qx-o{border-top:0}.qx-opts.q2 .qx-o:nth-child(-n+2){border-top:0}
-.qx-opts.q4 .qx-o:first-child,.qx-opts.q2 .qx-o:nth-child(odd){border-inline-start:0}
-.qx-c{flex:none;width:22px;height:22px;border:1.5px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 10pt system-ui,Arial,sans-serif}
-.qx-ov{flex:1;text-align:center;direction:ltr;overflow-x:auto}
-.qx-o.ok .qx-c{background:#000!important;color:#fff!important}.qx-o.ok{background:#f0f0f0!important}
+.qx-opts{display:flex;flex-direction:column;gap:10px;padding:4px 44px 10px 12px}
+.qx-o{display:flex;align-items:center;gap:12px;direction:rtl;min-width:0}
+.qx-b{flex:none;width:19px;height:19px;border:1.6px solid #000;background:#fff!important}
+.qx-o.ok .qx-b{background:#000!important}
+.qx-l{flex:none;font:700 9pt system-ui,Arial,sans-serif;color:#555!important}
+.qx-ov{direction:ltr;text-align:right;overflow:visible;font-size:1.05em}
+.qx-ov .katex-display{margin:0}
 .qx-ans{border-top:1px solid #000;background-image:repeating-linear-gradient(#fff 0 calc(8mm - 1px),#bbb calc(8mm - 1px) 8mm)!important}
 .qx-sol{border-top:1px dashed #000;padding:4px 10px 6px;font-size:11pt}
 .qx-sol .note{margin:2px 0;font-weight:700}

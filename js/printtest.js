@@ -180,11 +180,11 @@ function finalSheet(U, key) {
     <div class="qx-ins"><b>تعليمات:</b><ul><li>تتكون ورقة الاختبار من جزأين: الجزء الأول أسئلة اختيار من متعدد (${M.length} سؤالاً)، والجزء الثاني أسئلة مقالية (${E.length} سؤالاً).</li>
       <li>في أسئلة الاختيار من متعدد ظلّل الدائرة التي تمثل الإجابة الصحيحة، ولكل سؤال إجابة واحدة صحيحة فقط.</li>
       <li>في الأسئلة المقالية وضّح خطوات الحل كاملة في المساحة المخصصة.</li><li>تأكد من الإجابة عن جميع الأسئلة.</li></ul></div>`;
-  const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-c">${AR[i]}</span><span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
+  const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-b"></span>${key ? `<span class="qx-l">${AR[i]}</span>` : ""}<span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
   const shortO = q => q.o.every(o => o.replace(/\\(sin|cos|tan|sec|ln|text\{[^}]*\})/g, "www").replace(/\\[a-z]+|[{}^_ ]/gi, "").length <= 9);
   const mHtml = `<div class="qx-part"><span>الجزء الأول</span><b>أسئلة الاختيار من متعدد</b><small>اختر الإجابة الصحيحة لكل مما يلي</small></div>` + M.map(q => `<div class="qx-q">
       <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
-      <div class="qx-opts ${shortO(q) ? "q4" : "q2"}">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
+      <div class="qx-opts">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
       ${key ? `<div class="qx-sol">${(q.s || []).map(stepHtml).join("")}</div>` : ""}</div>`).join("");
   const eHtml = `<div class="qx-part"><span>الجزء الثاني</span><b>الأسئلة المقالية</b><small>أجب عن الأسئلة التالية موضحاً خطوات الحل</small></div>` + E.map(q => `<div class="qx-q">
       <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
