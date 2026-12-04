@@ -8,23 +8,55 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/app.css">
 <style>
-body{background:#f5f3ff}
+body{background:#faf8f9}
+@media (prefers-color-scheme:dark){body{background:#251b20}}
 main#view{max-width:760px;margin:0 auto;padding:14px}
-.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;border-radius:20px;padding:18px}
-.rhead h1{margin:2px 0;font-size:1.3rem}.rhead h2{margin:0;font-size:1.5rem}.rhead p,.rhead small{margin:4px 0 0;opacity:.85}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(#822645,#822645);color:#fff;border-radius:20px;padding:18px}
+.rhead h1{margin:2px 0;font-size:1.3rem}
+.rhead h2{margin:0;font-size:1.5rem}
+.rhead p,.rhead small{margin:4px 0 0;opacity:.85}
 .rlv{white-space:nowrap;border-radius:99px;padding:6px 12px;font-weight:800;background:#fff}
-.rlv.g{color:#15803d}.rlv.y{color:#b45309}.rlv.r{color:#b91c1c}.rlv.na{color:#475569}
-.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}@media(max-width:560px){.rk{grid-template-columns:repeat(2,1fr)}}
-.rk div{background:#fff;border-radius:14px;padding:10px;text-align:center;border:1px solid #e9e5ff}.rk b{display:block;font-size:1.5rem;color:#4c1d95}.rk span{font-size:.8rem;color:#64748b}
-.rsw{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.rsw{grid-template-columns:1fr}}
-.rsw ul{margin:6px 0 0;padding-inline-start:18px}.rsw li{margin:4px 0}.rsw small{color:#64748b}
+@media (prefers-color-scheme:dark){.rlv{background:#211a1c}}
+.rlv.g{color:#1d783f}
+@media (prefers-color-scheme:dark){.rlv.g{color:#9de3b7}}
+.rlv.y{color:#a75516}
+@media (prefers-color-scheme:dark){.rlv.y{color:#dba982}}
+.rlv.r{color:#ad2828}
+@media (prefers-color-scheme:dark){.rlv.r{color:#d67373}}
+.rlv.na{color:#5e5256}
+@media (prefers-color-scheme:dark){.rlv.na{color:#b9afb2}}
+.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media (max-width:560px){.rk{grid-template-columns:repeat(2,1fr)}}
+.rk div{background:#fff;border-radius:14px;padding:10px;text-align:center;border:1px solid #f5eff1}
+@media (prefers-color-scheme:dark){.rk div{background:#211a1c;border:1px solid #4b2f39}}
+.rk b{display:block;font-size:1.5rem;color:#8c2648}
+@media (prefers-color-scheme:dark){.rk b{color:#dd8aa5}}
+.rk span{font-size:.8rem;color:#7e7175}
+.rsw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.rsw{grid-template-columns:1fr}}
+.rsw ul{margin:6px 0 0;padding-inline-start:18px}
+.rsw li{margin:4px 0}
+.rsw small{color:#7e7175}
 .card h3{margin:0 0 8px}
-.rnote{border-inline-start:4px solid #7c3aed}.rnote p{margin:6px 0 0;white-space:pre-wrap}
-.rt{width:100%;border-collapse:collapse;font-size:.92rem}.rt th,.rt td{padding:7px 5px;border-bottom:1px solid #eee;text-align:start}.rt th{color:#64748b;font-size:.8rem}
-.rbar{display:inline-block;width:70px;height:8px;border-radius:9px;background:#eee;vertical-align:middle;overflow:hidden}.rbar i{display:block;height:100%}.rbar i.g{background:#22c55e}.rbar i.y{background:#f59e0b}.rbar i.r{background:#ef4444}
-.rfoot{font-size:.8rem;color:#64748b;text-align:center;line-height:1.8}
+.rnote{border-inline-start:4px solid #b42253}
+.rnote p{margin:6px 0 0;white-space:pre-wrap}
+.rt{width:100%;border-collapse:collapse;font-size:.92rem}
+.rt th,.rt td{padding:7px 5px;border-bottom:1px solid #eee;text-align:start}
+@media (prefers-color-scheme:dark){.rt th,.rt td{border-bottom:1px solid #46373c}}
+.rt th{color:#7e7175;font-size:.8rem}
+.rbar{display:inline-block;width:70px;height:8px;border-radius:9px;background:#eee;vertical-align:middle;overflow:hidden}
+@media (prefers-color-scheme:dark){.rbar{background:#292123}}
+.rbar i{display:block;height:100%}
+.rbar i.g{background:#2eb961}
+.rbar i.y{background:#e39a1d}
+.rbar i.r{background:#e25151}
+.rfoot{font-size:.8rem;color:#7e7175;text-align:center;line-height:1.8}
 .rbtns{text-align:center;margin:10px 0 30px}
-@media print{.rbtns{display:none}body{background:#fff}}
+@media print{.rbtns{display:none}
+body{background:#fff}
+@media (prefers-color-scheme:dark){body{background:#211a1c}}}
+/* ===== dark mode (auto) ===== */
+
 </style>
 </head>
 <body class="rpage">

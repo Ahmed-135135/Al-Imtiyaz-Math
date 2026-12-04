@@ -7,7 +7,7 @@ window.IMTIYAZ = { registerUnit(u) { UNITS[u.u] = u } };
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const UC = { 4: "#2563EB", 5: "#7C3AED", 6: "#0D9488", 7: "#DC2626", 8: "#D97706" };
+const UC = { 4: "#8a1538", 5: "#1e4fb8", 6: "#0f7a4f", 7: "#b4541b", 8: "#6d2f73" };
 const LVLN = { 1: "أساسي", 2: "متوسط", 3: "تفكير عليا" };
 const LVLE = { 1: "🟢", 2: "🟡", 3: "🔴" };
 /* فكرة «مسطّحة» (flat): تمارين بترتيب واحد بلا تصنيف مستويات */
@@ -290,7 +290,7 @@ function ldHtml(L) {
 function trigCycle() {
   const arr = d => `<path d="${d}" marker-end="url(#tcAh)"/>`;
   return `<div class="tcyc" dir="ltr"><svg viewBox="0 0 300 230" aria-hidden="true"><defs><marker id="tcAh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4338CA"/></marker></defs>
-    <g fill="none" stroke="#4338CA" stroke-width="2.4" stroke-linecap="round">${arr("M112 30 Q62 34 50 84")}${arr("M48 140 Q58 192 108 200")}${arr("M192 200 Q242 192 252 140")}${arr("M250 84 Q238 34 188 30")}</g></svg>
+    <g fill="none" stroke="#8a1538" stroke-width="2.4" stroke-linecap="round">${arr("M112 30 Q62 34 50 84")}${arr("M48 140 Q58 192 108 200")}${arr("M192 200 Q242 192 252 140")}${arr("M250 84 Q238 34 188 30")}</g></svg>
     <span class="tn t">\\(\\sin kx\\)</span><span class="tn l">\\(-\\cos kx\\)</span><span class="tn b">\\(-\\sin kx\\)</span><span class="tn r">\\(\\cos kx\\)</span>
     <span class="tc">تكامل<br>الدوال المثلثية<small>في كل خطوة نقسم على \\(k\\)</small></span></div>`;
 }
