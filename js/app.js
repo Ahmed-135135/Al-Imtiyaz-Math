@@ -66,7 +66,7 @@ window.addEventListener("offline", () => { $("#offline").hidden = false });
 function att(key) { return P.att[key] || (P.att[key] = {}) }
 function ideaStats(n, i) {
   const S = { 1: { r: 0, w: 0, n: 0 }, 2: { r: 0, w: 0, n: 0 }, 3: { r: 0, w: 0, n: 0 } }, pre = n + "|i" + i + "|";
-  for (const k in P.att) if (k.startsWith(pre)) { const a = P.att[k], s = S[a.l]; if (!s) continue; if (a.c || a.r != null) s.n++; if (a.r === 1) s.r++; if (a.r === 0) s.w++ }
+  for (const k in P.att) if (k.startsWith(pre)) { const a = P.att[k], s = S[a.l] || S[1]; if (a.c || a.r != null) s.n++; if (a.r === 1) s.r++; if (a.r === 0) s.w++ }
   return S;
 }
 /* (أُلغي الإتقان: لا يُقيَّد الطالب بأي شرط للانتقال) */
@@ -79,15 +79,26 @@ function lessonTests(n) { const L = lessonOf(n); if (!L || !L.mcq) return 0; ret
 function hasCheck(n, i) { const L = lessonOf(n); return !!(L && L.mcq && L.mcq[i] && L.mcq[i].length) }
 function quizPass(k) { return !!(P.quiz && P.quiz[k] && P.quiz[k].pass) }
 function quizBest(k) { return P.quiz && P.quiz[k] ? P.quiz[k].best : null }
+/* الأسئلة الأساسية: 10 لكل فكرة كبيرة، والباقي «تدرّب أكثر» — تُتقن الفكرة بحل 8 من 10 */
+const CORE_N = 10, CORE_PASS = 8, _coreCache = {};
+function fullPool(n, i) { return lessonOf(n).ideas[i - 1].ex.slice().sort((a, b) => (a.lvl || 0) - (b.lvl || 0)) }
+function isBig(n, i) { return lessonOf(n).ideas[i - 1].ex.length > CORE_N + 5 }
+function corePool(n, i) {
+  const k = n + "|" + i; if (_coreCache[k]) return _coreCache[k];
+  const all = fullPool(n, i); if (!isBig(n, i)) return _coreCache[k] = all;
+  const pick = []; for (let j = 0; j < CORE_N; j++) pick.push(all[Math.floor(j * all.length / CORE_N)]);
+  return _coreCache[k] = pick;
+}
 function ideaNeed(n, i) {
   const d = lessonOf(n).ideas[i - 1], need = {};
-  [1, 2, 3].forEach(l => { const c = d.ex.filter(e => e.lvl === l).length; if (c) need[l] = c }); /* بلا إتقان: المجموع الكلي للعرض فقط */
+  if (isBig(n, i)) need.c = CORE_N;
+  else [1, 2, 3].forEach(l => { const c = d.ex.filter(e => e.lvl === l).length; if (c) need[l] = c }); /* بلا إتقان: المجموع الكلي للعرض فقط */
   if (hasCheck(n, i)) need.q = 1;
   return need;
 }
 function ideaMastery(n, i) { /* {got, need, per:{l:[got,need]}} */
   const S = ideaStats(n, i), need = ideaNeed(n, i), per = {}; let got = 0, tot = 0;
-  for (const l in need) { const g = l === "q" ? (quizPass(n + "|i" + i) ? 1 : 0) : Math.min(S[l].r, need[l]); per[l] = [g, need[l]]; got += g; tot += need[l] }
+  for (const l in need) { const g = l === "q" ? (quizPass(n + "|i" + i) ? 1 : 0) : l === "c" ? (() => { const r = S[1].r + S[2].r + S[3].r; return r >= CORE_PASS ? CORE_N : Math.min(r, CORE_N) })() : Math.min(S[l].r, need[l]); per[l] = [g, need[l]]; got += g; tot += need[l] }
   return { got, need: tot, per };
 }
 function ideaState(n, i) {
@@ -689,7 +700,13 @@ function _unusedPickEx(n, i, l, avoid) {
   return from[Math.floor(Math.random() * from.length)];
 }
 function trainState(n, i, id) { const a = P.att[n + "|i" + i + "|" + id]; if (!a) return ""; if (a.r === 1) return "right"; if (a.r === 0) return "wrong"; return (a.c || a.h) ? "done" : "" }
-function lvlMsg() { return "" } /* أُلغي الإتقان */
+function lvlMsg() { /* بعد الأسئلة الأساسية: زر «تدرّب أكثر» */
+  if (!CUR || CUR.kind !== "train" || !isBig(CUR.n, CUR.i)) return "";
+  if (CUR.l === 9) return `<button class="ideaLink" onclick="location.hash='#/t/${CUR.n}/${CUR.i}/0'">↩ العودة للأسئلة الأساسية (${CORE_N})</button>`;
+  const extra = fullPool(CUR.n, CUR.i).length - CORE_N, m = ideaMastery(CUR.n, CUR.i).per.c;
+  return m && m[0] >= CORE_N ? `<button class="ideaLink more" onclick="location.hash='#/t/${CUR.n}/${CUR.i}/9'">💪 أتقنت الفكرة! تدرّب أكثر (${extra} سؤالاً إضافياً)</button>`
+    : `<div class="coremsg">حلّ ${CORE_PASS} من ${CORE_N} صحيحاً لتُتقن الفكرة — بعدها تفتح لك ${extra} سؤالاً إضافياً.</div>`;
+}
 function curEv(ok, grading, saw) {
   const a = P.att[CUR.key] || {}, tr = CUR.kind === "train" || CUR.kind === "review", L = lessonOf(CUR.n);
   const lab = tr ? "" : (CUR.kind === "mz" ? "سؤال " + CUR.q.l + " من الملزمة (ص " + CUR.q.pg + ")" : "تمرين " + CUR.q.l + " من الكتاب");
@@ -709,8 +726,8 @@ function renderTrain(n, i, l, review, qid) {
     setBar("الدرس " + n + " — " + (stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"), "#/l/" + n + "/ideas"); setLast("الدرس " + n + ": " + (stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"));
   } else {
     const d0 = L.ideas[i - 1]; if (!d0) { location.hash = "#/l/" + n; return }
-    l = 0; /* أُلغيت المستويات: كل تمارين الفكرة معاً بالترتيب */
-    const pool = d0.ex.slice().sort((a, b) => (a.lvl || 0) - (b.lvl || 0)); if (!pool.length) { location.hash = "#/i/" + n + "/" + i; return }
+    l = l === 9 && isBig(n, i) ? 9 : 0; /* 0 = الأسئلة الأساسية (10)، 9 = «تدرّب أكثر» بباقي الأسئلة */
+    const core = corePool(n, i), pool = l === 9 ? fullPool(n, i).filter(x => !core.includes(x)) : core; if (!pool.length) { location.hash = "#/i/" + n + "/" + i; return }
     let e = qid && pool.find(x => x.id === qid);
     if (!e) { e = pool.find(x => trainState(n, i, x.id) !== "right") || pool[0]; history.replaceState(null, "", "#/t/" + n + "/" + i + "/" + l + "/" + e.id) }
     CUR = { kind: "train", n, i, l, ex: e, pool, ix: pool.indexOf(e) };
@@ -726,7 +743,7 @@ function renderTrain(n, i, l, review, qid) {
   const nav = canMore ? `<button class="tbtn tshuf" onclick="A.again()" title="سؤال آخر عشوائي" aria-label="سؤال آخر">🎲</button>` : "";
   const ruleB = d.r ? `<button class="tbtn rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}" title="القاعدة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : "";
   const seg = review ? `<span class="tlabel">${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"}</span>`
-    : `<span class="tlabel"><b>سؤال ${CUR.ix + 1} من ${CUR.pool.length}</b> · ${esc(d.n)}</span>`;
+    : `<span class="tlabel"><b>${CUR.l === 9 ? "تدرّب أكثر — " : ""}سؤال ${CUR.ix + 1} من ${CUR.pool.length}</b> · ${esc(d.n)}</span>`;
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
     <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
@@ -867,10 +884,10 @@ function mountSolve() {
   $("#hintbtn").onclick = () => { if (A0.hint < CUR.steps.length) { do { A0.hint++ } while (A0.hint < CUR.steps.length && CUR.steps[A0.hint - 1] === "%HR"); a.h = Math.max(a.h || 0, A0.hint); a.t = Date.now(); saveP() } renderHints(true) };
   $("#cmpbtn").onclick = () => {
     A0.show = !A0.show;
-    if (A0.show) { A0.ink = A0.s.length ? inkImage() : null; a.c = 1; a.t = Date.now(); if (CUR.kind === "train" || CUR.kind === "review") a.l = CUR.l; saveP() }
+    if (A0.show) { A0.ink = A0.s.length ? inkImage() : null; a.c = 1; a.t = Date.now(); if (CUR.kind === "train" || CUR.kind === "review") a.l = (CUR.ex && CUR.ex.lvl) || 1; saveP() }
     renderRes(); if (A0.show) setTimeout(() => $("#res").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
-  if (CUR.kind === "train" || CUR.kind === "review") { a.l = CUR.l }
+  if (CUR.kind === "train" || CUR.kind === "review") { a.l = (CUR.ex && CUR.ex.lvl) || 1 }
   renderHints(false); renderRes();
 }
 let inkT = null;
@@ -944,7 +961,7 @@ function renderRes() {
   if (CUR.kind === "review") nextBtn = `<button class="btn primary" onclick="A.again()">🎲 سؤال آخر</button>`;
   else if (CUR.kind === "train") {
     const L = lessonOf(CUR.n), more = CUR.pool.length > 1, nq = CUR.pool[CUR.ix + 1];
-    const nxt = (nq ? `<button class="btn" onclick="A.pick('${nq.id}')">السؤال التالي ›</button>` : "")
+    const nxt = (nq ? `<button class="btn" onclick="A.pick('${nq.id}')">السؤال التالي ›</button>` : (CUR.l !== 9 && isBig(CUR.n, CUR.i) ? `<button class="btn" onclick="location.hash='#/t/${CUR.n}/${CUR.i}/9'">💪 تدرّب أكثر ›</button>` : ""))
       + (CUR.i < L.ideas.length ? `<button class="btn" onclick="location.hash='#/i/${CUR.n}/${CUR.i + 1}'">الفكرة التالية ›</button>`
       : `<button class="btn" onclick="location.hash='#/l/${CUR.n}/ideas'">عودة إلى التدريبات</button>`);
     nextBtn = (more ? `<button class="btn primary" onclick="A.again()">🎲 سؤال آخر ›</button>` : "") + nxt;
@@ -1051,7 +1068,7 @@ window.A = {
     toast(o.ok ? "أحسنت! 🌟" : "لا بأس — راجع خطوات الحل 💪");
   },
   self(r) {
-    const a = att(CUR.key); a.r = r; a.t = Date.now(); if (CUR.kind === "train" || CUR.kind === "review") a.l = CUR.l;
+    const a = att(CUR.key); a.r = r; a.t = Date.now(); if (CUR.kind === "train" || CUR.kind === "review") a.l = (CUR.ex && CUR.ex.lvl) || 1;
     if (!CUR.logged) { CUR.logged = 1; logEv(curEv(!!r, "self", false)) }
     else if (CUR.logged === 1 && !r !== !CUR.lastOk && !CUR.autoDone) { /* غيّر تقييمه الذاتي: نحدّث دفتر الأخطاء محلياً فقط */ errUpdate(curEv(!!r, "self", false), Date.now()) }
     CUR.lastOk = !!r; saveP();
