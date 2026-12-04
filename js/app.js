@@ -1277,6 +1277,18 @@ const uname = u => (C.units.find(x => x.u == u) || {}).name || (UNITS[u] && UNIT
 const isFinal = u => !!(UNITS[u] && UNITS[u].final);
 const xTitle = u => isFinal(u) ? UNITS[u].exams.t : xTitle(u);
 function finalsList() { return Object.values(UNITS).filter(U => U.final).sort((a, b) => b.u - a.u) }
+function renderFinalPaper(u) {
+  if (!isFinal(u) || !window.IMTIYAZ_PRINT) { location.hash = "#/fe"; return }
+  const U = UNITS[u], PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("ورقة اختبار " + u, "#/x/" + u);
+  view().innerHTML = `<div class="card pprev"><div class="pp-bar"><b>🖨️ ورقة اختبار نهاية الفصل الثاني ${u}</b><span>${U.exams.q.length} سؤالاً</span></div>
+    <div class="pp-act"><button class="btn primary lg" id="xpp">🖨️ اطبع الورقة أو احفظها PDF</button><button class="btn lg pkeyb" id="xpk">🔑 اطبع نموذج الإجابة</button></div>
+    <p class="pb-hint">للحفظ PDF: اضغط «اطبع» ثم اختر «حفظ بصيغة PDF» بدل الطابعة.</p>
+    <div class="pp-paper qxpaper">${PR.finalSheet(U, false)}</div>
+    <details class="pp-key"><summary>🔑 عرض نموذج الإجابة هنا</summary><div class="pp-paper qxpaper">${PR.finalSheet(U, true)}</div></details></div>`;
+  PR.math(view());
+  $("#xpp").onclick = () => PR.print(PR.finalSheet(U, false));
+  $("#xpk").onclick = () => PR.print(PR.finalSheet(U, true));
+}
 function renderFinals() {
   const F = finalsList(); curLesson = null; setBar("اختبارات نهاية الفصل الثاني", "#/");
   view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي الثاني</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
@@ -1323,6 +1335,7 @@ function renderExams(u) {
   curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, fin ? "#/fe" : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
   view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
+    ${fin && window.IMTIYAZ_PRINT ? `<button class="xcard pcard" onclick="location.hash='#/xp/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>حوّل الاختبار إلى ورقة للطباعة</b><small>بأسلوب ورقة اختبار الثانوية العامة · مع نموذج الإجابة</small></span><span class="go">‹</span></button>` : ""}
     ${examTabs(u, type, "list")}
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}
     <div class="card xbox">${examGrid(u, type, null)}<p class="xleg"><span class="lg0"></span> لم يُحلّ <span class="lg1"></span> صحيح <span class="lg2"></span> خطأ <span class="lg3"></span> شاهد الحل</p></div>
@@ -1400,6 +1413,7 @@ function render() {
       case "mz": return renderLesson(h[1], "mz", h[2]);
       case "q": return renderQuiz(h[1], h[2], h[3]);
       case "fe": return renderFinals();
+      case "xp": return renderFinalPaper(+h[1]);
       case "x": return h[2] ? renderExamQ(+h[1], h[2]) : renderExams(+h[1]);
       case "p": return renderPrint(h[1], h[2]);
       case "me": W = null; return renderMe();

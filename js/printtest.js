@@ -168,5 +168,29 @@ function mount(el, opts) {
 function loadUnits() {
   return Promise.all(C.units.filter(cu => cu.file && !REG[cu.u]).map(cu => new Promise(res => { const sc = document.createElement("script"); sc.src = cu.file; sc.onload = sc.onerror = res; document.head.appendChild(sc) })));
 }
-window.IMTIYAZ_PRINT = { mount, loadUnits, units: REG, _make: makeTest, _sheet: sheetHtml, _key: keyHtml };
+/* ---------- ورقة اختبار نهاية الفصل بأسلوب اختبارات الثانوية العامة ---------- */
+function finalSheet(U, key) {
+  const Q = U.exams.q, M = Q.filter(q => q.t === "m"), E = Q.filter(q => q.t === "e"), y = U.u;
+  const lines = q => Math.max(5, Math.min(14, (q.s || []).length + 3));
+  const head = `<table class="qx-head"><tr>
+      <td class="qx-hr"><b>الصف الثاني عشر</b><span>المسار العلمي</span><span>المادة: الرياضيات</span></td>
+      <td class="qx-hc"><b>اختبار نهاية الفصل الدراسي الثاني</b><span class="qx-y">العام ${y}</span><span>${key ? "نموذج الإجابة" : "نموذج تدريبي — محاكاة لورقة الاختبار"}</span></td>
+      <td class="qx-hl"><b>${esc(C.appName || "الامتياز في الرياضيات")}</b><span>${esc(C.teacher || "")}</span><span>عدد الأسئلة: ${Q.length}</span></td></tr></table>`;
+  const info = key ? "" : `<table class="qx-info"><tr><td>اسم الطالب: </td><td class="w"></td><td>الشعبة: </td><td class="s"></td><td>رقم الجلوس: </td><td class="s"></td></tr></table>
+    <div class="qx-ins"><b>تعليمات:</b><ul><li>تتكون ورقة الاختبار من جزأين: الجزء الأول أسئلة اختيار من متعدد (${M.length} سؤالاً)، والجزء الثاني أسئلة مقالية (${E.length} سؤالاً).</li>
+      <li>في أسئلة الاختيار من متعدد ظلّل الدائرة التي تمثل الإجابة الصحيحة، ولكل سؤال إجابة واحدة صحيحة فقط.</li>
+      <li>في الأسئلة المقالية وضّح خطوات الحل كاملة في المساحة المخصصة.</li><li>تأكد من الإجابة عن جميع الأسئلة.</li></ul></div>`;
+  const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-c">${AR[i]}</span><span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
+  const shortO = q => q.o.every(o => o.replace(/\\(sin|cos|tan|sec|ln|text\{[^}]*\})/g, "www").replace(/\\[a-z]+|[{}^_ ]/gi, "").length <= 9);
+  const mHtml = `<div class="qx-part"><span>الجزء الأول</span><b>أسئلة الاختيار من متعدد</b><small>اختر الإجابة الصحيحة لكل مما يلي</small></div>` + M.map(q => `<div class="qx-q">
+      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
+      <div class="qx-opts ${shortO(q) ? "q4" : "q2"}">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
+      ${key ? `<div class="qx-sol">${(q.s || []).map(stepHtml).join("")}</div>` : ""}</div>`).join("");
+  const eHtml = `<div class="qx-part"><span>الجزء الثاني</span><b>الأسئلة المقالية</b><small>أجب عن الأسئلة التالية موضحاً خطوات الحل</small></div>` + E.map(q => `<div class="qx-q">
+      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
+      ${key ? `<div class="qx-sol">${(q.s || []).map(stepHtml).join("")}</div>` : `<div class="qx-ans" style="height:${lines(q) * 8}mm"></div>`}</div>`).join("");
+  const grid = key ? `<div class="qx-part"><b>مفتاح الإجابة السريع</b></div><div class="qx-kgrid">${M.map(q => `<span><b>${q.no}</b>${AR[q.a]}</span>`).join("")}</div>` : "";
+  return `<div class="qxsheet">${head}${info}${grid}${mHtml}${eHtml}<div class="qx-end">انتهت الأسئلة</div></div>`;
+}
+window.IMTIYAZ_PRINT = { mount, loadUnits, units: REG, _make: makeTest, _sheet: sheetHtml, _key: keyHtml, finalSheet, print: printHtml, math };
 })();
