@@ -1638,3 +1638,18 @@ html,body{background:var(--bg)}
 .login input{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .login input::placeholder,input::placeholder{color:var(--mute)!important;opacity:.55!important;font-weight:400!important;letter-spacing:0!important}
 .login input:focus{outline:2px solid var(--acc)!important;outline-offset:1px}
+
+/* المراحل بالاسم */
+.stt .stlab{display:inline-block;align-self:flex-start;background:var(--accs);color:var(--acc);font-weight:800;font-size:.78rem;border-radius:99px;padding:1px 10px;margin-bottom:3px}
+.stt{display:flex;flex-direction:column;align-items:flex-start}
+
+/* صفحة دخول مبسّطة */
+.login img{width:72px!important;height:72px!important}
+.login .t3,.login .lstats{display:none!important}
+.login .lttl{margin:0 0 12px;font-size:1.1rem;font-weight:800;color:var(--ink);text-align:center}
+.login .lrow1{justify-content:flex-start;margin-top:6px}
+.login .lnew{text-align:center;margin-top:14px;font-size:.95rem;color:var(--mute)}
+.login .lnew .lnk{font-weight:800;font-size:.95rem;text-decoration:none}
+.login .lfoot{display:flex;justify-content:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.82rem;color:var(--mute)}
+.login .lfoot .lnk{font-size:.82rem;color:var(--mute)!important;text-decoration:none}
+.qopt .ql,.ql{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}

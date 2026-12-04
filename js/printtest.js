@@ -7,7 +7,7 @@ const C = window.IMTIYAZ_CONFIG;
 const REG = {};
 if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { REG[u.u] = u } };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const AR = ["أ", "ب", "ج", "د"];
+const AR = ["A", "B", "C", "D"];
 const SRC = { x: "الاختبارات السابقة", b: "تمارين الكتاب", m: "ملزمة الأستاذ", i: "التدريب على الأفكار" };
 
 function math(el) {

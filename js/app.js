@@ -394,13 +394,12 @@ function renderLogin(err) {
     <div class="t3">${esc(C.grade)}</div>
     <div class="lstats" id="lstats" hidden></div>
     <form id="lf" autocomplete="off">
-      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div>` : ""}
-      <div id="lstu">${B.hasSB ? `<div class="atabs"><button type="button" class="on">دخول</button><button type="button" onclick="renderRegister()">🆕 حساب جديد</button></div>
-        <div id="sph"><label for="sphone">رقم جوالك</label>
+      ${B.hasSB ? `<div class="roles" role="tablist" hidden><button type="button" class="on" data-role="s" role="tab">طالب</button><button type="button" data-role="t" role="tab">معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
+      <div id="lstu">${B.hasSB ? `<div id="sph"><label for="sphone">رقم جوالك</label>
         <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456">
         <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
         <div class="pwrap"><input id="spin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="current-password" placeholder="اكتب 4 أرقام"><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
-        <div class="lrow"><label class="remem"><input type="checkbox" id="srem" checked> تذكرني على هذا الجهاز</label><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
+        <input type="checkbox" id="srem" checked hidden><div class="lrow lrow1"><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
         <div id="scode" ${B.hasSB ? "hidden" : ""}><label for="code">رمز الدخول الخاص بك</label>
         <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="الرمز"></div></div>
       <div id="ltea" hidden><label for="temail">البريد الإلكتروني للمعلم</label>
@@ -409,9 +408,9 @@ function renderLogin(err) {
       <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
-      ${B.hasSB ? `<div id="sreg" class="reglinks"><button type="button" class="lnk" id="tocode">لديّ رمز دخول من الأستاذ</button></div>` : ""}
+      ${B.hasSB ? `<div id="sreg" class="lnew">ليس لديك حساب؟ <button type="button" class="lnk" onclick="renderRegister()">سجّل الآن</button></div>
+      <div class="lfoot"><button type="button" class="lnk" id="toteach">👨‍🏫 دخول المعلم</button><span>·</span><button type="button" class="lnk" id="tocode">لديّ رمز من الأستاذ</button></div>` : ""}
     </form>
-    <div class="instw" style="width:min(100%,360px);margin-top:12px">${installHtml()}</div>
     ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
   let role = "s", smode = B.hasSB ? "phone" : "code";
@@ -432,7 +431,11 @@ function renderLogin(err) {
     role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r));
     $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = ""; if ($("#sreg")) $("#sreg").hidden = role !== "s";
     $("#lbtn").textContent = role === "t" ? "دخول لوحة المعلم" : "دخول"; (role === "t" ? $("#temail") : smode === "code" ? $("#code") : $("#sphone")).focus();
+    if ($("#lttl")) $("#lttl").textContent = role === "t" ? "دخول المعلم" : "تسجيل دخول الطالب";
+    if ($("#toteach")) $("#toteach").textContent = role === "t" ? "🎓 دخول الطالب" : "👨‍🏫 دخول المعلم";
+    if ($("#tocode")) $("#tocode").hidden = role === "t";
   });
+  if ($("#toteach")) $("#toteach").onclick = () => document.querySelector(`.roles [data-role="${role === "t" ? "s" : "t"}"]`).click();
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";
     if (role === "t") {
@@ -612,7 +615,7 @@ function renderLesson(n, tab, pg) {
     stages.forEach((st, si) => {
       let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } });
       const open = si === sel, p2 = t ? Math.round(100 * g / t) : 0;
-      h += `<div class="stg ${open ? "open" : ""}"><button class="stgh" onclick="A.stage('${n}',${open ? -1 : si})" aria-expanded="${open}"><span class="stn">${si + 1}</span><span class="stt"><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · حللت ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><span class="stc">${open ? "⌃" : "⌄"}</span></button>`;
+      h += `<div class="stg ${open ? "open" : ""}"><button class="stgh" onclick="A.stage('${n}',${open ? -1 : si})" aria-expanded="${open}"><span class="stt"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · حللت ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><span class="stc">${open ? "⌃" : "⌄"}</span></button>`;
       if (open) {
         h += `<div class="stb">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
           return `<div class="sti ${i === cur ? "now" : ""}"><button class="stin" onclick="location.hash='#/i/${n}/${i}'"><span class="inum">💡</span><b>${esc(d.n)}</b>${vid ? `<span class="ico3d vi">▶️</span>` : ""}</button>
@@ -1156,7 +1159,7 @@ $("#imodal").onclick = e => { if (e.target.id === "imodal") $("#imodal").hidden 
 
 /* ---------- الأسئلة الاختيارية ---------- */
 let QZ = null, qzTimer = null;
-const AR = ["أ", "ب", "ج", "د"];
+const AR = ["A", "B", "C", "D"];
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function quizPool(n, kind, arg) {
   const L = lessonOf(n), ideas = kind === "i" ? [arg] : kind === "s" ? (lessonStages(L)[arg - 1] || {}).ideas || [] : L.ideas.map((d, k) => k + 1);
