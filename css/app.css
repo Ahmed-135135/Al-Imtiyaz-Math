@@ -1717,3 +1717,11 @@ html,body{background:var(--bg)}
 .qx-opts.qk{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:2px 12px 6px}
 .qx-opts.qk .qx-ov{font-size:.95em}
 .qxkey .qx-qh{padding:4px 8px}.qxkey .qx-q{margin-bottom:6px}
+.lhome{flex:none;font-size:.82rem;font-weight:700;text-decoration:none;color:var(--acc);border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin-inline-end:6px;white-space:nowrap}
+.lhome:hover{background:var(--accs)}
+
+/* أيقونة «أنشئ اختباراً» في صفحة الدرس */
+.ltiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (min-width:760px){.ltiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.ltile.ts{--c2:var(--u8);border-color:var(--line)}
+.ltile.ts .ltpw{visibility:hidden}
