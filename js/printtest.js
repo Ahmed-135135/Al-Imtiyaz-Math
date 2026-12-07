@@ -169,12 +169,14 @@ function loadUnits() {
   return Promise.all(C.units.filter(cu => cu.file && !REG[cu.u]).map(cu => new Promise(res => { const sc = document.createElement("script"); sc.src = cu.file; sc.onload = sc.onerror = res; document.head.appendChild(sc) })));
 }
 /* ---------- ورقة اختبار نهاية الفصل بأسلوب اختبارات الثانوية العامة ---------- */
-function finalSheet(U, key) {
-  const Q = U.exams.q, M = Q.filter(q => q.t === "m"), E = Q.filter(q => q.t === "e"), y = U.u;
+function finalSheet(U, key, sopt) {
+  sopt = sopt || {};
+  const Q = U.exams.q, M = Q.filter(q => q.t === "m"), E = Q.filter(q => q.t === "e"), y = U.exams.y || U.u;
+  const T = sopt.title || (U.sem === 1 ? "اختبار نهاية الفصل الدراسي الأول" : "اختبار نهاية الفصل الدراسي الثاني"), YL = sopt.year != null ? sopt.year : "العام " + y;
   const lines = q => Math.max(5, Math.min(14, (q.s || []).length + 3));
   const head = `<table class="qx-head"><tr>
       <td class="qx-hr"><b>الصف الثاني عشر</b><span>المسار العلمي</span><span>المادة: الرياضيات</span></td>
-      <td class="qx-hc"><b>اختبار نهاية الفصل الدراسي الثاني</b><span class="qx-y">العام ${y}</span><span>${key ? "نموذج الإجابة" : "نموذج تدريبي — محاكاة لورقة الاختبار"}</span></td>
+      <td class="qx-hc"><b>${T}</b>${YL ? `<span class="qx-y">${YL}</span>` : ""}<span>${key ? "نموذج الإجابة" : "نموذج تدريبي — محاكاة لورقة الاختبار"}</span></td>
       <td class="qx-hl"><b>${esc(C.appName || "الامتياز في الرياضيات")}</b><span>${esc(C.teacher || "")}</span><span>عدد الأسئلة: ${Q.length}</span></td></tr></table>`;
   const info = key ? "" : `<table class="qx-info"><tr><td>اسم الطالب: </td><td class="w"></td><td>الشعبة: </td><td class="s"></td><td>رقم الجلوس: </td><td class="s"></td></tr></table>
     <div class="qx-ins"><b>تعليمات:</b><ul><li>تتكون ورقة الاختبار من جزأين: الجزء الأول أسئلة اختيار من متعدد (${M.length} سؤالاً)، والجزء الثاني أسئلة مقالية (${E.length} سؤالاً).</li>

@@ -541,10 +541,11 @@ function weekStats() {
 }
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
+  if (SEM === 1 && reviewList().length) return renderSem1Home();
   const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const hc = homeContinue(), w = weekStats();
-  view().innerHTML = `<div class="hero">
+  view().innerHTML = (reviewList().length ? semSwitch() : "") + `<div class="hero">
       <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
         <div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div></div>
@@ -1014,6 +1015,14 @@ window.addEventListener("scroll", () => { if (!HOVER) return; lvClose() }, { pas
 window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
 window.A = {
+  sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderHome() },
+  s1t() { window.S1T_draw && S1T_draw() },
+  s1gen() { const PR = window.IMTIYAZ_PRINT, st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
+    const M = shuffle(P.filter(q => q.t === "m")).slice(0, st.nm), E = shuffle(P.filter(q => q.t === "e")).slice(0, st.ne);
+    if (!M.length && !E.length) { toast("اختر وحدة ومصدراً على الأقل"); return }
+    const q = [...M, ...E].map((x, i) => Object.assign({}, x, { no: String(i + 1) })), U = { u: "", sem: 1, exams: { y: new Date().getFullYear(), q } }, o = { title: "اختبار تدريبي — الفصل الدراسي الأول", year: "" };
+    $("#s1out").innerHTML = `<div class="card pprev"><div class="pp-act"><button class="btn primary lg" id="s1p">🖨️ اطبع الورقة أو احفظها PDF</button><button class="btn lg" id="s1k">🔑 اطبع نموذج الإجابة</button></div><div class="pp-paper qxpaper">${PR.finalSheet(U, false, o)}</div></div>`;
+    PR.math($("#s1out")); $("#s1p").onclick = () => PR.print(PR.finalSheet(U, false, o)); $("#s1k").onclick = () => PR.print(PR.finalSheet(U, true, o)); $("#s1out").scrollIntoView({ behavior: "smooth" }) },
   rule() { RULE_OPEN = !RULE_OPEN; const b = document.getElementById("rulebox"), t = document.querySelector(".rulebtn"); if (b) { b.hidden = !RULE_OPEN; if (RULE_OPEN) fitEq(b) } if (t) { t.classList.toggle("on", RULE_OPEN); t.setAttribute("aria-expanded", RULE_OPEN) } },
   xtab(u, t, where) { XTAB[u] = t; if (where === "list") { renderExams(u); return } const el = $("#xnums"), id = location.hash.split("/")[3], Q = examsOf(u), q = Q.find(x => x.id === id); if (el && q) el.outerHTML = examNums(u, q, Q), XTAB[u] = t; },
   ibpL(btn, m) { try { localStorage.setItem(IBP_KEY, m) } catch (e) {} const w = btn.closest(".ibp-both"); w.dataset.m = m; w.querySelectorAll(".ibp-sw button").forEach((b, i) => b.classList.toggle("on", (i === 0) === (m === "t"))); if (window.IMZ_IBP) IMZ_IBP.arrows(w, true) },
@@ -1279,11 +1288,38 @@ function finishQuiz() {
 const uname = u => (C.units.find(x => x.u == u) || {}).name || (UNITS[u] && UNITS[u].name) || "";
 const isFinal = u => !!(UNITS[u] && UNITS[u].final);
 const xTitle = u => isFinal(u) ? UNITS[u].exams.t : xTitle(u);
-function finalsList() { return Object.values(UNITS).filter(U => U.final).sort((a, b) => b.u - a.u) }
+let SEM = (() => { try { return +localStorage.getItem("imz-sem") || 2 } catch (e) { return 2 } })();
+function finalsList(sem = 2) { return Object.values(UNITS).filter(U => U.final && (U.sem || 2) === sem && U.kind !== "review").sort((a, b) => b.u - a.u) }
+function reviewList() { return Object.values(UNITS).filter(U => U.kind === "review").sort((a, b) => a.u - b.u) }
+const semSwitch = () => `<div class="semsw" role="tablist"><button class="${SEM === 1 ? "on" : ""}" onclick="A.sem(1)">الفصل الأول</button><button class="${SEM === 2 ? "on" : ""}" onclick="A.sem(2)">الفصل الثاني</button></div>`;
+function renderSem1Home() {
+  const R = reviewList(), F = finalsList(1), ic = ["📘", "📗", "📙"];
+  view().innerHTML = semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
+    <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
+    <div class="units">${R.map((U, k) => `<button class="unit u${4 + k}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
+    ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
+    <button class="unit u8" onclick="location.hash='#/s1t'"><span class="un"><span class="ico3d">🖨️</span> أنشئ اختباراً</span><b>اختبار مختلط للطباعة</b><small>اختر الوحدات وعدد الأسئلة · مع نموذج الإجابة</small></button></div>`;
+}
+function renderSem1Test() {
+  const PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("أنشئ اختباراً — الفصل الأول", "#/");
+  if (!PR) { location.hash = "#/"; return }
+  const st = window.S1T || (window.S1T = { u: { 1: 1, 2: 1, 3: 1 }, src: { exam: 1, review: 1 }, nm: 10, ne: 5 });
+  const pool = () => Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
+  const draw = () => { const P = pool(), M = P.filter(q => q.t === "m"), E = P.filter(q => q.t === "e");
+    view().innerHTML = `<h1 class="pt">🖨️ أنشئ اختباراً — الفصل الأول</h1><p class="sub">اختر الوحدات والمصادر وعدد الأسئلة، فتُختار لك أسئلة مختلطة في كل مرة. اطبعها أو احفظها PDF.</p>
+      <div class="card s1t"><h3>الوحدات</h3><div class="chips">${[[1, "النهايات والاتصال"], [2, "الاشتقاق"], [3, "تطبيقات الاشتقاق"]].map(([k, t]) => `<button class="chipb ${st.u[k] ? "on" : ""}" onclick="S1T.u[${k}]=S1T.u[${k}]?0:1;A.s1t()">${st.u[k] ? "✓ " : ""}الوحدة ${k}: ${t}</button>`).join("")}</div>
+      <h3>المصادر</h3><div class="chips">${[["exam", "اختبارات نهاية الفصل السابقة"], ["review", "أسئلة المراجعة"]].map(([k, t]) => `<button class="chipb ${st.src[k] ? "on" : ""}" onclick="S1T.src.${k}=S1T.src.${k}?0:1;A.s1t()">${st.src[k] ? "✓ " : ""}${t}</button>`).join("")}</div>
+      <div class="s1cnt"><label>الأسئلة الاختيارية <input type="number" min="0" max="${M.length}" value="${Math.min(st.nm, M.length)}" onchange="S1T.nm=+this.value"> <small>المتاح ${M.length}</small></label>
+      <label>الأسئلة المقالية <input type="number" min="0" max="${E.length}" value="${Math.min(st.ne, E.length)}" onchange="S1T.ne=+this.value"> <small>المتاح ${E.length}</small></label></div>
+      <div class="pp-act"><button class="btn primary lg" onclick="A.s1gen()">✨ أنشئ الاختبار</button></div></div><div id="s1out"></div>`;
+    PR.math(view()) };
+  window.S1T_draw = draw; draw();
+}
+function finalsList_all() { return Object.values(UNITS).filter(U => U.final) }
 function renderFinalPaper(u) {
   if (!isFinal(u) || !window.IMTIYAZ_PRINT) { location.hash = "#/fe"; return }
-  const U = UNITS[u], PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("ورقة اختبار " + u, "#/x/" + u);
-  view().innerHTML = `<div class="card pprev"><div class="pp-bar"><b>🖨️ ورقة اختبار نهاية الفصل الثاني ${u}</b><span>${U.exams.q.length} سؤالاً</span></div>
+  const U = UNITS[u], PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("ورقة " + U.exams.t, "#/x/" + u);
+  view().innerHTML = `<div class="card pprev"><div class="pp-bar"><b>🖨️ ورقة ${esc(U.exams.t)}</b><span>${U.exams.q.length} سؤالاً</span></div>
     <div class="pp-act"><button class="btn primary lg" id="xpp">🖨️ اطبع الورقة أو احفظها PDF</button><button class="btn lg pkeyb" id="xpk">🔑 اطبع نموذج الإجابة</button></div>
     <p class="pb-hint">للحفظ PDF: اضغط «اطبع» ثم اختر «حفظ بصيغة PDF» بدل الطابعة.</p>
     <div class="pp-paper qxpaper">${PR.finalSheet(U, false)}</div>
@@ -1292,11 +1328,11 @@ function renderFinalPaper(u) {
   $("#xpp").onclick = () => PR.print(PR.finalSheet(U, false));
   $("#xpk").onclick = () => PR.print(PR.finalSheet(U, true));
 }
-function renderFinals() {
-  const F = finalsList(); curLesson = null; setBar("اختبارات نهاية الفصل الثاني", "#/");
-  view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي الثاني</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
+function renderFinals(sem = 2) {
+  const F = finalsList(sem), sn = sem === 1 ? "الأول" : "الثاني"; curLesson = null; setBar("اختبارات نهاية الفصل " + sn, "#/");
+  view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي ${sn}</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
     <div class="fnl">${F.map(U => { const Q = U.exams.q, m = Q.filter(q => q.t === "m").length, d = Q.filter(q => examState(U.u, q)).length, r = Q.filter(q => examState(U.u, q) === "right").length, pc = Math.round(100 * d / Q.length);
-      return `<button class="fnc" onclick="location.hash='#/x/${U.u}'"><span class="fny">${U.u}</span><span class="fnt"><b>اختبار نهاية الفصل الثاني ${U.u}</b><small>${m} اختياري · ${Q.length - m} مقالي${d ? ` · حللت ${d} (${r} صحيحة)` : ""}</small><span class="fnp"><i style="width:${pc}%"></i></span></span><span class="go">‹</span></button>` }).join("")}</div>`;
+      return `<button class="fnc" onclick="location.hash='#/x/${U.u}'"><span class="fny">${esc(U.exams.y || U.u)}</span><span class="fnt"><b>${esc(U.exams.t)}</b><small>${m} اختياري · ${Q.length - m} مقالي${d ? ` · حللت ${d} (${r} صحيحة)` : ""}</small><span class="fnp"><i style="width:${pc}%"></i></span></span><span class="go">‹</span></button>` }).join("")}</div>`;
 }
 function examsOf(u) { const U = UNITS[u]; return U && U.exams ? U.exams.q : null }
 function examKey(u, id) { return "x" + u + "|" + id }
@@ -1330,16 +1366,19 @@ function examTabs(u, type, where) {
     return `<button class="xtab x${t} ${type === t ? "on" : ""}" onclick="A.xtab(${u},'${t}','${where}')">
       <span class="xti"><b>${ico} ${name}</b><small>${a.length} سؤالاً</small><small>حللت ${d} · بقي ${a.length - d}</small></span>
       <span class="xring" style="--p:${pc}"><i>${pc}%</i></span></button>` };
+  if (!Q.some(q => q.t === "e")) return "";
   return `<div class="xtabs">${tab("m", "☑️", "الاختياري")}${tab("e", "✍️", "المقالي")}</div>`;
 }
 function renderExams(u) {
   const Q = examsOf(u); if (!Q) { location.hash = "#/"; return }
   const cu = { name: uname(u) }, type = XTAB[u] || "m", fin = isFinal(u);
-  curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, fin ? "#/fe" : "#/u/" + u);
+  const RV = UNITS[u].kind === "review";
+  curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, RV ? "#/" : fin ? (UNITS[u].sem === 1 ? "#/fe1" : "#/fe") : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
-  view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
-    ${fin && window.IMTIYAZ_PRINT ? `<button class="xcard pcard" onclick="location.hash='#/xp/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>حوّل الاختبار إلى ورقة للطباعة</b><small>بأسلوب ورقة اختبار الثانوية العامة · مع نموذج الإجابة</small></span><span class="go">‹</span></button>` : ""}
-    ${examTabs(u, type, "list")}
+  view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${RV ? "راجع قواعد الوحدة، ثم حلّ الأسئلة: كل سؤال يُصحَّح فوراً ومعه الحل. اضغط على أي رقم." : fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
+    ${RV ? `<div class="card s1rules"><h3>📐 قواعد الوحدة</h3>${UNITS[u].rules.map(r => `<div class="s1r">${(() => { try { return katex.renderToString(r, { displayMode: true, throwOnError: false, strict: false }) } catch (e) { return esc(r) } })()}</div>`).join("")}</div>` : ""}
+    ${fin && !RV && window.IMTIYAZ_PRINT ? `<button class="xcard pcard" onclick="location.hash='#/xp/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>حوّل الاختبار إلى ورقة للطباعة</b><small>بأسلوب ورقة اختبار الثانوية العامة · مع نموذج الإجابة</small></span><span class="go">‹</span></button>` : ""}
+    ${RV ? "" : examTabs(u, type, "list")}
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}
     <div class="card xbox">${examGrid(u, type, null)}<p class="xleg"><span class="lg0"></span> لم يُحلّ <span class="lg1"></span> صحيح <span class="lg2"></span> خطأ <span class="lg3"></span> شاهد الحل</p></div>
     <p class="xsum">أجبت ${Q.filter(q => examState(u, q)).length} من ${Q.length} سؤالاً · ${right} صحيحة</p>
@@ -1358,7 +1397,7 @@ function examHead(u, q, Q) {
   return `<div class="bknav"><button class="btn" ${ix <= 0 ? "disabled" : ""} onclick="location.replace('#/x/${u}/${(Q[ix - 1] || {}).id}')">‹ السابق</button>
       <span class="chip">${q.t === "m" ? "اختياري" : "مقالي"} — ${k + 1} من ${same.length}</span>
       <button class="btn" ${ix >= Q.length - 1 ? "disabled" : ""} onclick="location.replace('#/x/${u}/${(Q[ix + 1] || {}).id}')">التالي ›</button></div>
-    <div class="xmeta">${examYear(q)}<span class="lch">سؤال ${esc(q.no)} في الاختبار</span>${lessonOf(q.l) ? `<button class="lch lnk" onclick="location.hash='#/l/${q.l}'">الدرس ${q.l} ‹</button>` : `<span class="lch">الدرس ${q.l}</span>`}</div>
+    <div class="xmeta">${examYear(q)}<span class="lch">سؤال ${esc(q.no)} في الاختبار</span>${lessonOf(q.l) ? `<button class="lch lnk" onclick="location.hash='#/l/${q.l}'">الدرس ${q.l} ‹</button>` : q.l ? `<span class="lch">الدرس ${q.l}</span>` : q.u1 && UNITS[u].kind !== "review" ? `<span class="lch">الوحدة ${q.u1}</span>` : ""}</div>
     <div class="qtext">${q.q}</div>${q.note ? `<p class="xnote">✏️ ${esc(q.note)}</p>` : ""}`;
 }
 const examNums = (u, q, Q) => { const t = XTAB[u] || q.t; return `<div class="card qnums xnums" id="xnums"><b>اختر السؤال الذي تريد حلّه</b>${examTabs(u, t, "q")}${examGrid(u, t, q.id)}</div>` };
@@ -1415,7 +1454,9 @@ function render() {
       case "m": return renderBookQ(h[1], h[2], "m");
       case "mz": return renderLesson(h[1], "mz", h[2]);
       case "q": return renderQuiz(h[1], h[2], h[3]);
-      case "fe": return renderFinals();
+      case "fe": return renderFinals(2);
+      case "fe1": return renderFinals(1);
+      case "s1t": return renderSem1Test();
       case "xp": return renderFinalPaper(+h[1]);
       case "x": return h[2] ? renderExamQ(+h[1], h[2]) : renderExams(+h[1]);
       case "p": return renderPrint(h[1], h[2]);

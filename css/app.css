@@ -1725,3 +1725,20 @@ html,body{background:var(--bg)}
 @media (min-width:760px){.ltiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 .ltile.ts{--c2:var(--u8);border-color:var(--line)}
 .ltile.ts .ltpw{visibility:hidden}
+
+/* الفصل الدراسي الأول */
+.semsw{display:flex;gap:4px;background:var(--accs);border-radius:99px;padding:4px;margin:0 auto 14px;max-width:360px}
+.semsw button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-weight:800;padding:8px 10px;border-radius:99px;cursor:pointer}
+.semsw button.on{background:var(--u4);color:#fff}
+.s1hero{padding:16px 18px}.s1hero .hello{font-size:1.25rem;font-weight:900}.s1hero .hg{display:block;opacity:.9;margin-top:4px;line-height:1.7}
+.s1rules{padding:12px 14px;margin-bottom:12px}.s1rules h3{margin:0 0 6px;font-size:1rem}.s1r{overflow-x:auto;border-bottom:1px dashed var(--line);padding:2px 0}.s1r:last-child{border:0}
+.s1t h3{font-size:1rem;margin:12px 0 6px}.s1t .chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipb{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.chipb.on{background:var(--u4);border-color:var(--u4);color:#fff}
+.s1cnt{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}.s1cnt label{display:flex;align-items:center;gap:8px;font-weight:700}.s1cnt input{width:70px;padding:6px;border:1.5px solid var(--line);border-radius:8px;font:inherit;text-align:center;background:var(--card);color:var(--ink)}.s1cnt small{color:var(--mute);font-weight:400}
+.s1fig .plot,.s1og .plot{width:100%;max-width:300px;height:auto;display:block;margin:0 auto;background:#fff;border-radius:8px}
+.s1og{display:flex;flex-direction:column;align-items:center;gap:2px}.s1og b{font-size:.85rem}
+.plot .gr{stroke:#e6e1e3;stroke-width:1}.plot .ax{stroke:#222;stroke-width:1.6}.plot .tk{font:11px sans-serif;fill:#555}.plot .tks{font-size:16px}
+.plot .cv{fill:none;stroke:#1d4ed8;stroke-width:2.6}.plot .va{stroke:#c0262d;stroke-width:1.6;stroke-dasharray:6 5}.plot .lb{font:italic 13px serif;fill:#1d4ed8}
+.plot .po{fill:#fff;stroke:#1d4ed8;stroke-width:2.4}.plot .pc2{fill:#1d4ed8}.plot .sg{font:700 22px sans-serif}.plot .sp{fill:#15803d}.plot .sm{fill:#c0262d}
+.s1fig table.dt{margin:6px auto;border-collapse:collapse}.s1fig table.dt td,.s1fig table.dt th{border:1px solid var(--line);padding:4px 10px}
