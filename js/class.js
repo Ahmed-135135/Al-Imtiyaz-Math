@@ -20,7 +20,7 @@
   function bar(title, back, right) {
     $("#bar").hidden = false; $("#barTitle").textContent = title;
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
-    $("#barRight").innerHTML = right || "";
+    $("#barRight").innerHTML = (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -175,6 +175,7 @@
     async function start() {
       try { const { data } = await db().rpc("is_teacher"); ok = !!data } catch (e) { ok = false }
       if (!ok) { await db().auth.signOut(); return teacherLogin("هذا الحساب ليس حساب المعلم.") }
+      window.CL_T = true;
       try { await loadAll() } catch (e) {
         bar("الفصل الذكي");
         view().innerHTML = `<div class="card"><h2>تعذّر تحميل البيانات</h2><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_class.sql</b> في Supabase ← SQL Editor ثم أعد فتح الصفحة.</p></div>`; return;
@@ -192,7 +193,7 @@
       home();
     }
     function home() {
-      bar("الفصل الذكي — المعلم", "", `<button class="bbtn" onclick="CL.tout()">خروج</button>`);
+      bar("الفصل الذكي — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
       view().innerHTML = `<div class="hero"><h1>✍️ الفصل الذكي</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
           return `<a class="ccard" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
@@ -464,6 +465,7 @@
     function dlgx() { const d = $("#dlg"); if (d) { d.hidden = true; d.className = "dlg"; d.innerHTML = "" } }
     const api = {
       start,
+      flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } },
       tout: async () => { await db().auth.signOut(); location.hash = ""; location.reload() },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.length }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
@@ -642,6 +644,7 @@
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
     side: () => Teacher.side(), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
+    go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: n => Student.boards(n), smine: () => Student.mine(), sout: () => Student.out()
   });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

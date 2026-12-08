@@ -151,3 +151,5 @@ h4.sub{margin:12px 0 6px;color:var(--p)}h4.sub small{color:var(--mute);font-weig
 .okc{color:var(--ok)}.noc{color:var(--bad)}
 details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-details-marker{display:none}
 .who{display:flex;flex-direction:column;gap:2px;margin-top:4px;font-size:.88rem}.w-now{color:#a16207;font-weight:800}.w-ok{color:var(--ok)}.w-no{color:var(--bad)}
+
+.bar-right a.bbtn{text-decoration:none;white-space:nowrap}@media (max-width:560px){.bar-right .bbtn{padding:4px 8px;font-size:.8rem}}
