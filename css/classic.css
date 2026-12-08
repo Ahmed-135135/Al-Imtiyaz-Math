@@ -1381,5 +1381,20 @@ button.icard2:hover{transform:translateY(-3px)}
 .thsw button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.82rem;font-weight:800;padding:5px 12px;border-radius:99px;cursor:pointer}
 .thsw button.on{background:var(--acc);color:#fff}
 body.sidecol .sd-theme .st{display:none}
+
+/* الضيف والهدية */
+.gbanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff7d6;border:1.5px solid #f2dd8c;color:#5c4400;border-radius:14px;padding:8px 14px;margin-bottom:12px;font-size:.92rem;line-height:1.7}
+.gtile{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;text-align:right;background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;color:var(--ink);font:inherit}
+.gtile .gti{font-size:1.8rem;width:46px;height:46px;border-radius:12px;background:#fff7d6;display:grid;place-items:center;flex:none}
+.gtile b{display:block}.gtile small{color:var(--mute)}
+.glk{position:relative;opacity:.55}.glk::after{content:"🔒";position:absolute;top:2px;left:4px;font-size:.72rem;line-height:1;pointer-events:none}
+.glocked,.gwait{text-align:center;padding:22px 18px}.gl-ic{font-size:3rem}.glocked p,.gwait p{line-height:1.9}
+.btn.gift{background:#fef3c7;border-color:#f2dd8c;color:#92400e}
+.kic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;margin-inline-end:5px;font-size:.9rem;vertical-align:middle}
+.k-st{background:#dbeafe}.k-gf{background:#fef3c7}.k-gu{background:#e5e7eb}
+.kcount{font-weight:700;font-size:.9rem}
+/* وضع المعلم */
+.tbanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#e0f2f1;border:1.5px solid #8fd3cf;color:#0b4448;border-radius:14px;padding:8px 14px;margin-bottom:12px;font-size:.92rem;line-height:1.7}
+.tbanner span{flex:1;min-width:200px}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

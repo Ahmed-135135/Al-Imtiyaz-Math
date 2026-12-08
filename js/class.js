@@ -163,7 +163,7 @@
       const [a, b, c, d] = await Promise.all([
         t.from("classes").select("*").order("sort", { ascending: true }).order("created_at", { ascending: true }),
         t.from("class_members").select("*"),
-        t.from("students").select("code,name,phone,status,created_at").order("name", { ascending: true }),
+        t.from("students").select("*").order("name", { ascending: true }),
         t.from("class_settings").select("*")]);
       const e = a.error || b.error || c.error;
       if (e) throw e;
@@ -215,7 +215,7 @@
         <div class="filt"><select id="mf">${[["all", "كل الطلاب"], ["none", `بلا فصل (${noCls.length})`]].concat(classes.map(c => [c.id, c.name])).map(([v, t]) => `<option value="${v}" ${mf === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
           <input id="mq" placeholder="ابحث بالاسم أو الرقم" value="${esc(mq)}"></div>
         <div class="stbl">${list.map(s => { const m = members.find(x => x.code === s.code);
-          return `<div class="srow"><div class="sn"><b>${esc(s.name)}</b><small class="ltr">${esc(s.phone)}</small></div>
+          return `<div class="srow"><div class="sn"><b>${s.kind === "gift" ? "🎁 " : s.kind === "guest" || /^guest-/.test(s.phone || "") ? "👤 " : "🎓 "}${esc(s.name)}</b><small class="ltr">${/^guest-/.test(s.phone || "") ? "ضيف" : esc(s.phone)}</small></div>
             <select data-code="${s.code}" class="ssel"><option value="">— بلا فصل —</option>${classes.map(c => `<option value="${c.id}" ${m && m.class_id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
             <button class="btn sm danger" title="حذف الطالب نهائياً من المنصة" onclick="CL.sdel('${s.code}')">🗑</button></div>` }).join("") || `<p class="empty">لا يوجد طلاب.</p>`}</div>
         <p class="small">• تغيير القائمة بجانب الطالب ينقله إلى الفصل فوراً. «بلا فصل» تُخرجه من الفصل ويبقى حسابه.<br>• 🗑 يحذف الطالب نهائياً من المنصة كلها (حسابه وتقدمه في الفصل الذكي).<br>• قبول الطلاب الجدد يتم من صفحة المعلم في منصة التدريب كالعادة.</p></div>`;

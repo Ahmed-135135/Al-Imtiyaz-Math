@@ -87,13 +87,14 @@ tr.idle td{background:#fef7ee}
 @media (prefers-color-scheme:dark){.okc{background:#162e23;border:1px solid #3a6d4c}}
 .okc .btn{margin-inline-start:8px}
 .ttabs{max-width:960px;padding:0 14px}
+.bar .tgo{text-decoration:none;margin-inline-start:6px;white-space:nowrap}@media(max-width:560px){.bar .tgo{font-size:.78rem;padding:4px 8px}}
 main#view{max-width:960px}
 /* ===== dark mode (auto) ===== */
 
 </style>
 </head>
 <body>
-<header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><button class="bar-user" id="out" hidden>خروج</button></header>
+<header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><a class="bar-user tgo" id="toApp" href="index.html?teacher=1" hidden>📚 ادخل المنصة</a><a class="bar-user tgo" id="toClass" href="class.html" hidden>✍️ الفصل الذكي</a><button class="bar-user" id="out" hidden>خروج</button></header>
 <nav id="ttabs" class="ttabs" hidden></nav>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <script src="vendor/firebase.bundle.js"></script>

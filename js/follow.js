@@ -22,7 +22,8 @@
     const { data: inf, error: e2 } = await sb.from("students_info").select("*"); if (e2) throw e2;
     S.info = {}; (inf || []).forEach(r => S.info[r.code] = r);
     /* الطلاب المسجّلون برقم الجوال والمقبولون */
-    try { const { data: st } = await sb.from("students").select("code,name,parent_phone,status").eq("status", "approved"); S.reg = st || [] } catch (e) { S.reg = [] }
+    try { let r = await sb.from("students").select("code,name,parent_phone,status,kind,phone").eq("status", "approved"); if (r.error) r = await sb.from("students").select("code,name,parent_phone,status").eq("status", "approved"); S.reg = r.data || [] } catch (e) { S.reg = [] }
+    S.noParent = {}; S.reg.forEach(r => { if (r.kind === "gift" || r.kind === "guest" || /^guest-/.test(r.phone || "")) { S.noParent[r.code] = r.kind === "gift" ? "🎁" : "👤"; r.parent_phone = null } });
     S.reg.forEach(r => { if (!S.info[r.code]) S.info[r.code] = { code: r.code, name: r.name, parent_phone: r.parent_phone }; else if (!S.info[r.code].parent_phone) S.info[r.code].parent_phone = r.parent_phone });
     /* آخر نشاط لكل طالب حتى خارج الفترة */
     const { data: last } = await sb.from("attempts").select("code,created_at").order("created_at", { ascending: false }).limit(1000);
@@ -57,13 +58,13 @@
     <div class="card"><h2 class="pt" style="font-size:1.1rem">👥 الطلاب وتقارير أولياء الأمور</h2>
       <p class="small">«آلي» = اختبارات المنصة وأسئلة الاختيار (دقيق). «ذاتي» = الطالب قيّم حلّه بنفسه. ⚠️ تظهر إذا كان تقييمه الذاتي أعلى بكثير من نتيجته الآلية.</p>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الطالب</th><th>آخر نشاط</th><th>أيام</th><th>إجابات</th><th>آلي</th><th class="hide-m">ذاتي</th><th>ولي الأمر</th></tr></thead><tbody>
-      ${ST.map(s => { const gap = s.autoP != null && s.selfP != null && s.auto >= 5 && s.selfP - s.autoP >= 25, ph = (S.info[s.code] || {}).parent_phone;
-        return `<tr class="${s.idle == null || s.idle >= INACTIVE ? "idle" : ""}"><td><a href="#" data-st="${esc(s.code)}"><b>${esc(s.name)}</b></a><div class="small ltr">${esc(s.code)}</div></td>
+      ${ST.map(s => { const gap = s.autoP != null && s.selfP != null && s.auto >= 5 && s.selfP - s.autoP >= 25, ph = S.noParent[s.code] ? null : (S.info[s.code] || {}).parent_phone;
+        return `<tr class="${s.idle == null || s.idle >= INACTIVE ? "idle" : ""}"><td>${S.noParent[s.code] ? S.noParent[s.code] + " " : ""}<a href="#" data-st="${esc(s.code)}"><b>${esc(s.name)}</b></a><div class="small ltr">${esc(s.code)}</div></td>
           <td class="small">${s.last ? fmtD(s.last) + (s.idle >= INACTIVE ? ` <span class="sc lo">منذ ${s.idle} يوم</span>` : "") : `<span class="sc lo">لم يبدأ</span>`}</td>
           <td>${s.days.size}</td><td>${s.rows.length}</td>
           <td>${s.auto ? `<span class="sc ${cls(s.autoP)}">${s.autoP}%</span><div class="small">${s.auto} سؤال</div>` : "—"}</td>
           <td class="hide-m">${s.self ? `<span class="sc ${cls(s.selfP)}">${s.selfP}%</span>${gap ? ` <span title="تقييمه الذاتي أعلى بكثير من نتيجته الآلية">⚠️</span>` : ""}` : "—"}</td>
-          <td><button class="btn wa" data-wa="${esc(s.code)}">🟢 واتساب</button>${ph ? "" : `<div class="small">لا يوجد رقم</div>`}</td></tr>` }).join("") || `<tr><td colspan="7" class="empty">لا توجد بيانات بعد.</td></tr>`}
+          <td>${S.noParent[s.code] ? `<span class="small">${S.noParent[s.code]} لا تواصل</span>` : `<button class="btn wa" data-wa="${esc(s.code)}">🟢 واتساب</button>${ph ? "" : `<div class="small">لا يوجد رقم</div>`}`}</td></tr>` }).join("") || `<tr><td colspan="7" class="empty">لا توجد بيانات بعد.</td></tr>`}
       </tbody></table></div></div>
 
     <div class="card"><div class="trow"><h2 class="pt" style="font-size:1.1rem;margin:0">🗺️ خريطة المستوى</h2><span class="tsp"></span>
@@ -110,13 +111,13 @@
     const d = $("#sdet"); d.hidden = false;
     const R = window.IMZ_REPORT.calc(s.rows.filter(isAuto).map(r => ({ l: r.lesson, i: r.idea, k: r.kind, c: r.correct, m: r.meta })));
     const recent = s.rows.slice(0, 40);
-    d.innerHTML = `<div class="trow"><h2 class="pt" style="font-size:1.1rem;margin:0">👤 ${esc(s.name)}</h2><span class="tsp"></span><button class="btn wa" id="dwa">🟢 تقرير واتساب</button><button class="btn" id="dx">✕</button></div>
+    d.innerHTML = `<div class="trow"><h2 class="pt" style="font-size:1.1rem;margin:0">👤 ${esc(s.name)}</h2><span class="tsp"></span>${S.noParent[s.code] ? `<span class="small">${S.noParent[s.code]} بدون تواصل مع ولي الأمر</span>` : `<button class="btn wa" id="dwa">🟢 تقرير واتساب</button>`}<button class="btn" id="dx">✕</button></div>
       <div class="kpis k4"><div><b>${s.days.size}</b><span>أيام</span></div><div><b>${Math.round(s.secs / 60)}</b><span>دقيقة</span></div><div><b>${s.autoP == null ? "—" : s.autoP + "%"}</b><span>آلي (${s.auto})</span></div><div><b>${s.hintsR == null ? "—" : s.hintsR + "%"}</b><span>استخدم التلميح</span></div></div>
       <div class="rsw2"><div><b>✅ قوي في</b><ul>${R.strong.map(x => `<li>${esc(x.name)} <small>(${x.l} · ${Math.round(100 * x.p)}%)</small></li>`).join("") || "<li class='small'>—</li>"}</ul></div>
         <div><b>⚠️ يحتاج تدريباً</b><ul>${R.weak.map(x => `<li>${esc(x.name)} <small>(${x.l} · ${Math.round(100 * x.p)}%)</small></li>`).join("") || "<li class='small'>—</li>"}</ul></div></div>
       <h3 style="margin:12px 0 6px;font-size:1rem">آخر الإجابات</h3><div style="overflow-x:auto"><table class="tbl"><tbody>${recent.map(r => `<tr><td class="small">${fmtD(r.created_at)}</td><td>${esc(r.lesson)}${r.idea ? " · ف" + r.idea : ""}</td><td class="small">${esc((r.meta && (r.meta.lb || r.meta.in)) || r.qid)}</td>
         <td>${r.correct ? "✅" : "❌"}</td><td class="small">${r.grading === "auto" ? "آلي" : "ذاتي"}${r.saw_first ? " · بعد الحل" : ""}${r.hints ? " · تلميح " + r.hints : ""}</td></tr>`).join("")}</tbody></table></div>`;
-    $("#dx").onclick = () => d.hidden = true; $("#dwa").onclick = () => waModal(s);
+    $("#dx").onclick = () => d.hidden = true; if ($("#dwa")) $("#dwa").onclick = () => waModal(s);
     d.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   /* ---------- واتساب ---------- */
@@ -155,6 +156,7 @@
       note ? "📝 ملاحظة المعلم: " + note : "", "", "التقرير الكامل: " + url, "", "مع تحيات " + (C.teacher || "المعلم")].filter((x, k, a) => x !== "" || (a[k - 1] !== "")).join("\n");
   }
   function waModal(s) {
+    if (S.noParent[s.code]) return; /* طلاب الهدية والضيوف: لا تواصل مع ولي الأمر */
     const inf = S.info[s.code] || {}, m = document.createElement("div"); m.className = "vmodal"; m.id = "wam";
     m.innerHTML = `<div class="ibox wabox"><div class="vhead"><b>🟢 تقرير ولي أمر: ${esc(s.name)}</b><button data-x>✕</button></div>
       <label class="small">رقم واتساب ولي الأمر</label><div class="trow"><input class="inp ltr" id="wph" inputmode="tel" placeholder="مثال: 55123456" value="${esc(inf.parent_phone || "")}" style="flex:1">

@@ -140,6 +140,27 @@
       catch (e) { await FB.signOut(auth); throw e }
     },
 
+    /* الضيف: يطلب الدخول باسمه فقط، والجهاز يحتفظ بمفتاح سري، ويدخل بعد موافقة المعلم */
+    async guestRequest(name) {
+      if (!sb) throw new Error("offline");
+      const a = new Uint8Array(18); (window.crypto || window.msCrypto).getRandomValues(a);
+      const key = Array.from(a, x => x.toString(16).padStart(2, "0")).join("");
+      const { data, error } = await sb.rpc("guest_request", { p_name: String(name || "").trim(), p_key: key });
+      if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
+      if (!data || !data.ok) throw new Error((data && data.err) || "server");
+      const g = { code: data.code, key, name: String(name).trim(), t: Date.now() }; LS.set("imz_guest", g); return g;
+    },
+    async guestLogin() {
+      const g = LS.get("imz_guest", null); if (!g) throw new Error("none"); if (!sb) throw new Error("offline");
+      const { data, error } = await sb.rpc("guest_login", { p_code: g.code, p_key: g.key });
+      if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
+      const st = data && data.status;
+      if (st === "none" || st === "rejected") LS.del("imz_guest");
+      if (st !== "approved") throw new Error(st || "server");
+      B.student = { uid: data.code, code: data.code, name: data.name, reg: 1, guest: 1 };
+      LS.set("imz_session", B.student); setTimeout(() => B.flush(), 1500);
+      return B.student;
+    },
     async logout() {
       LS.del("imz_session"); try { sessionStorage.removeItem("imz_session") } catch (e) {}
       B.student = null;
@@ -150,8 +171,18 @@
     localKey() { return "imz_progress_" + (B.student ? B.student.uid : "x") },
     loadLocal() { return LS.get(B.localKey(), null) },
     saveLocal(P) { LS.set(B.localKey(), P) },
+    /* وضع المعلم: يتصفح كل المحتوى بجلسة المعلم، ولا تُرسل نتائجه ولا يُغيّر جلسة أي طالب على الجهاز */
+    async teacherMode() {
+      if (!window.supabase || !SBC.url || !SBC.key) return false;
+      try {
+        const t = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "imz-teacher-auth" } });
+        const { data } = await t.auth.getSession(); if (!data || !data.session) return false;
+        const r = await t.rpc("is_teacher"); if (!r.data) return false;
+        B.student = { uid: "teacher", code: "", name: C.teacher || "المعلم", teacher: 1 }; return true;
+      } catch (e) { return false }
+    },
     async loadRemote() {
-      if (!hasFB || !B.student) return null;
+      if (!hasFB || !B.student || B.student.teacher) return null;
       try { const s = await FB.getDoc(FB.doc(db, "progress", B.student.uid)); return s.exists() ? JSON.parse(s.data().json || "null") : null }
       catch (e) { return null }
     },
@@ -171,7 +202,7 @@
   const OUT = "imz_outbox";
   let flushing = false;
   B.submit = function (r) {
-    if (!B.student) return;
+    if (!B.student || B.student.teacher) return;
     const row = {
       student_name: B.student.name || "طالب",
       grade: B.student.grade || C.grade || "",
@@ -201,7 +232,7 @@
   const TOUT = "imz_tbox", ATT = SBC.attempts || "attempts";
   let tflushing = false;
   B.track = function (ev) {
-    if (!B.student) return;
+    if (!B.student || B.student.teacher) return;
     const row = Object.assign({ code: B.student.code || "", name: B.student.name || "طالب", at: new Date().toISOString() }, ev);
     const q = LS.get(TOUT, []); q.push(row); LS.set(TOUT, q.slice(-3000));
     clearTimeout(B._tt); B._tt = setTimeout(() => B.flushTrack(), 1200);

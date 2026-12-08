@@ -343,7 +343,11 @@ function setBar(title, parent) {
   document.title = title + " — " + C.shortName;
 }
 $("#barBack").onclick = () => { if (parentRoute) location.hash = parentRoute };
-async function logout() { await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
+async function logout() {
+  if (B.student && B.student.teacher) { try { sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "teacher.html"; return }
+  await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
+const TMODE = () => !!(B.student && B.student.teacher);
+function teacherBanner() { return TMODE() ? `<div class="tbanner"><span>👨‍🏫 <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a><a class="btn sm" href="class.html">✍️ الفصل الذكي</a></div>` : "" }
 function setLast(label) { P.last = { h: location.hash, label, t: Date.now() }; saveP() }
 
 
@@ -386,7 +390,7 @@ function renderSide() {
       <a class="sd-item sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
     </nav>
-    <button class="sd-out" onclick="A.logout()"><span class="si">🚪</span><span class="st">تسجيل الخروج</span></button>`;
+    <button class="sd-out" onclick="A.logout()"><span class="si">🚪</span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
   document.body.classList.toggle("sidecol", SIDE_COLLAPSED && DESK.matches);
 }
 function openDrawer(v) { document.body.classList.toggle("drawer", v); $("#scrim").hidden = !v }
@@ -421,6 +425,7 @@ function renderLogin(err) {
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
       ${B.hasSB ? `<div id="sreg" class="lnew">ليس لديك حساب؟ <button type="button" class="lnk" onclick="renderRegister()">سجّل الآن</button></div>
+      <button type="button" class="gtile" id="toguest"><span class="gti">👤</span><span><b>دخول الضيف</b><small>باسمك فقط، بدون رقم جوال أو رمز سري</small></span></button>
       <div class="lfoot"><button type="button" class="lnk" id="toteach">👨‍🏫 دخول المعلم</button><span>·</span><button type="button" class="lnk" id="tocode">لديّ رمز من الأستاذ</button></div>` : ""}
     </form>
     ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
@@ -447,6 +452,7 @@ function renderLogin(err) {
     if ($("#toteach")) $("#toteach").textContent = role === "t" ? "🎓 دخول الطالب" : "👨‍🏫 دخول المعلم";
     if ($("#tocode")) $("#tocode").hidden = role === "t";
   });
+  if ($("#toguest")) $("#toguest").onclick = () => renderGuest();
   if ($("#toteach")) $("#toteach").onclick = () => document.querySelector(`.roles [data-role="${role === "t" ? "s" : "t"}"]`).click();
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";
@@ -474,6 +480,39 @@ function renderLogin(err) {
   };
 }
 
+
+/* ---------- دخول الضيف: الاسم فقط، ثم موافقة الأستاذ ---------- */
+function renderGuest(msg) {
+  $("#bar").hidden = true;
+  const g = B.LS.get("imz_guest", null);
+  if (g) {
+    view().innerHTML = `<div class="login"><div class="gl-ic">👤</div><h1>دخول الضيف</h1>
+      <div class="card gwait"><p>مرحباً <b>${esc(g.name)}</b> 👋</p><p>⏳ طلبك وصل إلى الأستاذ. ستدخل المنصة من هذا الجهاز بعد موافقته.</p>
+      <div class="err" id="gerr">${msg ? esc(msg) : ""}</div>
+      <button class="btn primary block lg" id="gchk">🔄 ادخل الآن</button>
+      <button type="button" class="lnk" id="gnew">ليس اسمي؟ أرسل طلباً جديداً</button></div>
+      <button type="button" class="lnk" onclick="renderLogin()">‹ العودة</button></div>`;
+    const go = async quiet => { const b = $("#gchk"); if (!b) return; b.disabled = true;
+      try { await B.guestLogin(); clearInterval(renderGuest._t); await startSession(); location.hash = "#/"; render() }
+      catch (x) { b.disabled = false; if (quiet) return; const m = { pending: "⏳ لم يوافق الأستاذ بعد. حاول بعد قليل.", rejected: "لم يوافق الأستاذ على طلبك.", suspended: "تم إيقاف حساب الضيف.", none: "انتهى طلبك. أرسل طلباً جديداً.", offline: "لا يوجد اتصال بالإنترنت." }[x.message] || "تعذّر الاتصال، حاول مرة أخرى.";
+        if (x.message === "none" || x.message === "rejected") return renderGuest(m); $("#gerr").textContent = m } };
+    $("#gchk").onclick = () => go(false);
+    $("#gnew").onclick = () => { B.LS.del("imz_guest"); renderGuest() };
+    clearInterval(renderGuest._t); renderGuest._t = setInterval(() => { if (!$("#gchk")) return clearInterval(renderGuest._t); go(true) }, 20000);
+    return;
+  }
+  view().innerHTML = `<div class="login"><div class="gl-ic">👤</div><h1>دخول الضيف</h1><div class="t2">${esc(C.teacher)}</div>
+    <form id="gf" autocomplete="off" class="card"><label for="gname">اكتب اسمك</label><input id="gname" class="codein tin" maxlength="60" placeholder="مثال: أحمد علي">
+    <p class="sub" style="font-size:.85rem">بدون رقم جوال أو رمز سري. يصل اسمك إلى الأستاذ، وبعد موافقته تدخل من هذا الجهاز ويُفتح لك نصف محتوى المنصة.</p>
+    <div class="err" id="gerr">${msg ? esc(msg) : ""}</div><button class="btn primary block lg" id="gbtn">أرسل طلب الدخول</button></form>
+    <button type="button" class="lnk" onclick="renderLogin()">‹ العودة</button></div>`;
+  $("#gf").onsubmit = async e => {
+    e.preventDefault(); const n = $("#gname").value.trim(); if (n.length < 2) { $("#gerr").textContent = "اكتب اسمك."; return }
+    const b = $("#gbtn"); b.disabled = true; b.textContent = "جارٍ الإرسال…";
+    try { await B.guestRequest(n); renderGuest() }
+    catch (x) { b.disabled = false; b.textContent = "أرسل طلب الدخول"; $("#gerr").textContent = x.message === "offline" ? "لا يوجد اتصال بالإنترنت." : x.message === "busy" ? "طلبات كثيرة بانتظار الأستاذ، حاول لاحقاً." : "تعذّر إرسال الطلب." }
+  };
+}
 
 /* ---------- تسجيل طالب جديد (ينتظر موافقة الأستاذ) ---------- */
 function renderRegister() {
@@ -546,8 +585,8 @@ function renderHome() {
   const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const hc = homeContinue(), w = weekStats();
-  view().innerHTML = (reviewList().length ? semSwitch() : "") + `<div class="hero">
-      <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
+  view().innerHTML = teacherBanner() + guestBanner() + (reviewList().length ? semSwitch() : "") + `<div class="hero">
+      <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
         <div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div></div>
       <div class="lprog"><i style="width:${pct}%"></i></div>
@@ -1298,7 +1337,7 @@ function reviewList() { return Object.values(UNITS).filter(U => U.kind === "revi
 const semSwitch = () => `<div class="semsw" role="tablist"><button class="${SEM === 1 ? "on" : ""}" onclick="A.sem(1)">الفصل الأول</button><button class="${SEM === 2 ? "on" : ""}" onclick="A.sem(2)">الفصل الثاني</button></div>`;
 function renderSem1Home() {
   const R = reviewList(), F = finalsList(1), ic = ["📘", "📗", "📙"];
-  view().innerHTML = semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
+  view().innerHTML = teacherBanner() + guestBanner() + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
     <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
     <div class="units">${R.map((U, k) => `<button class="unit u${4 + k}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
     ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
@@ -1436,6 +1475,38 @@ function renderPrint(u, n) {
 
 /* ---------- الموجّه ---------- */
 let PREV_ROUTE = "", CUR_ROUTE = "";
+/* ---------- الضيف: نصف المحتوى متاح (فكرة نعم وفكرة لا، سؤال نعم وسؤال لا) ---------- */
+const GUEST = () => !!(B.student && B.student.guest);
+const halfOK = (arr, x) => { const i = arr.indexOf(x); return i >= 0 && i % 2 === 0 };
+function guestOK(h) {
+  try {
+    switch (h[0]) {
+      case "": case undefined: case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
+      case "i": case "t": return (+h[2] - 1) % 2 === 0;
+      case "q": return (+h[3] - 1) % 2 === 0;  /* اختبارات الدرس/المرحلة/الفكرة: الأول والثالث والخامس… */
+      case "m": { const L = lessonOf(h[1]); return !!L && halfOK(mzOrder(L), h[2]) }
+      case "b": { const L = lessonOf(h[1]); return !!L && halfOK(bookOrder(L), h[2]) }
+      case "x": { if (!h[2]) return true; const U = UNITS[+h[1]]; return !!(U && U.exams) && halfOK(U.exams.q.map(q => q.id), h[2]) }
+      default: return false;
+    }
+  } catch (e) { return false }
+}
+function renderLocked() {
+  curLesson = null; setBar("غير متاح للضيف", "#/");
+  view().innerHTML = `<div class="card glocked"><div class="gl-ic">🔒</div><h1 class="pt">هذا الجزء غير متاح في حساب الضيف</h1>
+    <p>حساب الضيف يفتح <b>نصف</b> الأفكار والأسئلة والتدريبات والاختبارات. الأجزاء المتاحة بدون قفل 🔒.</p>
+    <div class="pp-act"><button class="btn primary lg" onclick="history.length > 1 ? history.back() : (location.hash = '#/')">‹ رجوع</button><a class="btn lg" href="#/">الرئيسية</a></div></div>`;
+}
+function guestBanner() { return GUEST() ? `<div class="gbanner">👤 <span>حساب ضيف — <b>نصف المحتوى متاح</b>، والأجزاء المقفلة عليها 🔒</span></div>` : "" }
+/* علامة 🔒 على كل زر أو رابط يقود إلى جزء غير متاح للضيف */
+function markLocks() {
+  if (!GUEST()) return;
+  view().querySelectorAll("[onclick],a[href^='#/']").forEach(el => {
+    const src = el.getAttribute("onclick") || el.getAttribute("href") || "", m = src.match(/#\/[^'"`)\s]*/); if (!m) return;
+    const ok = guestOK(m[0].slice(2).split("/")); el.classList.toggle("glk", !ok);
+  });
+}
+new MutationObserver(() => { clearTimeout(markLocks._t); markLocks._t = setTimeout(markLocks, 30) }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
 function render() {
   PREV_ROUTE = CUR_ROUTE; CUR_ROUTE = location.hash;
   const QRX = /^#\/((t|r|b|m)\/|x\/\d+\/e)/, isQ = QRX.test(location.hash), wasQ = QRX.test(PREV_ROUTE);
@@ -1447,6 +1518,7 @@ function render() {
   if (!B.student || !P) { renderSide(); renderLogin(); return }
   setTimeout(renderSide, 0);
   const h = (location.hash || "#/").slice(2).split("/");
+  if (GUEST() && !guestOK(h)) return renderLocked();
   try {
     switch (h[0]) {
       case "u": return renderUnit(+h[1]);
@@ -1479,7 +1551,11 @@ document.addEventListener("click", ev => { const m = $("#penmenu"); if (m && !m.
   $("#offline").hidden = navigator.onLine;
   view().innerHTML = `<p class="empty" style="padding-top:30vh">جارٍ التحميل…</p>`;
   await Promise.all(C.units.filter(u => u.file).map(u => loadUnit(u.u)));
-  const s = await B.restore();
+  /* وضع المعلم: يُفتح من لوحة المعلم (index.html?teacher=1) ويبقى حتى «خروج من وضع المعلم» */
+  let tm = /[?&]teacher=1/.test(location.search); try { tm = tm || sessionStorage.getItem("imz_tmode") === "1" } catch (e) {}
+  if (tm && await B.teacherMode()) { try { sessionStorage.setItem("imz_tmode", "1") } catch (e) {} document.body.classList.add("tmode"); if (/[?&]teacher=1/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash) }
+  else { if (tm) toast("سجّل دخولك في لوحة المعلم أولاً"); try { sessionStorage.removeItem("imz_tmode") } catch (e) {} }
+  const s = B.student && B.student.teacher ? B.student : await B.restore();
   if (s) { try { await startSession() } catch (e) {} }
   render();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

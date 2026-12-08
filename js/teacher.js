@@ -18,9 +18,9 @@ function sbTeacher() {
   let ROWS = [], F = { s: "", t: "", q: "" };
   $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
   const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false; start() } else loginForm() });
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false }); start() } else loginForm() });
   function loginForm(err) {
-    $("#out").hidden = true;
+    $("#out").hidden = true; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true });
     view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
       <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
       <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div>
@@ -30,7 +30,7 @@ function sbTeacher() {
     $("#tf").onsubmit = async e => { e.preventDefault(); $("#tb").disabled = true;
       const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.replace(/\s+/g, "").toLowerCase(), password: $("#pw").value.replace(/^\s+|\s+$/g, "") });
       if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(error.message) ? "الحساب غير مؤكَّد — فعّل Auto Confirm أو أكّد البريد في Supabase." : error.message); return }
-      $("#out").hidden = false; start() };
+      $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false }); start() };
   }
   function start() {
   if (C.teacherPin && sessionStorage.getItem("imz_tpin") !== C.teacherPin) {
@@ -117,7 +117,7 @@ const ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // بدون الحروف الم�
 const genCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return Array.from(a, x => ALPH[x % ALPH.length]).join("") };
 
 function loginView(err) {
-  $("#out").hidden = true;
+  $("#out").hidden = true; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true });
   view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">دخول المعلم</h1>
     <form id="tf"><label>البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" required>
     <label style="margin-top:8px;display:block">كلمة المرور</label><input class="inp" id="pw" type="password" dir="ltr" required>
@@ -128,7 +128,7 @@ function loginView(err) {
 }
 
 async function mainView(lastNew) {
-  $("#out").hidden = false;
+  $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false });
   let rows = [], prog = {};
   try {
     const s = await FB.getDocs(FB.collection(db, "students")); s.forEach(d => rows.push(Object.assign({ uid: d.id }, d.data())));

@@ -20,14 +20,21 @@
   }
   const waLink = (phone, text) => "https://wa.me/" + String(phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
   const welcome = s => `مرحباً ${s.name.split(/\s+/)[0]} 👋\nتم قبولك في منصة «${C.appName || "الامتياز في الرياضيات"}».\nادخل من الرابط برقم جوالك ورمزك السري:\n${site()}\n\nمع تحيات ${C.teacher || "المعلم"}`;
+  const kindOf = s => s.kind === "guest" || /^guest-/.test(s.phone || "") ? "guest" : s.kind === "gift" ? "gift" : "student";
+  const KIC = { student: `<span class="kic k-st" title="طالب مسجّل">🎓</span>`, gift: `<span class="kic k-gf" title="هدية (لا يراها الطالب)">🎁</span>`, guest: `<span class="kic k-gu" title="ضيف — نصف المحتوى">👤</span>` };
   function row(s) {
     const [t, c] = ST[s.status] || [s.status, "na"];
-    const acts = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
-      : s.status === "approved" ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
+    const K = kindOf(s);
+    if (K === "guest") { const ga = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول الضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
+        : s.status === "approved" ? `<button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
+      return `<tr><td>${KIC.guest}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td><td class="small">—</td><td class="small">—</td>
+        <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${ga}</div></td></tr>` }
+    const acts = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="قبول كهدية: كامل المنصة بدون تواصل مع ولي الأمر">🎁 إهداء</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
+      : s.status === "approved" ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="${K === "gift" ? "ungift" : "mkgift"}" data-c="${s.code}">${K === "gift" ? "اجعله طالباً 🎓" : "اجعله هدية 🎁"}</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
       : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
-    return `<tr><td><b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
+    return `<tr><td>${KIC[K]}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
       <td class="ltr"><a href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">${esc(s.phone)}</a></td>
-      <td class="ltr"><a href="https://wa.me/${esc(s.parent_phone || "")}" target="_blank" rel="noopener">${esc(s.parent_phone || "—")}</a></td>
+      <td class="ltr">${K === "gift" ? `<span class="small">— لا تواصل (هدية)</span>` : `<a href="https://wa.me/${esc(s.parent_phone || "")}" target="_blank" rel="noopener">${esc(s.parent_phone || "—")}</a>`}</td>
       <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${acts}</div></td></tr>`;
   }
   function draw() {
@@ -45,7 +52,7 @@
       <p class="small">الطالب يسجّل باسمه ورقم جواله ورقم ولي أمره ورمز سري يختاره، ولا يدخل المنصة حتى تقبله هنا.</p>
       ${pend.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${pend.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا توجد طلبات جديدة.</p>`}
       <p class="small">رابط التسجيل الذي ترسله للطلاب: <a class="ltr" href="${esc(site())}" target="_blank">${esc(site())}</a> ← «سجّل الآن»</p></div>
-    <div class="card"><div class="trow"><h2 class="pt" style="margin:0;font-size:1.1rem">✅ الطلاب المقبولون (${L.filter(s => s.status === "approved").length})</h2><span class="tsp"></span>
+    <div class="card"><div class="trow"><h2 class="pt" style="margin:0;font-size:1.1rem">✅ المقبولون (${L.filter(s => s.status === "approved").length})</h2><span class="kcount">${["student", "gift", "guest"].map(k => `${KIC[k]} ${L.filter(s => s.status === "approved" && kindOf(s) === k).length}`).join(" · ")}</span><span class="tsp"></span>
       <input class="inp" id="sq" placeholder="🔎 بحث بالاسم أو الرقم" value="${esc(q)}" style="width:auto;min-width:200px"></div>
       ${app.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${app.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا يوجد طلاب مقبولون${q ? " بهذا البحث" : " بعد"}.</p>`}</div>
     ${other.length ? `<details class="card"><summary><b>⛔ الموقوفون والمرفوضون (${other.length})</b></summary><div style="overflow-x:auto"><table class="tbl">${head}<tbody>${other.map(row).join("")}</tbody></table></div></details>` : ""}`;
@@ -54,9 +61,11 @@
     if ($("#okall")) $("#okall").onclick = async () => { if (!confirm("قبول كل الطلبات (" + pend.length + ")؟")) return; for (const s of pend) await approve(s, true); note = "✅ تم قبول " + pend.length + " طلاب. أبلغهم من زر «🟢 إبلاغ الطالب»."; load() };
     el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a, L.find(s => s.code === b.dataset.c), b));
   }
-  async function approve(s, quiet) {
-    const { error } = await sb.from("students").update({ status: "approved", approved_at: new Date().toISOString() }).eq("code", s.code);
-    if (error) { alert("تعذّر القبول: " + error.message); return false }
+  async function approve(s, quiet, gift) {
+    const up = { status: "approved", approved_at: new Date().toISOString() }; if (gift) up.kind = "gift";
+    const { error } = await sb.from("students").update(up).eq("code", s.code);
+    if (error) { alert(gift && /kind/i.test(error.message) ? "لتفعيل «الإهداء» نفّذ ملف supabase_guest.sql في Supabase مرة واحدة." : "تعذّر القبول: " + error.message); return false }
+    if (gift || kindOf(s) === "guest") { if (!quiet) note = (gift ? "🎁 أهديت المنصة إلى" : "👤 قبلت الضيف") + ` <b>${esc(s.name)}</b>.` + (gift ? ` <a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 أبلغه على واتساب</a>` : ""); return true }
     /* رقم ولي الأمر جاهز لتقارير واتساب */
     const { data: ex } = await sb.from("students_info").select("code,parent_phone").eq("code", s.code).maybeSingle();
     const r = { code: s.code, name: s.name, updated_at: new Date().toISOString() }; if (!ex || !ex.parent_phone) r.parent_phone = s.parent_phone;
@@ -69,16 +78,20 @@
     const upd = async (o, msg) => { const { error } = await sb.from("students").update(o).eq("code", s.code); if (error) alert(error.message); else note = msg; load() };
     if (a === "nor") return upd({ reset_req: null }, "تم تجاهل طلب " + esc(s.name) + ".");
     if (a === "ok") { if (await approve(s)) load(); else btn.disabled = false; return }
+    if (a === "gift") { if (await approve(s, false, true)) load(); else btn.disabled = false; return }
+    if (a === "mkgift" || a === "ungift") { const { error } = await sb.from("students").update({ kind: a === "mkgift" ? "gift" : "student" }).eq("code", s.code); if (error) { alert(/kind/i.test(error.message) ? "نفّذ ملف supabase_guest.sql في Supabase مرة واحدة أولاً." : error.message); btn.disabled = false; return }
+      if (a === "mkgift") await sb.from("students_info").update({ parent_phone: null }).eq("code", s.code);
+      note = a === "mkgift" ? "🎁 أصبح " + esc(s.name) + " هدية (بدون تواصل مع ولي الأمر)." : "🎓 أصبح " + esc(s.name) + " طالباً مسجّلاً."; return load() }
     if (a === "no") { if (!confirm("رفض طلب " + s.name + "؟")) { btn.disabled = false; return } return upd({ status: "rejected" }, "تم رفض طلب " + esc(s.name) + ".") }
     if (a === "stop") { if (!confirm("إيقاف " + s.name + "؟ لن يستطيع الدخول للمنصة.")) { btn.disabled = false; return } return upd({ status: "suspended" }, "⛔ تم إيقاف " + esc(s.name) + ".") }
     if (a === "del") { if (!confirm("حذف " + s.name + " نهائياً من قائمة التسجيل؟ (نتائجه السابقة تبقى)")) { btn.disabled = false; return }
       const { error } = await sb.from("students").delete().eq("code", s.code); if (error) alert(error.message); else note = "تم الحذف."; return load() }
     if (a === "ed") {
       const name = prompt("اسم الطالب:", s.name); if (name == null) { btn.disabled = false; return }
-      const par = prompt("رقم جوال ولي الأمر (بمفتاح الدولة):", s.parent_phone || ""); if (par == null) { btn.disabled = false; return }
+      const par = kindOf(s) === "gift" ? "" : prompt("رقم جوال ولي الأمر (بمفتاح الدولة):", s.parent_phone || ""); if (par == null) { btn.disabled = false; return }
       const pd = par.replace(/\D/g, "");
       await sb.from("students_info").upsert({ code: s.code, name: name.trim(), parent_phone: pd || null, updated_at: new Date().toISOString() }, { onConflict: "code" });
-      return upd({ name: name.trim() || s.name, parent_phone: pd || null }, "✏️ تم تعديل بيانات " + esc(name.trim()) + ".");
+      return upd(kindOf(s) === "gift" ? { name: name.trim() || s.name } : { name: name.trim() || s.name, parent_phone: pd || null }, "✏️ تم تعديل بيانات " + esc(name.trim()) + ".");
     }
     if (a === "pin") {
       const pin = prompt("الرمز السري الجديد لـ " + s.name + " (4 أرقام):", String(Math.floor(1000 + Math.random() * 9000))); if (pin == null) { btn.disabled = false; return }
