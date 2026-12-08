@@ -1742,3 +1742,11 @@ html,body{background:var(--bg)}
 .plot .cv{fill:none;stroke:#1d4ed8;stroke-width:2.6}.plot .va{stroke:#c0262d;stroke-width:1.6;stroke-dasharray:6 5}.plot .lb{font:italic 13px serif;fill:#1d4ed8}
 .plot .po{fill:#fff;stroke:#1d4ed8;stroke-width:2.4}.plot .pc2{fill:#1d4ed8}.plot .sg{font:700 22px sans-serif}.plot .sp{fill:#15803d}.plot .sm{fill:#c0262d}
 .s1fig table.dt{margin:6px auto;border-collapse:collapse}.s1fig table.dt td,.s1fig table.dt th{border:1px solid var(--line);padding:4px 10px}
+
+/* اختيار شكل المنصة */
+.sd-theme{display:flex;align-items:center;gap:10px;padding:8px 14px 10px;border-bottom:1px solid var(--line)}
+.sd-theme .st{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;font-weight:700;font-size:.88rem}
+.thsw{display:flex;gap:4px;background:var(--accs);border-radius:99px;padding:3px}
+.thsw button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.82rem;font-weight:800;padding:5px 12px;border-radius:99px;cursor:pointer}
+.thsw button.on{background:var(--acc);color:#fff}
+body.sidecol .sd-theme .st{display:none}

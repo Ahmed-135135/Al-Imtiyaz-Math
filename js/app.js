@@ -372,6 +372,7 @@ function renderSide() {
       <div class="sd-who"><b>${esc(B.student.name)}</b><small>الفصل الثاني · ${sp}%</small><div class="sd-prog"><i style="width:${sp}%"></i></div></div>
       <button class="sd-col" onclick="A.sideToggle()" title="${SIDE_COLLAPSED && DESK.matches ? "فتح القائمة" : "طيّ القائمة"}">${SIDE_COLLAPSED && DESK.matches ? "»" : "«"}</button>
     </div>
+    <div class="sd-theme"><span class="si">🎨</span><span class="st">شكل المنصة<span class="thsw"><button class="${themeNow() === "new" ? "on" : ""}" onclick="A.theme('new')">الجديد</button><button class="${themeNow() === "classic" ? "on" : ""}" onclick="A.theme('classic')">السابق</button></span></span></div>
     <nav class="sd-nav">
       <a class="sd-item ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si">🏠</span><span class="st">الرئيسية</span></a>
       ${C.units.map(cu => {
@@ -1014,7 +1015,10 @@ document.addEventListener("click", e => { if (!e.target.closest("#lvmenu") && !e
 window.addEventListener("scroll", () => { if (!HOVER) return; lvClose() }, { passive: true });
 window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
+function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
 window.A = {
+  theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : i ? "#5e0f27" : "#8a1538"); renderSide(); toast(k === "classic" ? "تم التحويل إلى التصميم السابق" : "تم التحويل إلى التصميم الجديد") },
   sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderHome() },
   s1t() { window.S1T_draw && S1T_draw() },
   s1gen() { const PR = window.IMTIYAZ_PRINT, st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
