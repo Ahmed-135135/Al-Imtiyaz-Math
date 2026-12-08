@@ -18,9 +18,9 @@ function sbTeacher() {
   let ROWS = [], F = { s: "", t: "", q: "" };
   $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
   const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false }); start() } else loginForm() });
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else loginForm() });
   function loginForm(err) {
-    $("#out").hidden = true; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true });
+    $("#out").hidden = true; 
     view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
       <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
       <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div>
@@ -30,7 +30,7 @@ function sbTeacher() {
     $("#tf").onsubmit = async e => { e.preventDefault(); $("#tb").disabled = true;
       const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.replace(/\s+/g, "").toLowerCase(), password: $("#pw").value.replace(/^\s+|\s+$/g, "") });
       if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(error.message) ? "الحساب غير مؤكَّد — فعّل Auto Confirm أو أكّد البريد في Supabase." : error.message); return }
-      $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false }); start() };
+      $("#out").hidden = false;  start() };
   }
   function start() {
   if (C.teacherPin && sessionStorage.getItem("imz_tpin") !== C.teacherPin) {
@@ -98,7 +98,11 @@ function sbTeacher() {
   const tabs = $("#ttabs");
   function showTab(t) {
     TAB = t; sessionStorage.setItem("imz_ttab", t); tabs.hidden = false;
-    tabs.innerHTML = `<button class="${t === "f" ? "on" : ""}" data-t="f">📈 المتابعة</button><button class="${t === "s" ? "on" : ""}" data-t="s">👥 الطلاب <span class="badge" id="pcnt" hidden></span></button><button class="${t === "r" ? "on" : ""}" data-t="r">📊 النتائج</button>`;
+    tabs.innerHTML = `<button class="ti ${t === "f" ? "on" : ""}" data-t="f"><span class="tic">📈</span><b>متابعة الطلاب</b></button>
+      <button class="ti ${t === "s" ? "on" : ""}" data-t="s"><span class="tic">👥</span><b>الطلاب <span class="badge" id="pcnt" hidden></span></b></button>
+      <button class="ti ${t === "r" ? "on" : ""}" data-t="r"><span class="tic">📊</span><b>النتائج</b></button>
+      <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a>
+      <a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
     tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
     if (t === "f" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
@@ -117,7 +121,7 @@ const ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // بدون الحروف الم�
 const genCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); return Array.from(a, x => ALPH[x % ALPH.length]).join("") };
 
 function loginView(err) {
-  $("#out").hidden = true; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true });
+  $("#out").hidden = true; 
   view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">دخول المعلم</h1>
     <form id="tf"><label>البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" required>
     <label style="margin-top:8px;display:block">كلمة المرور</label><input class="inp" id="pw" type="password" dir="ltr" required>
@@ -128,7 +132,7 @@ function loginView(err) {
 }
 
 async function mainView(lastNew) {
-  $("#out").hidden = false; ["toApp", "toClass"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = false });
+  $("#out").hidden = false; 
   let rows = [], prog = {};
   try {
     const s = await FB.getDocs(FB.collection(db, "students")); s.forEach(d => rows.push(Object.assign({ uid: d.id }, d.data())));

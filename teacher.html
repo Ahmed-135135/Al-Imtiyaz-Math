@@ -52,6 +52,11 @@ tr.det td{background:#fbf9fa}
 .ttabs button{flex:1;font:inherit;font-weight:800;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px;cursor:pointer}
 @media (prefers-color-scheme:dark){.ttabs button{background:#211a1c}}
 .ttabs button.on{background:#b42253;color:#fff;border-color:#b42253}
+.ttabs{flex-wrap:wrap}.ttabs .ti{flex:1 1 150px;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-weight:800;border:1.5px solid var(--line);background:#fff;color:inherit;border-radius:14px;padding:12px 8px;cursor:pointer;text-decoration:none;text-align:center}
+.ttabs .tic{font-size:1.9rem;line-height:1}.ttabs .ti.on{background:#b42253;color:#fff;border-color:#b42253}
+.ttabs .ti.go{background:linear-gradient(135deg,#0f5e63,#13797f);color:#fff;border-color:#0f5e63}.ttabs .ti.go:last-child{background:linear-gradient(135deg,#8a1538,#b42253);border-color:#8a1538}
+@media (prefers-color-scheme:dark){.ttabs .ti:not(.on):not(.go){background:#211a1c}}
+@media (max-width:560px){.ttabs .ti{flex:1 1 30%;padding:9px 4px;font-size:.82rem}.ttabs .tic{font-size:1.5rem}}
 .kpis.k4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:600px){.kpis.k4{grid-template-columns:repeat(2,1fr)}}
 .kpis .warn b{color:#ce3434}
@@ -94,7 +99,7 @@ main#view{max-width:960px}
 </style>
 </head>
 <body>
-<header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><a class="bar-user tgo" id="toApp" href="index.html?teacher=1" hidden>📚 ادخل المنصة</a><a class="bar-user tgo" id="toClass" href="class.html" hidden>✍️ الفصل الذكي</a><button class="bar-user" id="out" hidden>خروج</button></header>
+<header class="bar"><div class="bar-title">لوحة المعلم — الامتياز</div><button class="bar-user" id="out" hidden>خروج</button></header>
 <nav id="ttabs" class="ttabs" hidden></nav>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <script src="vendor/firebase.bundle.js"></script>
