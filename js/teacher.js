@@ -106,11 +106,11 @@ function sbTeacher() {
       view.innerHTML = `<div class="thome">
         <a class="hti go2" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
         <a class="hti go1" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
-        ${TI.map(([k, ic, n, d]) => `<button class="hti" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b><small>${d}</small></button>`).join("")}</div>`;
+        ${TI.map(([k, ic, n, d]) => `<button class="hti c-${k}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b><small>${d}</small></button>`).join("")}</div>`;
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
     } else {
       tabs.hidden = false;
-      tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti ${t === k ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b></button>`).join("")}
+      tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti c-${k} ${t === k ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b></button>`).join("")}
         <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a><a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
       tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
       if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
