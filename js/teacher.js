@@ -94,18 +94,29 @@ function sbTeacher() {
     const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "imtiyaz-results-" + new Date().toISOString().slice(0, 10) + ".csv"; l.click();
   }
   /* تبويبان: متابعة الطلاب (جديد) + نتائج الاختبارات */
-  let TAB = sessionStorage.getItem("imz_ttab") || "f";
+  /* الصفحة الرئيسية للمعلم: أيقونات فقط، وكل أيقونة تفتح صفحتها مباشرة */
+  let TAB = sessionStorage.getItem("imz_ttab") || "h";
   const tabs = $("#ttabs");
+  const TI = [["a", "📈", "تحليل الطلاب", "نشاط كل طالب ومستواه"], ["s", "👥", "الطلاب", "طلبات التسجيل والقبول"], ["r", "📊", "النتائج", "نتائج الاختبارات"]];
   function showTab(t) {
-    TAB = t; sessionStorage.setItem("imz_ttab", t); tabs.hidden = false;
-    tabs.innerHTML = `<button class="ti ${t === "f" ? "on" : ""}" data-t="f"><span class="tic">📈</span><b>متابعة الطلاب</b></button>
-      <button class="ti ${t === "s" ? "on" : ""}" data-t="s"><span class="tic">👥</span><b>الطلاب <span class="badge" id="pcnt" hidden></span></b></button>
-      <button class="ti ${t === "r" ? "on" : ""}" data-t="r"><span class="tic">📊</span><b>النتائج</b></button>
-      <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a>
-      <a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
-    tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+    if (t === "f") t = "a";
+    TAB = t; sessionStorage.setItem("imz_ttab", t);
+    if (t === "h") {
+      tabs.hidden = true;
+      view.innerHTML = `<div class="thome">
+        <a class="hti go2" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
+        <a class="hti go1" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
+        ${TI.map(([k, ic, n, d]) => `<button class="hti" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b><small>${d}</small></button>`).join("")}</div>`;
+      view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+    } else {
+      tabs.hidden = false;
+      tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti ${t === k ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b></button>`).join("")}
+        <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a><a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
+      tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+      if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
+    }
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
-    if (t === "f" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
+    window.scrollTo(0, 0);
   }
   showTab(TAB);
   }
