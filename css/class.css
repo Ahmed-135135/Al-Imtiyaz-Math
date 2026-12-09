@@ -172,3 +172,6 @@ details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-de
 .ccls .cin{font-weight:800;color:var(--cc);border-color:color-mix(in srgb,var(--cc) 35%,transparent)}
 .ccls .btn.primary{background:var(--cc);border-color:var(--cc)}.ccls .cmem{background:color-mix(in srgb,var(--cc) 10%,#fff)}
 .ccard.ccol{border-inline-start:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 6%,#fff)}.ccard.ccol b{color:var(--cc)}
+
+.ptxt{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;resize:vertical;margin-bottom:8px}
+.post{border-top:1px solid var(--line);padding:8px 0;position:relative}.post small{color:var(--mute)}.post p{margin:4px 0;line-height:1.8}.post .btn{position:absolute;left:0;top:8px}

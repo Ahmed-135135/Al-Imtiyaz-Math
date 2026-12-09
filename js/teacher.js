@@ -187,4 +187,17 @@ async function mainView(lastNew) {
 }
 $("#out").onclick = () => FB.signOut(auth);
 FB.onAuthStateChanged(auth, u => u ? mainView() : loginView());
+  /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة  */
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const go = w => w && w.postMessage("skip");
+      if (reg.waiting) go(reg.waiting);
+      reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) go(w) }) });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    }).catch(() => {});
+    let rl = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (rl) return; rl = true;
+      if (/^#\/s\//.test(location.hash)) { const t = document.getElementById("toast"); if (t) { t.textContent = "وصل تحديث جديد — سيُطبَّق عند خروجك من السبورة"; t.hidden = false } window.addEventListener("hashchange", () => location.reload(), { once: true }) }
+      else location.reload() });
+  }
 })();

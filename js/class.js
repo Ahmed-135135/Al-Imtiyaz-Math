@@ -12,6 +12,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
   const AR = ["A", "B", "C", "D", "E"];
+  const CPAL2 = ["#0f766e", "#1d4ed8", "#c2410c", "#7c3aed", "#15803d", "#be185d", "#b45309", "#4338ca"];
   const fmtT = d => { try { return new Date(d).toLocaleString("ar-QA-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) } catch (e) { return "" } };
   function toast(t, ms) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms || 2600) }
   function math(el) { if (el && window.renderMathInElement) try { renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} }
@@ -283,8 +284,20 @@
         <p class="small">باقي الدروس تُضاف إلى الفصل الذكي تباعاً.</p>
         <h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
+        <h3 class="sec">📢 رسائل للفصل</h3>
+        <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
+          <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>
         <h3 class="sec">شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div>
         ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}`;
+      const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
+        if (r.error) { el2.innerHTML = `<p class="small">لتفعيل الرسائل نفّذ ملف supabase_class_posts.sql في Supabase.</p>`; return }
+        const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15);
+        el2.innerHTML = L.length ? L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") : `<p class="small">لا توجد رسائل بعد.</p>`;
+        el2.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { if (!confirm("حذف هذه الرسالة؟")) return; await db().from("class_posts").delete().eq("id", b.dataset.pd); drawPosts() }) };
+      $("#psend").onclick = async () => { const t = $("#pbody").value.trim(); if (!t) return toast("اكتب الرسالة"); const b = $("#psend"); b.disabled = true;
+        const r = await db().from("class_posts").insert({ body: t, class_id: $("#pall").checked ? null : cid }); b.disabled = false;
+        if (r.error) return toast(/class_posts/.test(r.error.message) ? "نفّذ ملف supabase_class_posts.sql في Supabase أولاً" : "تعذّر الإرسال"); $("#pbody").value = ""; toast("وصلت الرسالة للطلاب ✓"); drawPosts() };
+      drawPosts();
       const { data } = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
       const el = $("#cboards"); if (!el) return;
       const rows = data || [];
@@ -539,7 +552,7 @@
     const rpc = (n, a) => B.sb.rpc(n, a);
     const code = () => B.student.code;
     async function start() {
-      bar("الفصل الذكي", "", `<button class="bbtn" onclick="CL.sout()">خروج</button>`);
+      bar("الفصل الذكي", "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`);
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
@@ -560,20 +573,23 @@
       else if (changed || first) { if (S.page === "pr" || first || S.page === "home") home(); else badge() }
       else if (S.page === "home") badge();
     }
-    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<button class="bbtn" onclick="CL.sout()">خروج</button>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
+    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
     function badge() { const b = $("#revb"); if (b) b.textContent = S.newRev ? S.newRev : "" }
     async function home() {
       S.page = "home"; view().dataset.m = "";
       const lv = S.live || {}, cls = S.me.class;
-      bar("الفصل الذكي — " + cls.name, "", `<button class="bbtn" onclick="CL.sout()">خروج</button>`);
+      bar("الفصل الذكي — " + cls.name, "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`);
       let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
-      view().innerHTML = `<div class="hero"><h1>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</h1><p>${esc(cls.name)}</p></div>
+      const col = CPAL2[(cls.sort || 0) % CPAL2.length];
+      view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85">🏫 فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
         <div class="cards">${LESSONS.map(n => `<a class="ccard" href="#" onclick="CL.sboards('${n}');return false"><b>📒 شرح الأستاذ — الدرس ${n}</b><small>${esc(lessonTitle(n))} · شرح فصلك بخط الأستاذ</small></a>`).join("")}
           <a class="ccard" href="#" onclick="CL.smine();return false"><b>✍️ تصحيحاتي <span class="nb" id="revb">${S.newRev || ""}</span></b><small>حلولك المقالية وتصحيح الأستاذ عليها</small></a>
-          <a class="ccard" href="./index.html"><b>🎯 منصة التدريب</b><small>الامتياز — التدريب</small></a></div>`;
+          <a class="ccard" href="./index.html"><b>🏠 المنصة</b><small>الدروس والتدريب والاختبارات</small></a></div>`;
+      rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
+        el.innerHTML = `<div class="card"><h3 style="margin:0 0 6px">📢 رسائل الأستاذ</h3>${P0.slice(0, 5).map(p => `<div class="post"><small>${p.all ? "لكل الطلاب" : "لفصلك"} · ${fmtT(p.at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>` }, () => {});
     }
     /* ---------- التدريب أثناء الحصة ---------- */
     async function practice() {
@@ -694,6 +710,18 @@
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: n => Student.boards(n), smine: () => Student.mine(), sout: () => Student.out()
   });
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة (إلا أثناء الكتابة على السبورة) */
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const go = w => w && w.postMessage("skip");
+      if (reg.waiting) go(reg.waiting);
+      reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) go(w) }) });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    }).catch(() => {});
+    let rl = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (rl) return; rl = true;
+      if (/^#\/s\//.test(location.hash)) { const t = document.getElementById("toast"); if (t) { t.textContent = "وصل تحديث جديد — سيُطبَّق عند خروجك من السبورة"; t.hidden = false } window.addEventListener("hashchange", () => location.reload(), { once: true }) }
+      else location.reload() });
+  }
   boot();
 })();

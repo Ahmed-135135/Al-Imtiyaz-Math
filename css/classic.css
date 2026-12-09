@@ -1406,5 +1406,16 @@ body.sidecol .sd-theme .st{display:none}
 .asgintro .asgr{line-height:2;padding-inline-start:18px}
 .asgscore{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.asgscore div{background:var(--accs);border-radius:14px;padding:8px 16px;text-align:center}.asgscore b{display:block;font-size:1.6rem}.asgscore small{color:var(--mute)}
 .asgq.ok{border-inline-start:4px solid #22c55e}.asgq.no{border-inline-start:4px solid #dc2626}
+/* فصلي */
+.mycls{border:2px solid color-mix(in srgb,var(--cc) 40%,transparent);border-inline-start:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 7%,var(--card));border-radius:16px;padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.mch{display:flex;align-items:center;gap:10px}.mch .mci{font-size:1.6rem;width:44px;height:44px;border-radius:12px;background:var(--cc);display:grid;place-items:center;flex:none}
+.mch small{display:block;color:var(--mute);font-size:.78rem}.mch b{color:var(--cc);font-size:1.05rem}.mch .mcgo{margin-inline-start:auto;white-space:nowrap;flex:none;background:var(--cc);border-color:var(--cc);color:#fff;text-decoration:none}
+.mclive{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#dc2626;color:#fff;border-radius:12px;padding:8px 12px;text-decoration:none;font-weight:800;animation:mcp 1.6s ease-in-out infinite}
+@keyframes mcp{50%{box-shadow:0 0 0 6px rgba(220,38,38,.18)}}
+.mcpost{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--ink)}.mcpost small{color:var(--mute)}
+.mcpost.new{border-color:var(--cc);font-weight:700}.mcpost .badge{background:#dc2626;color:#fff;border-radius:99px;padding:0 7px;font-style:normal;font-size:.75rem}
+.sd-cls .si{background:color-mix(in srgb,var(--cc,#64748b) 18%,transparent);border-radius:8px}.sd-cls .st{color:var(--cc,inherit);font-weight:800}
+.sd-item .badge{background:#dc2626;color:#fff;border-radius:99px;padding:0 7px;font-style:normal;font-size:.72rem;margin-inline-start:auto}.sd-item .badge[hidden]{display:none}
+.newsi{border-inline-start:6px solid var(--cc)}.newsi small{color:var(--mute)}.newsi p{margin:6px 0 0;line-height:1.9}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
