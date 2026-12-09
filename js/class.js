@@ -47,7 +47,7 @@
       E.push({ id: base + ":e", base, kind: "e", lvl, q: q.q, s: q.s, src: "الملزمة" });
     });
     for (const k of ideasOf(G)) {
-      (L.mcq && L.mcq[k] || []).forEach((m, i) => M.push({ id: "mcq:" + m.id, base: "mcq:" + m.id, kind: "m", lvl: m.lvl || (i < 4 ? 1 : 2), q: m.q, o: m.o, s: m.s }));
+      (L.mcq && L.mcq[k] || []).forEach((m, i) => i % 4 !== 2 && M.push({ id: "mcq:" + m.id, base: "mcq:" + m.id, kind: "m", lvl: m.lvl || (i < 4 ? 1 : 2), q: m.q, o: m.o, s: m.s }));
       const I = L.ideas && L.ideas[k - 1];
       (I && I.ex || []).forEach(x => E.push({ id: "ex:" + k + ":" + x.id, base: "ex:" + k + ":" + x.id, kind: "e", lvl: x.lvl || 1, q: x.q, s: x.s }));
     }

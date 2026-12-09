@@ -32,21 +32,45 @@
   const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } });
   sb.rpc("parent_report", { tok, days }).then(({ data, error }) => {
     if (error || !data) { view.innerHTML = `<div class="card"><h1 class="pt">تعذّر فتح التقرير</h1><p>${error ? "تحقق من الاتصال بالإنترنت ثم أعد فتح الرابط." : "هذا الرابط لم يعد صالحاً — اطلب من المعلم رابطاً جديداً."}</p></div>`; return }
-    const S = R.calc(data.rows || []), [lvT, lvC] = R.level(S.pct, S.n);
+    const S = R.calc(data.rows || []), AS = data.assign || null;
+    /* الاختبارات التي أرسلها المعلم (أول محاولة هي الدرجة، والإعادة تظهر بجانبها) */
+    const T = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length).map(x => ({ t: x.t, title: x.title, score: x.subs[0].score, c: x.subs[0].c, n: x.subs[0].n, re: x.subs[1] ? x.subs[1].score : null }))
+      : (data.tests || []).slice().sort((a, b) => new Date(a.t) - new Date(b.t));
+    const MISS = AS ? AS.filter(x => x.kind === "test" && !(x.subs && x.subs.length)) : [], HW = AS ? AS.filter(x => x.kind === "hw") : [];
+    const avg = T.length ? Math.round(T.reduce((a, x) => a + (+x.score || 0), 0) / T.length) : null;
+    const [lvT, lvC] = avg != null ? (avg >= 85 ? ["ممتاز", "g"] : avg >= 70 ? ["جيد جداً", "g"] : avg >= 55 ? ["جيد", "y"] : ["يحتاج متابعة", "r"]) : R.level(S.pct, S.n);
     const from = days > 0 ? new Date(new Date(data.now).getTime() - days * 864e5) : null;
     document.title = "تقرير " + data.name + " — الامتياز في الرياضيات";
-    const bar = p => `<span class="rbar"><i class="${p >= 80 ? "g" : p >= 55 ? "y" : "r"}" style="width:${p}%"></i></span>`;
-    view.innerHTML = `<div class="rhead"><div><small>الامتياز في الرياضيات — ${esc(C.grade || "")}</small><h1>تقرير أداء الطالب</h1><h2>${esc(data.name)}</h2>
+    /* الحالة: لون + أيقونة + كلمة، فلا يعتمد المعنى على اللون وحده */
+    const st = p => p >= 80 ? { c: "#0aac23", i: "✅", w: "ممتاز" } : p >= 55 ? { c: "#fbb315", i: "⚠️", w: "متوسط" } : { c: "#dc3c3d", i: "❗", w: "يحتاج تدريباً" };
+    const gauge = p => { const r = 52, L = 2 * Math.PI * r, k = st(p);
+      return `<svg class="rg" viewBox="0 0 130 130" role="img" aria-label="المتوسط ${p}%"><circle cx="65" cy="65" r="${r}" fill="none" stroke="#ececec" stroke-width="14"/>
+        <circle cx="65" cy="65" r="${r}" fill="none" stroke="${k.c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(L * p / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 65 65)"/>
+        <text x="65" y="66" text-anchor="middle" class="rgv">${p}%</text><text x="65" y="88" text-anchor="middle" class="rgl">${k.i} ${k.w}</text></svg>` };
+    const bars = (items, lab) => `<div class="rbars">${items.map(x => { const p = Math.max(0, Math.min(100, Math.round(x.p))), k = st(p);
+        return `<div class="rb" title="${esc(x.tip || x.name)} — ${p}% (${k.w})"><div class="rbl"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</div>
+          <div class="rbt"><i style="width:${Math.max(p, 2)}%;background:${k.c}"></i></div><div class="rbv">${p}% <span aria-hidden="true">${k.i}</span></div></div>` }).join("")}
+        <div class="rbx"><span></span><span class="rbax"><em>0%</em><em>50%</em><em>100%</em></span><span></span></div></div>`;
+    const trend = pts => { if (pts.length < 3) return ""; const W = 320, H = 150, pl = 34, pr = 12, pt = 12, pb = 26, X = k => pl + (W - pl - pr) * k / (pts.length - 1), Y = v => pt + (H - pt - pb) * (1 - v / 100);
+      const line = pts.map((x, k) => (k ? "L" : "M") + X(k).toFixed(1) + " " + Y(x.score).toFixed(1)).join(" "), h = Math.floor(pts.length / 2), mean = A => Math.round(A.reduce((t, x) => t + x.score, 0) / A.length), first = mean(pts.slice(0, h)), last = mean(pts.slice(pts.length - h)), d = last - first;
+      return `<div class="card"><h3>📈 تطوّر الدرجات</h3><p class="rtr ${d >= 5 ? "up" : d <= -5 ? "dn" : ""}">${d >= 5 ? "⬆️ في تحسّن: متوسط اختباراته الأخيرة " + last + "% بعد " + first + "%" : d <= -5 ? "⬇️ في تراجع: متوسط اختباراته الأخيرة " + last + "% بعد " + first + "%" : "↔️ مستواه ثابت تقريباً (حوالي " + last + "%)"}</p>
+        <svg class="rln" viewBox="0 0 ${W} ${H}" role="img" aria-label="تطور درجات الاختبارات">${[0, 50, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}%</text>`).join("")}
+          <path d="${line}" class="ln"/>${pts.map((x, k) => `<g><circle cx="${X(k)}" cy="${Y(x.score)}" r="14" fill="transparent"><title>${esc(x.title)} — ${fmt(x.t)}: ${x.score}%</title></circle><circle cx="${X(k)}" cy="${Y(x.score)}" r="5" class="pt" style="fill:${st(x.score).c}"/></g>`).join("")}
+          <text x="${X(0)}" y="${H - 6}" text-anchor="start" class="ax">${fmt(pts[0].t)}</text><text x="${X(pts.length - 1)}" y="${H - 6}" text-anchor="end" class="ax">${fmt(pts[pts.length - 1].t)}</text></svg></div>` };
+    const ideas = S.strong.concat(S.weak).sort((a, b) => b.p - a.p);
+    view.innerHTML = `<div class="rhead"><div><small>الامتياز في الرياضيات — ${esc(C.grade || "")}</small><h1>نتائج الطالب</h1><h2>${esc(data.name)}</h2>
         <p>${R.period(days)}${from ? " (" + fmt(from) + " — " + fmt(data.now) + ")" : " — حتى " + fmt(data.now)}</p></div><span class="rlv ${lvC}">${lvT}</span></div>
-      <div class="rk"><div><b>${data.active_days}</b><span>أيام تدريب</span></div><div><b>${data.minutes}</b><span>دقيقة تدريب تقريباً</span></div>
-        <div><b>${S.n}</b><span>سؤالاً مصحّحاً آلياً</span></div><div><b>${S.pct == null ? "—" : S.pct + "%"}</b><span>نسبة الإجابات الصحيحة</span></div></div>
-      ${data.note ? `<div class="card rnote"><b>📝 ملاحظة المعلم</b><p>${esc(data.note)}</p></div>` : ""}
-      ${S.strong.length || S.weak.length ? `<div class="rsw">${S.strong.length ? `<div class="card"><h3>✅ نقاط القوة</h3><ul>${S.strong.map(x => `<li>${esc(x.name)} <small>(الدرس ${esc(x.l)} · ${Math.round(100 * x.p)}%)</small></li>`).join("")}</ul></div>` : ""}
-        ${S.weak.length ? `<div class="card"><h3>⚠️ يحتاج تدريباً</h3><ul>${S.weak.map(x => `<li>${esc(x.name)} <small>(الدرس ${esc(x.l)} · ${Math.round(100 * x.p)}%)</small></li>`).join("")}</ul></div>` : ""}</div>` : ""}
-      <div class="card"><h3>الأداء في كل درس</h3>${S.lessons.length ? `<table class="rt"><thead><tr><th>الدرس</th><th>أسئلة</th><th>الصحيح</th></tr></thead><tbody>${S.lessons.map(L => { const p = Math.round(100 * L.ok / L.n); return `<tr><td><b>${esc(L.l)}</b> ${esc(L.t)}</td><td>${L.n}</td><td>${bar(p)} ${p}%</td></tr>` }).join("")}</tbody></table>`
-        : `<p class="sub">لا توجد أسئلة مصحّحة آلياً في هذه الفترة${data.practiced ? " (تدرّب الطالب " + data.practiced + " مرة على أسئلة كتابية يقيّمها بنفسه)" : ""}.</p>`}</div>
-      ${S.ex.n ? `<div class="card"><h3>🎓 أسئلة الاختبارات السابقة</h3><p>أجاب عن ${S.ex.n} سؤالاً — الصحيح ${Math.round(100 * S.ex.ok / S.ex.n)}%</p></div>` : ""}
-      <p class="rfoot">النسب محسوبة من الأسئلة التي تصحّحها المنصة آلياً فقط (اختبارات الدروس، «تحقّق من فهمك»، أسئلة الاختيار)، ولا تُحتسب الإجابة إذا شاهد الطالب الحل قبلها.<br>مع تحيات ${esc(C.teacher || "المعلم")}</p>
+      ${avg != null ? `<div class="card rsum">${gauge(avg)}<div><h3>متوسط درجات الاختبارات</h3><p>حلّ <b>${T.length}</b> ${T.length === 1 ? "اختباراً" : "اختبارات"} في هذه الفترة.</p>
+        <p class="rkey"><span>✅ ممتاز 80% فأكثر</span><span>⚠️ متوسط 55–79%</span><span>❗ يحتاج تدريباً أقل من 55%</span></p></div></div>` : ""}
+      ${data.note ? `<div class="card rnote"><b>💬 ملاحظة الأستاذ</b><p>${esc(data.note)}</p></div>` : ""}
+      <div class="card"><h3>📝 درجات الاختبارات</h3>
+        ${T.length ? bars(T.map(x => ({ name: x.title, sub: fmt(x.t) + (x.n != null && x.c != null ? " · " + x.c + " من " + x.n : "") + (x.re != null ? " · بعد الإعادة: " + x.re + "%" : ""), p: +x.score || 0, tip: x.title + " — " + fmt(x.t) }))) + `<p class="sub" style="font-size:.82rem">من الأقدم إلى الأحدث · الدرجة من أول محاولة في كل اختبار.</p>` : `<p class="sub">لا توجد اختبارات في هذه الفترة.</p>`}
+        ${MISS.length ? `<div class="rmiss">❌ لم يختبر: ${MISS.map(x => esc(x.title) + " <small>(" + fmt(x.t) + ")</small>").join("، ")}</div>` : ""}</div>
+      ${HW.length ? (() => { const done = HW.filter(x => x.subs && x.subs.length).length, p = Math.round(100 * done / HW.length);
+        return `<div class="card"><h3>📚 الواجبات</h3><div class="rsum">${gauge(p).replace(/>[^<]*<\/text><\/svg>$/, ">سلّم " + done + " من " + HW.length + "</text></svg>")}<div><ul class="rhw">${HW.map(x => { const u = x.subs && x.subs[0];
+          return `<li><span>${u ? (u.late ? "⏰" : "✅") : "❌"}</span><b>${esc(x.title)}</b><small>${fmt(x.t)} · ${u ? (u.late ? "سلّم متأخراً" : "سلّم في الموعد") + " · " + u.score + "%" : "لم يسلّم"}</small></li>` }).join("")}</ul></div></div></div>` })() : ""}
+      ${trend(T)}
+      ${ideas.length ? `<div class="card"><h3>🎯 إتقان الأفكار</h3>${bars(ideas.map(x => ({ name: x.name, sub: "الدرس " + x.l, p: 100 * x.p })))}</div>` : ""}
       <div class="rbtns"><button class="btn" onclick="print()">🖨️ طباعة / حفظ PDF</button></div>`;
   });
 })();

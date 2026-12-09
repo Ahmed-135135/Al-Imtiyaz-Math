@@ -30,6 +30,10 @@ function loadUnit(u) {
   });
 }
 const lessonOf = n => { const U = UNITS[+String(n).split(".")[0]]; return U && U.lessons[n] || null };
+/* أسئلة محجوزة لاختبارات المعلم: سؤال من كل 4 في كل فكرة لا يظهر في التدريب واختبارات الدروس */
+const PRAC = arr => (arr || []).filter((_, j) => j % 4 !== 2), RSRV = arr => (arr || []).filter((_, j) => j % 4 === 2);
+window.IMZ_RESV = { prac: PRAC, res: RSRV };
+const PRACTICE_SUBMIT = false; /* نتائج التدريب واختبارات الدروس لا تُرسل للمعلم: للطالب وحده */
 
 /* ---------- التقدّم ---------- */
 let P = null, dirty = false, syncT = null;
@@ -73,10 +77,10 @@ function ideaStats(n, i) {
 const MASTERY = Object.assign({ 1: 3, 2: 2, 3: 1 }, C.mastery || {});
 const QCFG = { i: { n: 5, pass: 4, now: true, t: "تحقّق من فهمك" }, s: { n: 6, pass: 5, now: false, t: "اختبار المرحلة" }, L: { n: 8, pass: 6, now: false, t: "اختبار الدرس", timer: 12, max: 5 } };
 /* اختبارات الدرس: عدة اختبارات قصيرة، أسئلة كل منها ثابتة ومختلفة عن غيره */
-function lessonSeq(n) { const L = lessonOf(n), by = L.ideas.map((d, k) => (L.mcq[k + 1] || []).map(it => ({ it, idea: k + 1 }))), seq = []; let r = 0, more = true;
+function lessonSeq(n) { const L = lessonOf(n), by = L.ideas.map((d, k) => PRAC(L.mcq[k + 1]).map(it => ({ it, idea: k + 1 }))), seq = []; let r = 0, more = true;
   while (more) { more = false; by.forEach(a => { if (a[r]) { seq.push(a[r]); more = true } }); r++ } return seq }
 function lessonTests(n) { const L = lessonOf(n); if (!L || !L.mcq) return 0; return Math.max(1, Math.min(QCFG.L.max, Math.floor(lessonSeq(n).length / QCFG.L.n))) }
-function hasCheck(n, i) { const L = lessonOf(n); return !!(L && L.mcq && L.mcq[i] && L.mcq[i].length) }
+function hasCheck(n, i) { const L = lessonOf(n); return !!(L && L.mcq && PRAC(L.mcq[i]).length) }
 function quizPass(k) { return !!(P.quiz && P.quiz[k] && P.quiz[k].pass) }
 function quizBest(k) { return P.quiz && P.quiz[k] ? P.quiz[k].best : null }
 /* الأسئلة الأساسية: 10 لكل فكرة كبيرة، والباقي «تدرّب أكثر» — تُتقن الفكرة بحل 8 من 10 */
@@ -585,7 +589,8 @@ function renderHome() {
   const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const hc = homeContinue(), w = weekStats();
-  view().innerHTML = teacherBanner() + guestBanner() + (reviewList().length ? semSwitch() : "") + `<div class="hero">
+  setTimeout(asgCard, 0);
+  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="asgCard"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero">
       <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
         <div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div></div>
@@ -1056,6 +1061,9 @@ window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
 function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
 window.A = {
+  agGo(k) { const Z = ASG.cur; if (!Z) return; Z.idx = Math.max(0, Math.min(Z.items.length - 1, k)); asgDraw(); window.scrollTo(0, 0) },
+  agPick(oi) { const Z = ASG.cur; if (!Z) return; Z.ans[Z.items[Z.idx].qid] = oi; try { localStorage.setItem(Z.key, JSON.stringify(Z.ans)) } catch (e) {} const y = window.scrollY; asgDraw(); window.scrollTo(0, y) },
+  agSend() { asgSend(false) },
   theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
     document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : i ? "#5e0f27" : "#8a1538"); renderSide(); toast(k === "classic" ? "تم التحويل إلى التصميم السابق" : "تم التحويل إلى التصميم الجديد") },
   sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderHome() },
@@ -1236,7 +1244,7 @@ const AR = ["A", "B", "C", "D"];
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function quizPool(n, kind, arg) {
   const L = lessonOf(n), ideas = kind === "i" ? [arg] : kind === "s" ? (lessonStages(L)[arg - 1] || {}).ideas || [] : L.ideas.map((d, k) => k + 1);
-  const all = []; ideas.forEach(i => (L.mcq[i] || []).forEach(it => all.push({ it, idea: i })));
+  const all = []; ideas.forEach(i => PRAC(L.mcq[i]).forEach(it => all.push({ it, idea: i })));
   return all;
 }
 function pickQuiz(n, kind, arg) {
@@ -1308,7 +1316,7 @@ function finishQuiz() {
   const prev = P.quiz[QZ.key] || {}; P.quiz[QZ.key] = { best: Math.max(prev.best || 0, score), last: score, n: (prev.n || 0) + 1, pass: !!(prev.pass || pass), t: Date.now() };
   saveP();
   /* إرسال النتيجة إلى لوحة المعلم (Supabase) */
-  if (B.submit) try {
+  if (PRACTICE_SUBMIT && B.submit) try {
     B.submit({ title: quizTitle(QZ.n, QZ.kind, QZ.arg), score: N ? 100 * score / N : 0,
       answers: { type: "quiz", kind: QZ.kind, lesson: QZ.n, arg: QZ.arg || null, correct: score, total: N, pass, timed: !!QZ.end,
         items: QZ.items.map(x => ({ id: x.it.id, idea: x.idea || null, pick: x.pick == null ? null : x.pick, ok: !!(x.pick != null && x.it.o[x.pick].ok) })) } });
@@ -1337,7 +1345,8 @@ function reviewList() { return Object.values(UNITS).filter(U => U.kind === "revi
 const semSwitch = () => `<div class="semsw" role="tablist"><button class="${SEM === 1 ? "on" : ""}" onclick="A.sem(1)">الفصل الأول</button><button class="${SEM === 2 ? "on" : ""}" onclick="A.sem(2)">الفصل الثاني</button></div>`;
 function renderSem1Home() {
   const R = reviewList(), F = finalsList(1), ic = ["📘", "📗", "📙"];
-  view().innerHTML = teacherBanner() + guestBanner() + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
+  setTimeout(asgCard, 0);
+  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="asgCard"></div>` : "") + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
     <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
     <div class="units">${R.map((U, k) => `<button class="unit u${4 + k}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
     ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
@@ -1385,7 +1394,7 @@ function examReset(u, types) {
   const Q = examsOf(u), now = Date.now(); if (!P.xhist) P.xhist = {}; const H = P.xhist[u] || (P.xhist[u] = []);
   types.forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q));
     if (st.some(Boolean)) { const rec = { t: now, type, total: arr.length, tried: st.filter(Boolean).length, right: st.filter(x => x === "right").length, wrong: st.filter(x => x === "wrong").length }; H.push(rec);
-      if (B.submit) try { B.submit({ title: xTitle(u) + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: rec.total ? 100 * rec.right / rec.total : 0,
+      if (PRACTICE_SUBMIT && B.submit) try { B.submit({ title: xTitle(u) + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: rec.total ? 100 * rec.right / rec.total : 0,
         answers: Object.assign({ type: "exam", unit: u, part: type, items: arr.map((q, i) => ({ id: q.id, state: st[i] || "" })) }, rec) }) } catch (e) { console.warn(e) } }
     arr.forEach(q => { const k = examKey(u, q.id); if (P.att[k]) P.att[k] = { t: now, reset: 1 }; delete ANS[k] }) });
   saveP();
@@ -1429,7 +1438,7 @@ function renderExams(u) {
 }
 /* إرسال نتيجة الاختبارات السابقة الحالية للمعلم دون مسح الحلول */
 function examSubmit(u) {
-  const Q = examsOf(u); if (!Q || !B.submit) return;
+  const Q = examsOf(u); if (!Q || !B.submit || !PRACTICE_SUBMIT) return;
   ["m", "e"].forEach(type => { const arr = Q.filter(q => q.t === type), st = arr.map(q => examState(u, q)); if (!st.some(Boolean)) return;
     const right = st.filter(x => x === "right").length;
     B.submit({ title: xTitle(u) + " (" + (type === "m" ? "اختياري" : "مقالي") + ")", score: arr.length ? 100 * right / arr.length : 0,
@@ -1475,6 +1484,133 @@ function renderPrint(u, n) {
 
 /* ---------- الموجّه ---------- */
 let PREV_ROUTE = "", CUR_ROUTE = "";
+/* =================================================================
+   اختباراتي وواجباتي: ما يرسله المعلم (محاولة واحدة، والنتيجة بعد الموعد)
+   ================================================================= */
+const ASG = { list: null, at: 0, cur: null, t: null };
+const asgOK = () => !!(B.student && B.student.reg && !B.student.guest && !B.student.teacher && B.sb);
+const fmtDT = d => { try { return new Date(d).toLocaleString("ar-QA-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) } catch (e) { return "" } };
+async function asgFetch(force) {
+  if (!asgOK()) return [];
+  if (!force && ASG.list && Date.now() - ASG.at < 60000) return ASG.list;
+  try { const { data, error } = await B.sb.rpc("my_assignments", { p_code: B.student.code }); if (error) throw error; ASG.list = data || []; ASG.at = Date.now(); ASG.off = 0;
+    if (ASG.list[0] && ASG.list[0].now) ASG.off = new Date(ASG.list[0].now).getTime() - Date.now() } catch (e) { ASG.list = ASG.list || [] }
+  return ASG.list;
+}
+const asgNow = () => Date.now() + (ASG.off || 0);
+function asgState(a) {
+  const subs = a.subs || [], last = subs[subs.length - 1], due = new Date(a.due_at).getTime(), past = asgNow() > due;
+  if (last && !last.submitted_at) return "doing";
+  if (!last) return past ? (a.kind === "test" ? "missed" : "late") : "open";
+  if (a.retake && subs.length < 2) return "retake";
+  return past ? "result" : "sent";
+}
+async function asgCard() {
+  const el = $("#asgCard"); if (!el || !asgOK()) return;
+  const L = await asgFetch(); if (!L.length) { el.innerHTML = ""; return }
+  const todo = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))).length;
+  el.innerHTML = `<button class="asgc ${todo ? "hot" : ""}" onclick="location.hash='#/as'"><span class="ai">📝</span><span><b>اختباراتي وواجباتي</b><small>${todo ? `لديك ${todo} ${todo === 1 ? "مطلوب" : "مطلوبات"} الآن` : "لا يوجد مطلوب الآن — اعرض النتائج"}</small></span>${todo ? `<i class="badge">${todo}</i>` : ""}</button>`;
+}
+async function renderAsgList() {
+  curLesson = null; setBar("اختباراتي وواجباتي", "#/");
+  if (!asgOK()) { location.hash = "#/"; return }
+  view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+  const L = await asgFetch(true);
+  const K = { open: ["🟢 متاح الآن", "ابدأ"], doing: ["⏳ بدأته ولم تسلّمه", "أكمل"], late: ["⏰ انتهى الموعد — تستطيع التسليم متأخراً", "ابدأ"], retake: ["🔁 سمح لك الأستاذ بإعادته", "أعد الاختبار"], sent: ["✅ سلّمته — النتيجة بعد الموعد", ""], result: ["📊 النتيجة متاحة", "اعرض النتيجة"], missed: ["❌ فاتك هذا الاختبار", ""] };
+  const card = a => { const st = asgState(a), k = K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ");
+    return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
+      <div class="small">${a.nq} أسئلة${a.minutes ? " · المدة " + a.minutes + " دقيقة" : ""} · ${st === "open" || st === "doing" ? "آخر موعد" : "الموعد"}: ${fmtDT(a.due_at)}</div>
+      <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="location.hash='#/as/${a.id}'">${k[1]}</button>` : ""}</div>` };
+  const now = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), rest = L.filter(a => !now.includes(a));
+  view().innerHTML = `<h1 class="pt">📝 اختباراتي وواجباتي</h1><p class="sub">ما يرسله لك الأستاذ. لكل اختبار محاولة واحدة، وتظهر النتيجة والحل للجميع بعد انتهاء الموعد.</p>
+    ${now.length ? `<h3 class="sec">المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="card"><p class="empty">لا يوجد مطلوب الآن ✓</p></div>`}
+    ${rest.length ? `<h3 class="sec">السابقة</h3>${rest.map(card).join("")}` : ""}`;
+}
+/* اختيار الأسئلة: من الأسئلة المحجوزة لدروس الاختبار، بترتيب ثابت لكل طالب */
+function asgRng(seed) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const asgShuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+function asgItem(qid) { const [n, k, id] = String(qid).split("|"), L = lessonOf(n); return L && L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null }
+function asgPick(a, attempt) {
+  const r = asgRng(B.student.code + "|" + a.id + "|" + attempt), res = [], prac = [];
+  for (const n of a.lessons) { const L = lessonOf(n); if (!L || !L.mcq) continue; for (const k in L.mcq) { RSRV(L.mcq[k]).forEach(x => res.push(n + "|" + k + "|" + x.id)); PRAC(L.mcq[k]).forEach(x => prac.push(n + "|" + k + "|" + x.id)) } }
+  return asgShuf(res, r).concat(asgShuf(prac, r)).slice(0, a.nq);
+}
+async function renderAsg(id) {
+  curLesson = null; setBar("اختباراتي وواجباتي", "#/as");
+  if (!asgOK()) { location.hash = "#/"; return }
+  view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+  const a = (await asgFetch(true)).find(x => x.id === id); if (!a) { view().innerHTML = `<div class="card"><p class="empty">غير موجود.</p></div>`; return }
+  await Promise.all([...new Set(a.lessons.map(n => +String(n).split(".")[0]))].map(u => loadUnit(u)));
+  const st = asgState(a);
+  if (st === "result" || st === "missed" || (st === "sent")) return asgResult(a);
+  setBar(a.title, "#/as");
+  view().innerHTML = `<div class="card asgintro"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
+    <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b></li>${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
+      <li>آخر موعد: <b>${fmtDT(a.due_at)}</b>${st === "late" ? " <span class='err'>(انتهى — سيُسجَّل تسليمك متأخراً)</span>" : ""}</li>
+      <li>${st === "retake" ? "هذه محاولتك الثانية التي سمح بها الأستاذ." : "محاولة واحدة فقط."} تستطيع التنقل بين الأسئلة وتغيير إجابتك قبل التسليم.</li>
+      <li>النتيجة والحل تظهر لك <b>بعد انتهاء الموعد</b>.</li></ul>
+    <div class="pp-act"><button class="btn primary lg" id="asgo">${st === "doing" ? "أكمل ⬅" : "ابدأ ⬅"}</button></div></div>`;
+  $("#asgo").onclick = async () => {
+    const b = $("#asgo"); b.disabled = true; b.textContent = "…";
+    const attempt = (a.subs || []).filter(x => x.submitted_at).length + 1;
+    let r; try { r = await B.sb.rpc("assign_start", { p_code: B.student.code, p_id: a.id, p_qids: asgPick(a, attempt) }) } catch (e) { r = { error: e } }
+    const d = r && r.data;
+    if (!d || !d.ok) { b.disabled = false; b.textContent = "ابدأ ⬅"; toast({ done: "سلّمته من قبل.", closed: "انتهى موعد الاختبار.", notyet: "لم يبدأ بعد." }[d && d.err] || "تعذّر البدء — تأكد من الإنترنت."); return }
+    ASG.off = new Date(d.now).getTime() - Date.now();
+    const key = "imz_asg_" + a.id + "_" + d.attempt, saved = (() => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch (e) { return {} } })();
+    const items = (d.qids || []).map(q => ({ qid: q, it: asgItem(q) })).filter(x => x.it);
+    ASG.cur = { a, attempt: d.attempt, key, items, ans: saved, idx: 0, end: a.minutes ? new Date(d.started_at).getTime() + a.minutes * 60000 : 0 };
+    asgDraw();
+  };
+}
+function asgDraw() {
+  const Z = ASG.cur; if (!Z) return; const N = Z.items.length, q = Z.items[Z.idx], it = q.it;
+  const order = asgShuf(it.o.map((_, i) => i), asgRng(B.student.code + "|" + q.qid)), left = Z.items.filter(x => Z.ans[x.qid] == null).length;
+  view().innerHTML = `<div class="card quiz"><div class="qtop"><span class="chip">${esc(Z.a.title)}</span>${Z.end ? `<span class="qclock">⏱️ <b id="asgt">${fmtTime(Z.end - asgNow())}</b></span>` : ""}</div>
+    <div class="qprog"><b>السؤال ${Z.idx + 1} من ${N}</b><small class="qleft">${left ? "بقي " + left + " دون إجابة" : "✓ أجبت عن كل الأسئلة"}</small></div>
+    <div class="qdots">${Z.items.map((x, k) => `<button class="qd ${k === Z.idx ? "cur" : ""} ${Z.ans[x.qid] != null ? "a" : ""}" onclick="A.agGo(${k})">${k + 1}</button>`).join("")}</div>
+    <div class="qtext">${it.q}</div>
+    <div class="qopts">${order.map((oi, k) => `<button class="qopt ${Z.ans[q.qid] === oi ? "sel" : ""}" onclick="A.agPick(${oi})"><span class="ql">${AR[k]}</span><span class="qv">\\(${it.o[oi].t}\\)</span></button>`).join("")}</div>
+    <div class="qnavq">${Z.idx > 0 ? `<button class="btn" onclick="A.agGo(${Z.idx - 1})">‹ السابق</button>` : "<span></span>"}${Z.idx < N - 1 ? `<button class="btn primary" onclick="A.agGo(${Z.idx + 1})">التالي ›</button>` : `<span></span>`}</div>
+    <div class="qnavq" style="justify-content:center"><button class="btn ${left ? "" : "primary"} lg" onclick="A.agSend()">📤 سلّم ${Z.a.kind === "test" ? "الاختبار" : "الواجب"}</button></div></div>`;
+  math(view());
+  clearInterval(ASG.t);
+  if (Z.end) ASG.t = setInterval(() => { const e = $("#asgt"); const ms = Z.end - asgNow(); if (ms <= 0) { clearInterval(ASG.t); toast("انتهى الوقت — يُسلَّم الآن"); asgSend(true); return } if (e) e.textContent = fmtTime(ms) }, 1000);
+}
+async function asgSend(auto) {
+  const Z = ASG.cur; if (!Z || Z.sending) return;
+  const left = Z.items.filter(x => Z.ans[x.qid] == null).length;
+  if (!auto && left && !confirm("بقي " + left + " سؤال دون إجابة. هل تريد التسليم الآن؟")) return;
+  Z.sending = true; clearInterval(ASG.t);
+  const correct = Z.items.filter(x => Z.ans[x.qid] != null && x.it.o[Z.ans[x.qid]] && x.it.o[Z.ans[x.qid]].ok).length;
+  for (let k = 0; k < 4; k++) {
+    try { const { data, error } = await B.sb.rpc("assign_submit", { p_code: B.student.code, p_id: Z.a.id, p_answers: Z.ans, p_correct: correct, p_total: Z.items.length });
+      if (!error && data && data.ok) { try { localStorage.removeItem(Z.key) } catch (e) {} ASG.cur = null; ASG.list = null;
+        view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
+      if (data && data.err === "nosub") break } catch (e) {}
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  Z.sending = false; toast("تعذّر التسليم — تأكد من الإنترنت ثم اضغط «سلّم» مرة أخرى. إجاباتك محفوظة.");
+  if (auto) asgDraw();
+}
+async function asgResult(a) {
+  setBar(a.title, "#/as");
+  let r; try { r = await B.sb.rpc("assign_result", { p_code: B.student.code, p_id: a.id }) } catch (e) { r = {} }
+  const d = r && r.data;
+  if (!d || d.locked) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">⏳</div><h1 class="pt">${esc(a.title)}</h1><p>${(a.subs || []).some(x => x.submitted_at) ? "سلّمته ✓ " : ""}النتيجة والحل تظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
+  const subs = d.subs || [];
+  if (!subs.length) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">❌</div><h1 class="pt">${esc(a.title)}</h1><p>لم تحل هذا ${a.kind === "test" ? "الاختبار" : "الواجب"}.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
+  const S = subs[subs.length - 1];
+  view().innerHTML = `<div class="card"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
+      <div class="asgscore">${subs.map(x => `<div><b>${x.score}%</b><small>${x.correct} من ${x.total}${subs.length > 1 ? " · المحاولة " + x.attempt : ""}${x.late ? " · متأخر" : ""}</small></div>`).join("")}</div></div>
+    ${(S.qids || []).map((qid, k) => { const it = asgItem(qid); if (!it) return ""; const p = (S.answers || {})[qid], ok = p != null && it.o[p] && it.o[p].ok;
+      return `<div class="card asgq ${ok ? "ok" : "no"}"><div class="qprog"><b>السؤال ${k + 1}</b><span>${ok ? "✓ صحيح" : p == null ? "— لم تجب" : "✗ خطأ"}</span></div><div class="qtext">${it.q}</div>
+        <div class="qopts">${it.o.map((o, oi) => `<div class="qopt ${o.ok ? "right" : oi === p ? "wrong" : "dim"}"><span class="qv">\\(${o.t}\\)</span>${oi === p ? " ← إجابتك" : ""}</div>`).join("")}</div>
+        <details ${ok ? "" : "open"}><summary>الحل</summary>${ibpBoth(it)}</details></div>` }).join("")}
+    <div class="pp-act"><a class="btn lg" href="#/as">‹ اختباراتي وواجباتي</a></div>`;
+  math(view());
+}
+
 /* ---------- الضيف: نصف المحتوى متاح (فكرة نعم وفكرة لا، سؤال نعم وسؤال لا) ---------- */
 const GUEST = () => !!(B.student && B.student.guest);
 const halfOK = (arr, x) => { const i = arr.indexOf(x); return i >= 0 && i % 2 === 0 };
@@ -1537,6 +1673,7 @@ function render() {
       case "x": return h[2] ? renderExamQ(+h[1], h[2]) : renderExams(+h[1]);
       case "p": return renderPrint(h[1], h[2]);
       case "me": W = null; return renderMe();
+      case "as": W = null; return h[1] ? renderAsg(h[1]) : renderAsgList();
       case "w": return goRetrain(h[1] ? decodeURIComponent(h.slice(1).join("/")) : "");
       default: return renderHome();
     }

@@ -43,7 +43,7 @@ function pool(U, cu, lessons, srcs) {
       const pre = !/^\\\(/.test(q.q) ? "" : /الأصلية/.test(g.t) ? "أوجد الدالة الأصلية للدالة " : /ثابت/.test(g.t) ? "أوجد الدالة \\(f(x)\\) إذا كان " : /كسور جزئية/.test(g.t) ? "" : "أوجد ";
       add({ t: "e", q: pre + q.q, s: q.s, s2: q.law, l: n, src: "m", g: n + "|mz", tag }) }));
     if (srcs.i && L.ideas) L.ideas.forEach((d, k) => d.ex.forEach(e => add({ t: "e", q: e.q, s: e.s, l: n, src: "i", g: n + "|" + k, lvl: e.lvl })));
-    if (srcs.i && L.mcq) for (const k in L.mcq) L.mcq[k].forEach(it => add({ t: "m", q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, l: n, src: "i", g: n + "|m" + k }));
+    if (srcs.i && L.mcq) for (const k in L.mcq) (window.IMZ_RESV ? IMZ_RESV.prac(L.mcq[k]) : L.mcq[k]).forEach(it => add({ t: "m", q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, l: n, src: "i", g: n + "|m" + k }));
   }
   return out;
 }

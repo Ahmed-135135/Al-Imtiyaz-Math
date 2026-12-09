@@ -69,14 +69,12 @@ function sbTeacher() {
       ${R.slice(0, 500).map((r, i) => { const a = r.answers || {}; return `<tr><td class="small">${esc(fmtD(r.created_at))}</td><td><b>${esc(r.student_name)}</b></td><td>${esc(r.worksheet_title)}</td>
         <td><span class="sc ${cls(+r.score || 0)}">${Math.round(+r.score || 0)}%</span>${a.total != null ? `<div class="small">${a.correct != null ? a.correct : a.right} من ${a.total}</div>` : ""}</td>
         <td><button class="btn" data-d="${i}">التفاصيل</button></td></tr><tr class="det" id="d${i}" hidden><td colspan="5">${detail(r)}</td></tr>` }).join("") || `<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>`}
-    </tbody></table></div>${R.length > 500 ? `<p class="small">يُعرض أحدث 500 نتيجة — استخدم التصفية أو التصدير لرؤية الباقي.</p>` : ""}</div>
-    <div id="tprint"></div>`;
+    </tbody></table></div>${R.length > 500 ? `<p class="small">يُعرض أحدث 500 نتيجة — استخدم التصفية أو التصدير لرؤية الباقي.</p>` : ""}</div>`;
     $("#rf").onclick = load; $("#csv").onclick = () => csv(R);
     $("#fs").onchange = e => { F.s = e.target.value; draw() }; $("#ft").onchange = e => { F.t = e.target.value; draw() };
     $("#fq").oninput = e => { F.q = e.target.value; clearTimeout(draw._t); draw._t = setTimeout(() => { draw(); const q = $("#fq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length) }, 350) };
     view.querySelectorAll("[data-s]").forEach(a => a.onclick = e => { e.preventDefault(); F.s = a.dataset.s; draw(); window.scrollTo(0, 0) });
     view.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const d = $("#d" + b.dataset.d); d.hidden = !d.hidden; b.textContent = d.hidden ? "التفاصيل" : "إخفاء" });
-    if (window.IMTIYAZ_PRINT) IMTIYAZ_PRINT.loadUnits().then(() => IMTIYAZ_PRINT.mount($("#tprint"), { teacher: true }));
   }
   function detail(r) {
     const a = r.answers || {}, it = a.items || [];
@@ -97,7 +95,7 @@ function sbTeacher() {
   /* الصفحة الرئيسية للمعلم: أيقونات فقط، وكل أيقونة تفتح صفحتها مباشرة */
   let TAB = sessionStorage.getItem("imz_ttab") || "h";
   const tabs = $("#ttabs");
-  const TI = [["a", "📈", "تحليل الطلاب", "نشاط كل طالب ومستواه"], ["s", "👥", "الطلاب", "طلبات التسجيل والقبول"], ["r", "📊", "النتائج", "نتائج الاختبارات"]];
+  const TI = [["w", "📝", "الاختبارات والواجبات", "أرسل اختباراً أو واجباً وتابع الدرجات"], ["a", "📈", "تحليل الطلاب", "نشاط كل طالب وتقارير أولياء الأمور"], ["s", "👥", "الطلاب", "طلبات التسجيل والقبول"], ["r", "📊", "النتائج القديمة", "نتائج التدريب السابقة"]];
   function showTab(t) {
     if (t === "f") t = "a";
     TAB = t; sessionStorage.setItem("imz_ttab", t);
@@ -113,7 +111,7 @@ function sbTeacher() {
       tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti c-${k} ${t === k ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b></button>`).join("")}
         <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a><a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
       tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
-      if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
+      if (t === "w" && window.IMZ_ASSIGN) IMZ_ASSIGN.mount(view, sb); else if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
     }
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
     window.scrollTo(0, 0);
@@ -165,8 +163,6 @@ async function mainView(lastNew) {
     <td><button class="btn" data-uid="${r.uid}" data-on="${r.active === false ? 1 : 0}">${r.active === false ? "تفعيل" : "إيقاف"}</button></td></tr>` }).join("") || `<tr><td colspan="6" class="empty">لا يوجد طلاب بعد.</td></tr>`}
   </tbody></table></div>
   <p class="small">التقارير التفصيلية وتحليل مستوى كل طالب وإرسالها لأولياء الأمور تأتي في المرحلة الثانية — البيانات تُجمع من الآن.</p></div>`;
-  view.insertAdjacentHTML("beforeend", `<div id="tprint"></div>`);
-  if (window.IMTIYAZ_PRINT) IMTIYAZ_PRINT.loadUnits().then(() => IMTIYAZ_PRINT.mount($("#tprint"), { teacher: true }));
 
   $("#af").onsubmit = async e => {
     e.preventDefault(); const b = $("#ab"); b.disabled = true; $("#ae").textContent = "";

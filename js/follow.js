@@ -142,18 +142,30 @@
     }
     return RCACHE[k] = out;
   }
-  function message(s, token, days, all) {
+  /* الاختبارات والواجبات التي أرسلها المعلم للطالب وانتهى موعدها في الفترة */
+  async function assignFor(s, days) {
+    const [m, a, u] = await Promise.all([sb.from("class_members").select("class_id").eq("code", s.code), sb.from("assignments").select("*"), sb.from("assignment_subs").select("assignment_id,attempt,score,correct,total,late,submitted_at").eq("code", s.code)]);
+    if (a.error) throw a.error;
+    const cid = m.data && m.data[0] && m.data[0].class_id, now = Date.now(), from = days > 0 ? now - days * DAY : 0;
+    return (a.data || []).filter(x => (!x.class_id || x.class_id === cid) && new Date(x.due_at) <= now && new Date(x.due_at) >= from).sort((x, y) => new Date(x.due_at) - new Date(y.due_at))
+      .map(x => ({ kind: x.kind, title: x.title, t: x.due_at, subs: (u.data || []).filter(y => y.assignment_id === x.id && y.submitted_at).sort((p, q) => p.attempt - q.attempt) }));
+  }
+  const mark = p => p >= 85 ? "🌟" : p >= 65 ? "✅" : p >= 50 ? "⚠️" : "❗";
+  function message(s, token, days, all, AS) {
     const R = window.IMZ_REPORT, rows = all.filter(isAuto).map(r => ({ l: r.lesson, i: r.idea, k: r.kind, c: r.correct, m: r.meta }));
-    const X = R.calc(rows), [lv] = R.level(X.pct, X.n), actDays = new Set(all.map(r => new Date(r.created_at).toLocaleDateString("en-CA"))).size;
-    const url = new URL("report.html?t=" + token + "&d=" + days, location.href).href;
-    const note = (S.info[s.code] || {}).note;
-    return ["السلام عليكم ورحمة الله وبركاته،", "ولي أمر الطالب/ـة: *" + s.name + "*", "تقرير الأداء في منصة «الامتياز في الرياضيات» — " + R.period(days), "",
-      "• أيام التدريب: " + actDays,
-      "• الأسئلة المصحّحة آلياً: " + X.n + (X.pct != null ? " — الصحيح " + X.pct + "%" : ""),
-      "• المستوى العام: " + lv,
-      X.strong.length ? "✅ نقاط القوة: " + X.strong.map(x => x.name).join("، ") : "",
-      X.weak.length ? "⚠️ يحتاج تدريباً: " + X.weak.map(x => x.name).join("، ") : "",
-      note ? "📝 ملاحظة المعلم: " + note : "", "", "التقرير الكامل: " + url, "", "مع تحيات " + (C.teacher || "المعلم")].filter((x, k, a) => x !== "" || (a[k - 1] !== "")).join("\n");
+    const X = R.calc(rows), url = new URL("report.html?t=" + token + "&d=" + days, location.href).href, note = (S.info[s.code] || {}).note;
+    const T = (AS || []).filter(x => x.kind === "test"), H = (AS || []).filter(x => x.kind === "hw"), took = T.filter(x => x.subs.length);
+    const avg = took.length ? Math.round(took.reduce((a, x) => a + (x.subs[0].score || 0), 0) / took.length) : null;
+    const tl = T.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? u.correct + " من " + u.total + " (" + u.score + "%) " + mark(u.score) + (x.subs[1] ? " ← بعد الإعادة " + x.subs[1].score + "%" : "") : "❌ لم يختبر") });
+    const hd = H.filter(x => x.subs.length).length;
+    const hl = H.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? (u.late ? "⏰ سلّم متأخراً" : "✅ سلّم") + " (" + u.score + "%)" : "❌ لم يسلّم") });
+    return ["السلام عليكم ورحمة الله وبركاته،", "ولي أمر الطالب/ـة: *" + s.name + "*", "نتائج مادة الرياضيات — " + R.period(days), "",
+      "📝 *الاختبارات*" + (avg != null ? " — المتوسط " + avg + "%" : ""), ...(tl.length ? tl : ["• لا توجد اختبارات في هذه الفترة."]), "",
+      ...(H.length ? ["📚 *الواجبات* — سلّم " + hd + " من " + H.length, ...hl, ""] : []),
+      X.strong.length ? "✅ *أتقن:* " + X.strong.slice(0, 3).map(x => x.name).join("، ") : "",
+      X.weak.length ? "⚠️ *يحتاج تدريباً:* " + X.weak.slice(0, 3).map(x => x.name).join("، ") : "",
+      note ? "💬 *ملاحظة الأستاذ:* " + note : "", "", "التقرير الكامل: " + url, "", "مع تحيات " + (C.teacher || "المعلم")]
+      .filter((x, k, a) => x !== "" || (k > 0 && a[k - 1] !== "")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
   function waModal(s) {
     if (S.noParent[s.code]) return; /* طلاب الهدية والضيوف: لا تواصل مع ولي الأمر */
@@ -163,7 +175,7 @@
         <span class="small">رمز الدولة</span><input class="inp ltr" id="wcc" style="width:70px" value="${esc(localStorage.getItem("imz_cc") || C.phoneCC || "974")}"></div>
       <label class="small" style="margin-top:8px;display:block">فترة التقرير</label><select class="inp" id="wdays">${[[7, "آخر أسبوع"], [14, "آخر أسبوعين"], [30, "آخر شهر"], [0, "منذ البداية"]].map(([v, t]) => `<option value="${v}" ${(S.days || 0) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label class="small" style="margin-top:8px;display:block">ملاحظة المعلم (تظهر في الرسالة والتقرير)</label><textarea class="inp" id="wnote" rows="2" placeholder="اختياري">${esc(inf.note || "")}</textarea>
-      <label class="small" style="margin-top:8px;display:block">نص الرسالة</label><textarea class="inp" id="wmsg" rows="9" readonly style="font-size:.85rem"></textarea>
+      <label class="small" style="margin-top:10px;display:block"><b>📱 هذا بالضبط ما سيصل لولي الأمر:</b></label><textarea class="inp wapreview" id="wmsg" rows="12" readonly></textarea>
       <div class="err" id="werr"></div>
       <div class="trow" style="margin-top:8px"><button class="btn primary" id="wgo">🟢 فتح واتساب وإرسال</button><button class="btn" id="wcp">📋 نسخ</button><button class="btn" id="wopen">👁 معاينة التقرير</button></div></div>`;
     document.body.appendChild(m);
@@ -174,7 +186,7 @@
       const { data, error } = await sb.from("students_info").upsert(row, { onConflict: "code" }).select().single();
       if (error) throw error; S.info[s.code] = data; token = data.token; return data;
     };
-    const upd = async () => { if (!token) return; const d = +$("#wdays").value; $("#wmsg").value = "…"; try { $("#wmsg").value = message(s, token, d, await rowsFor(s, d)) } catch (e) { $("#werr").textContent = e.message || e } };
+    const upd = async () => { if (!token) return; const d = +$("#wdays").value; $("#wmsg").value = "…"; try { const [rw, ts] = await Promise.all([rowsFor(s, d), assignFor(s, d).catch(() => [])]); $("#wmsg").value = message(s, token, d, rw, ts) } catch (e) { $("#werr").textContent = e.message || e } };
     (async () => { try { if (!token) await save(); await upd() } catch (e) { $("#werr").textContent = "تعذّر الحفظ: " + (e.message || e) + " — هل نفّذت ملف SQL الجديد؟" } })();
     $("#wdays").onchange = upd; $("#wnote").onchange = async () => { try { await save(); await upd() } catch (e) { $("#werr").textContent = e.message } };
     $("#wcc").onchange = e => localStorage.setItem("imz_cc", e.target.value.replace(/\D/g, ""));
