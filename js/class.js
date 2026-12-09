@@ -203,14 +203,36 @@
           <button class="tgl ${settings.enabled ? "on" : ""}" onclick="CL.enable(${!settings.enabled})"><i></i></button></div>`;
     }
     /* ---------- إدارة الفصول والطلاب ---------- */
-    let mf = "all", mq = "";
+    let mf = "all", mq = "", openCls = null;
+    const kIc = st => st.kind === "gift" ? "🎁 " : st.kind === "guest" || /^guest-/.test(st.phone || "") ? "👤 " : "🎓 ";
+    async function setCls(codes, cid) {
+      const t = db(); let bad = 0;
+      for (const code of codes) { const r = cid ? await t.from("class_members").upsert({ code, class_id: cid }, { onConflict: "code" }) : await t.from("class_members").delete().eq("code", code);
+        if (r.error) { bad++; continue } members = members.filter(m => m.code !== code); if (cid) members.push({ code, class_id: cid }) }
+      if (bad) toast("تعذّر حفظ " + bad + " طالب"); return !bad;
+    }
+    function pickDlg(cid) {
+      const d = document.createElement("div"); d.className = "dlg"; d.id = "pdlg";
+      const rows = students.filter(st => (members.find(m => m.code === st.code) || {}).class_id !== cid).sort((a, b) => { const fa = members.some(m => m.code === a.code), fb = members.some(m => m.code === b.code); return fa - fb || a.name.localeCompare(b.name, "ar") });
+      d.innerHTML = `<div class="dbox"><h3>＋ أضف طلاباً إلى «${esc(cname(cid))}»</h3><input id="pq" class="pq" placeholder="ابحث بالاسم">
+        <div class="plist">${rows.map(st => { const m = members.find(x => x.code === st.code); return `<label class="pi" data-n="${esc(st.name)}"><input type="checkbox" value="${st.code}"><span>${kIc(st)}${esc(st.name)}</span><small>${m ? "في: " + esc(cname(m.class_id)) : "بلا فصل"}</small></label>` }).join("") || `<p class="empty">كل الطلاب في هذا الفصل.</p>`}</div>
+        <div class="dact"><button class="btn primary big" id="pgo">أضف المحددين</button><button class="btn" id="px">إلغاء</button></div></div>`;
+      document.body.appendChild(d);
+      d.querySelector("#px").onclick = () => d.remove();
+      d.querySelector("#pq").oninput = e => { const q = e.target.value.trim(); d.querySelectorAll(".pi").forEach(x => x.hidden = q && !x.dataset.n.includes(q)) };
+      d.querySelector("#pgo").onclick = async () => { const C2 = [...d.querySelectorAll(".pi input:checked")].map(x => x.value); if (!C2.length) return toast("حدد طالباً واحداً على الأقل");
+        d.querySelector("#pgo").disabled = true; await setCls(C2, cid); d.remove(); openCls = cid; manage(); toast("أُضيف " + C2.length + " إلى " + cname(cid)) };
+    }
     function manage() {
       bar("إدارة الفصول والطلاب", "#/");
       const noCls = students.filter(s => !members.find(m => m.code === s.code));
       const list = students.filter(s => (mf === "all" || (mf === "none" ? !members.find(m => m.code === s.code) : (members.find(m => m.code === s.code) || {}).class_id === mf)) && (!mq || s.name.includes(mq) || String(s.phone).includes(mq)));
       view().innerHTML = `<div class="card"><h2>الفصول</h2>
-        <div class="clist">${classes.map(c => `<div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل"><span class="small">${memOf(c.id).length} طالباً</span>
-          <button class="btn sm" onclick="CL.crename('${c.id}')">حفظ الاسم</button><button class="btn sm danger" onclick="CL.cdel('${c.id}')">حذف</button></div>`).join("") || `<p class="empty">لا توجد فصول.</p>`}</div>
+        <div class="clist">${classes.map(c => { const M = memOf(c.id).sort((a, b) => a.name.localeCompare(b.name, "ar")), op = openCls === c.id;
+          return `<div class="ccls ${op ? "op" : ""}"><div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل">
+            <button class="btn sm" onclick="CL.crename('${c.id}')">حفظ الاسم</button><button class="btn sm danger" onclick="CL.cdel('${c.id}')">حذف الفصل</button></div>
+            <div class="crow"><button class="btn sm ${op ? "primary" : ""}" onclick="CL.copen('${c.id}')">👥 طلاب الفصل (${M.length}) ${op ? "▲" : "▼"}</button><button class="btn sm primary" onclick="CL.cpick('${c.id}')">＋ أضف طلاباً</button></div>
+            ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${kIc(st)}${esc(st.name)}</span><button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
         <div class="crow add"><input id="ncn" placeholder="اسم الفصل أو المجموعة، مثال: 12 علمي 1"><button class="btn primary" onclick="CL.cadd()">＋ أنشئ فصلاً</button></div></div>
         <div class="card"><h2>الطلاب <small>(${students.length})</small></h2>
         <div class="filt"><select id="mf">${[["all", "كل الطلاب"], ["none", `بلا فصل (${noCls.length})`]].concat(classes.map(c => [c.id, c.name])).map(([v, t]) => `<option value="${v}" ${mf === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
@@ -239,6 +261,8 @@
         <h3 class="sec">ابدأ الحصة — اختر الدرس</h3>
         <div class="cards">${LESSONS.map(n => `<a class="ccard ls" href="#/s/${cid}/${n}/${c.live_lesson === n && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(lessonTitle(n))}</b><small>${c.live_lesson === n ? "تابع من حيث توقفت" : "ابدأ الشرح"}</small></a>`).join("")}</div>
         <p class="small">باقي الدروس تُضاف إلى الفصل الذكي تباعاً.</p>
+        <h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
+        <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         <h3 class="sec">شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div>
         ${c.live_mode !== "idle" ? `<div class="card"><b>● الحصة ما زالت مفتوحة عند الطلاب.</b> <button class="btn sm" onclick="CL.endLive('${cid}')">إنهاء الحصة</button></div>` : ""}`;
       const { data } = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
@@ -472,6 +496,9 @@
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },
       cdel: async id => { if (!confirm(`حذف «${cname(id)}»؟\nسيُحذف شرح هذا الفصل وحلول طلابه في الحصص. حسابات الطلاب تبقى (يصبحون بلا فصل).`)) return; const r = await db().from("classes").delete().eq("id", id); if (r.error) return toast("تعذّر الحذف"); classes = classes.filter(c => c.id !== id); members = members.filter(m => m.class_id !== id); manage() },
       sdel: async code => { const s = students.find(x => x.code === code); if (!confirm(`حذف الطالب «${s.name}» نهائياً من المنصة؟\nلا يمكن التراجع، وسيحتاج للتسجيل من جديد.`)) return; const r = await db().from("students").delete().eq("code", code); if (r.error) return toast("تعذّر الحذف: " + r.error.message); students = students.filter(x => x.code !== code); members = members.filter(m => m.code !== code); manage(); toast("تم حذف الطالب") },
+      copen: id => { openCls = openCls === id ? null : id; manage() },
+      cpick: id => pickDlg(id),
+      cout: async code => { await setCls([code], null); manage(); toast("أُخرج من الفصل") },
       side: () => document.body.classList.toggle(innerWidth > 700 ? "gside-closed" : "gside-open"),
       pickQ: async id => { S.board.qid = id || null; S.dirty = true; await saveBoard(); drawSession() },
       page: async i => { await saveBoard(); if (i < 0) { S.board.pages.push({ h: 1300, s: [] }); i = S.board.pages.length - 1; S.dirty = true } S.page = i; drawSession(); if (S.dirty) saveBoard() },
@@ -641,7 +668,7 @@
   })();
 
   window.CL = Object.assign({}, {
-    tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
+    tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
     side: () => Teacher.side(), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
