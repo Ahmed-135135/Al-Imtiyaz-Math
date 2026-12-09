@@ -170,6 +170,9 @@
       classes = a.data || []; members = b.data || []; students = (c.data || []).filter(s => s.status === "approved"); settings = (d.data && d.data[0]) || { enabled: true };
     }
     const cname = id => (classes.find(c => c.id === id) || {}).name || "";
+    /* لون ثابت لكل فصل حسب ترتيب إنشائه */
+    const CPAL = ["#0f766e", "#1d4ed8", "#c2410c", "#7c3aed", "#15803d", "#be185d", "#b45309", "#4338ca"];
+    const ccol = c => CPAL[((c && c.sort) || 0) % CPAL.length];
     const memOf = id => members.filter(m => m.class_id === id).map(m => students.find(s => s.code === m.code)).filter(Boolean);
     const sname = code => (students.find(s => s.code === code) || {}).name || "طالب";
     async function start() {
@@ -182,9 +185,26 @@
       }
       window.addEventListener("hashchange", route); route();
     }
+    /* عند الخروج من السبورة: هل انتهت الحصة؟ نعم = تُغلق عند الطلاب فوراً */
+    function askEnd(cid, then) {
+      const c = classes.find(x => x.id === cid);
+      if (!c || c.live_mode === "idle") { then && then(); return }
+      const d = document.createElement("div"); d.className = "dlg"; d.id = "enddlg";
+      d.innerHTML = `<div class="dbox endq"><div class="eic">🏁</div><h3>هل انتهت حصة «${esc(c.name)}»؟</h3>
+        <p class="small">إذا انتهت تُغلق الحصة على جوالات الطلاب${c.live_mode === "practice" ? " ويتوقف التدريب" : ""}، ويبقى شرحك محفوظاً لهم.</p>
+        <div class="dact"><button class="btn primary big" id="eyes">نعم، أنهِ الحصة</button><button class="btn big" id="eno">لا، سأعود إليها</button></div></div>`;
+      document.body.appendChild(d);
+      d.querySelector("#eno").onclick = () => { d.remove(); then && then() };
+      d.querySelector("#eyes").onclick = async () => { d.querySelector("#eyes").disabled = true;
+        const r = await db().from("classes").update({ live_mode: "idle", live_at: new Date().toISOString() }).eq("id", cid);
+        if (!r.error) { c.live_mode = "idle"; toast("انتهت الحصة ✓ — أُغلقت عند الطلاب، وشرحك محفوظ") } else toast("تعذّر إنهاء الحصة");
+        d.remove(); then ? then() : route() };
+    }
     function route() {
       stopPoll(); if (S.ink && S.dirty) saveBoard();
       const h = location.hash.replace(/^#\/?/, "").split("/");
+      const was = S.inSess; S.inSess = h[0] === "s" ? h[1] : null;
+      if (was && was !== S.inSess) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
       document.body.classList.toggle("board-mode", h[0] === "s");
       if (h[0] === "m") return manage();
       if (h[0] === "c" && h[1]) return classPage(h[1]);
@@ -196,7 +216,7 @@
       bar("الفصل الذكي — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
       view().innerHTML = `<div class="hero"><h1>✍️ الفصل الذكي</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
-          return `<a class="ccard" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
+          return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
           <a class="ccard add" href="#/m"><b>⚙️ إدارة الفصول والطلاب</b><small>إنشاء الفصول وتوزيع الطلاب</small></a></div>
         ${!classes.length ? `<p class="empty">لا توجد فصول بعد. ابدأ من «إدارة الفصول والطلاب».</p>` : ""}
         <div class="card sw-card"><div><b>الفصل الذكي ${settings.enabled ? "مفعّل للطلاب" : "متوقف"}</b><small>عند الإيقاف لا يستطيع الطلاب دخول الفصل الذكي، ومنصة التدريب لا تتأثر.</small></div>
@@ -229,7 +249,7 @@
       const list = students.filter(s => (mf === "all" || (mf === "none" ? !members.find(m => m.code === s.code) : (members.find(m => m.code === s.code) || {}).class_id === mf)) && (!mq || s.name.includes(mq) || String(s.phone).includes(mq)));
       view().innerHTML = `<div class="card"><h2>الفصول</h2>
         <div class="clist">${classes.map(c => { const M = memOf(c.id).sort((a, b) => a.name.localeCompare(b.name, "ar")), op = openCls === c.id;
-          return `<div class="ccls ${op ? "op" : ""}"><div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل">
+          return `<div class="ccls ${op ? "op" : ""}" style="--cc:${ccol(c)}"><div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل">
             <button class="btn sm" onclick="CL.crename('${c.id}')">حفظ الاسم</button><button class="btn sm danger" onclick="CL.cdel('${c.id}')">حذف الفصل</button></div>
             <div class="crow"><button class="btn sm ${op ? "primary" : ""}" onclick="CL.copen('${c.id}')">👥 طلاب الفصل (${M.length}) ${op ? "▲" : "▼"}</button><button class="btn sm primary" onclick="CL.cpick('${c.id}')">＋ أضف طلاباً</button></div>
             ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${kIc(st)}${esc(st.name)}</span><button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
@@ -257,14 +277,14 @@
       const c = classes.find(x => x.id === cid); if (!c) { location.hash = "#/"; return }
       bar(c.name, "#/");
       const mem = memOf(cid);
-      view().innerHTML = `<div class="hero sm"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${c.live_lesson ? ` · آخر حصة: الدرس ${esc(c.live_lesson)}` : ""}</p></div>
+      view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${c.live_lesson ? ` · آخر حصة: الدرس ${esc(c.live_lesson)}` : ""}</p></div>
         <h3 class="sec">ابدأ الحصة — اختر الدرس</h3>
         <div class="cards">${LESSONS.map(n => `<a class="ccard ls" href="#/s/${cid}/${n}/${c.live_lesson === n && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(lessonTitle(n))}</b><small>${c.live_lesson === n ? "تابع من حيث توقفت" : "ابدأ الشرح"}</small></a>`).join("")}</div>
         <p class="small">باقي الدروس تُضاف إلى الفصل الذكي تباعاً.</p>
         <h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         <h3 class="sec">شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div>
-        ${c.live_mode !== "idle" ? `<div class="card"><b>● الحصة ما زالت مفتوحة عند الطلاب.</b> <button class="btn sm" onclick="CL.endLive('${cid}')">إنهاء الحصة</button></div>` : ""}`;
+        ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}`;
       const { data } = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
       const el = $("#cboards"); if (!el) return;
       const rows = data || [];
@@ -489,10 +509,10 @@
     function dlgx() { const d = $("#dlg"); if (d) { d.hidden = true; d.className = "dlg"; d.innerHTML = "" } }
     const api = {
       start,
-      flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } },
+      flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
       tout: async () => { await db().auth.signOut(); location.hash = ""; location.reload() },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
-      cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.length }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
+      cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },
       cdel: async id => { if (!confirm(`حذف «${cname(id)}»؟\nسيُحذف شرح هذا الفصل وحلول طلابه في الحصص. حسابات الطلاب تبقى (يصبحون بلا فصل).`)) return; const r = await db().from("classes").delete().eq("id", id); if (r.error) return toast("تعذّر الحذف"); classes = classes.filter(c => c.id !== id); members = members.filter(m => m.class_id !== id); manage() },
       sdel: async code => { const s = students.find(x => x.code === code); if (!confirm(`حذف الطالب «${s.name}» نهائياً من المنصة؟\nلا يمكن التراجع، وسيحتاج للتسجيل من جديد.`)) return; const r = await db().from("students").delete().eq("code", code); if (r.error) return toast("تعذّر الحذف: " + r.error.message); students = students.filter(x => x.code !== code); members = members.filter(m => m.code !== code); manage(); toast("تم حذف الطالب") },
@@ -506,7 +526,7 @@
       mtab: t => { mtab = t; drawMon() },
       stopPr: async () => { await setLive({ live_mode: "teach" }); stopPoll(); drawSession(); toast("أُوقف التدريب عند الطلاب") },
       next: async () => { await saveBoard(); location.hash = "#/s/" + S.cls + "/" + S.n + "/" + (S.g + 1) },
-      endLive: async cid => { if (cid) S.cls = cid; await saveBoard(); await setLive({ live_mode: "idle" }); toast("انتهت الحصة ✓ — شرحك محفوظ للطلاب"); location.hash = "#/c/" + S.cls },
+      endLive: async cid => { if (cid) S.cls = cid; S.inSess = null; await saveBoard(); await setLive({ live_mode: "idle" }); toast("انتهت الحصة ✓ — شرحك محفوظ للطلاب"); location.hash = "#/c/" + S.cls },
     };
     return api;
   })();

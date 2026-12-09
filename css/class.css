@@ -163,3 +163,12 @@ details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-de
 .pi input{width:18px;height:18px}.pi:has(input:checked){background:var(--ps);border-color:var(--p)}
 .cmemc{display:flex;flex-wrap:wrap;gap:6px}.cmc{background:var(--ps);border-radius:99px;padding:3px 12px;font-weight:700;font-size:.9rem}
 .sec a.small{margin-inline-start:8px;font-weight:700}
+
+.endq{text-align:center}.endq .eic{font-size:2.6rem}.endq h3{margin:4px 0}
+.livebar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid #fca5a5;background:#fff5f5}
+
+.ccls{border:2px solid color-mix(in srgb,var(--cc) 35%,transparent);border-inline-start:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 6%,#fff)}
+.ccls.op{border-color:var(--cc);border-inline-start-width:8px}
+.ccls .cin{font-weight:800;color:var(--cc);border-color:color-mix(in srgb,var(--cc) 35%,transparent)}
+.ccls .btn.primary{background:var(--cc);border-color:var(--cc)}.ccls .cmem{background:color-mix(in srgb,var(--cc) 10%,#fff)}
+.ccard.ccol{border-inline-start:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 6%,#fff)}.ccard.ccol b{color:var(--cc)}
