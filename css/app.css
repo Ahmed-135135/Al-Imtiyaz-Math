@@ -1786,3 +1786,19 @@ body.sidecol .sd-theme .st{display:none}
 .sd-cls .si{background:color-mix(in srgb,var(--cc,#64748b) 18%,transparent);border-radius:8px}.sd-cls .st{color:var(--cc,inherit);font-weight:800}
 .sd-item .badge{background:#dc2626;color:#fff;border-radius:99px;padding:0 7px;font-style:normal;font-size:.72rem;margin-inline-start:auto}.sd-item .badge[hidden]{display:none}
 .newsi{border-inline-start:6px solid var(--cc)}.newsi small{color:var(--mute)}.newsi p{margin:6px 0 0;line-height:1.9}
+/* v156 — الأسئلة المقالية في الاختبارات والواجبات */
+.asgq.half{border-inline-start:4px solid #f59e0b}
+.qd.e{font-size:.8rem}
+.chip.esq{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.esbox{margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.esbox label.btn{cursor:pointer}
+.esph img{display:block;max-width:100%;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:6px}
+.board{border:1.5px solid #d1d5db;border-radius:12px;overflow:hidden;background:#fff}.board.sm{max-height:62vh;overflow-y:auto}
+.ink-host{position:relative}.ink-wrap{width:100%}.ink-cv{display:block;touch-action:none;cursor:crosshair}
+.ink-tb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:#fff;border:1px solid #d1d5db;border-radius:12px;padding:4px 6px}
+.itb{border:0;background:transparent;border-radius:9px;padding:4px 7px;cursor:pointer;font-size:1.1rem;display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:40px;color:#111827}
+.itb span{font-size:.62rem;color:#6b7280;font-weight:700}.itb.on{background:#fde8ec;outline:2px solid #8b1538}
+.isw{width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px #d1d5db;cursor:pointer}.isw.on{box-shadow:0 0 0 2.5px #8b1538}
+.iwd{width:32px;height:28px;border:0;background:transparent;border-radius:8px;cursor:pointer;display:grid;place-items:center}.iwd i{display:block;width:20px;background:#333;border-radius:3px}.iwd.on{background:#fde8ec}
+.ink-sep{width:1px;height:26px;background:#d1d5db;margin:0 3px}
+@media (max-width:700px){.itb span{display:none}.itb{min-width:32px}}

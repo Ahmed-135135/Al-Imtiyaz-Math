@@ -144,7 +144,7 @@
   }
   /* الاختبارات والواجبات التي أرسلها المعلم للطالب وانتهى موعدها في الفترة */
   async function assignFor(s, days) {
-    const [m, a, u] = await Promise.all([sb.from("class_members").select("class_id").eq("code", s.code), sb.from("assignments").select("*"), sb.from("assignment_subs").select("assignment_id,attempt,score,correct,total,late,submitted_at").eq("code", s.code)]);
+    const [m, a, u] = await Promise.all([sb.from("class_members").select("class_id").eq("code", s.code), sb.from("assignments").select("*"), sb.from("assignment_subs").select("*").eq("code", s.code)]);
     if (a.error) throw a.error;
     const cid = m.data && m.data[0] && m.data[0].class_id, now = Date.now(), from = days > 0 ? now - days * DAY : 0;
     return (a.data || []).filter(x => (!x.class_id || x.class_id === cid) && new Date(x.due_at) <= now && new Date(x.due_at) >= from).sort((x, y) => new Date(x.due_at) - new Date(y.due_at))
@@ -154,11 +154,11 @@
   function message(s, token, days, all, AS) {
     const R = window.IMZ_REPORT, rows = all.filter(isAuto).map(r => ({ l: r.lesson, i: r.idea, k: r.kind, c: r.correct, m: r.meta }));
     const X = R.calc(rows), url = new URL("report.html?t=" + token + "&d=" + days, location.href).href, note = (S.info[s.code] || {}).note;
-    const T = (AS || []).filter(x => x.kind === "test"), H = (AS || []).filter(x => x.kind === "hw"), took = T.filter(x => x.subs.length);
+    const T = (AS || []).filter(x => x.kind === "test"), H = (AS || []).filter(x => x.kind === "hw"), took = T.filter(x => x.subs.length && x.subs[0].score != null);
     const avg = took.length ? Math.round(took.reduce((a, x) => a + (x.subs[0].score || 0), 0) / took.length) : null;
-    const tl = T.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? u.correct + " من " + u.total + " (" + u.score + "%) " + mark(u.score) + (x.subs[1] ? " ← بعد الإعادة " + x.subs[1].score + "%" : "") : "❌ لم يختبر") });
+    const tl = T.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u && u.score == null ? "⏳ سلّم — قيد التصحيح" : u ? u.correct + " من " + u.total + " (" + u.score + "%) " + mark(u.score) + (x.subs[1] ? " ← بعد الإعادة " + x.subs[1].score + "%" : "") : "❌ لم يختبر") });
     const hd = H.filter(x => x.subs.length).length;
-    const hl = H.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? (u.late ? "⏰ سلّم متأخراً" : "✅ سلّم") + " (" + u.score + "%)" : "❌ لم يسلّم") });
+    const hl = H.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? (u.late ? "⏰ سلّم متأخراً" : "✅ سلّم") + (u.score == null ? " (قيد التصحيح)" : " (" + u.score + "%)") : "❌ لم يسلّم") });
     return ["السلام عليكم ورحمة الله وبركاته،", "ولي أمر الطالب/ـة: *" + s.name + "*", "نتائج مادة الرياضيات — " + R.period(days), "",
       "📝 *الاختبارات*" + (avg != null ? " — المتوسط " + avg + "%" : ""), ...(tl.length ? tl : ["• لا توجد اختبارات في هذه الفترة."]), "",
       ...(H.length ? ["📚 *الواجبات* — سلّم " + hd + " من " + H.length, ...hl, ""] : []),

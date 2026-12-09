@@ -34,9 +34,9 @@
     if (error || !data) { view.innerHTML = `<div class="card"><h1 class="pt">تعذّر فتح التقرير</h1><p>${error ? "تحقق من الاتصال بالإنترنت ثم أعد فتح الرابط." : "هذا الرابط لم يعد صالحاً — اطلب من المعلم رابطاً جديداً."}</p></div>`; return }
     const S = R.calc(data.rows || []), AS = data.assign || null;
     /* الاختبارات التي أرسلها المعلم (أول محاولة هي الدرجة، والإعادة تظهر بجانبها) */
-    const T = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length).map(x => ({ t: x.t, title: x.title, score: x.subs[0].score, c: x.subs[0].c, n: x.subs[0].n, re: x.subs[1] ? x.subs[1].score : null }))
+    const T = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length && x.subs[0].score != null).map(x => ({ t: x.t, title: x.title, score: x.subs[0].score, c: x.subs[0].c, n: x.subs[0].n, re: x.subs[1] ? x.subs[1].score : null }))
       : (data.tests || []).slice().sort((a, b) => new Date(a.t) - new Date(b.t));
-    const MISS = AS ? AS.filter(x => x.kind === "test" && !(x.subs && x.subs.length)) : [], HW = AS ? AS.filter(x => x.kind === "hw") : [];
+    const MISS = AS ? AS.filter(x => x.kind === "test" && !(x.subs && x.subs.length)) : [], PEND = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length && x.subs[0].score == null) : [], HW = AS ? AS.filter(x => x.kind === "hw") : [];
     const avg = T.length ? Math.round(T.reduce((a, x) => a + (+x.score || 0), 0) / T.length) : null;
     const [lvT, lvC] = avg != null ? (avg >= 85 ? ["ممتاز", "g"] : avg >= 70 ? ["جيد جداً", "g"] : avg >= 55 ? ["جيد", "y"] : ["يحتاج متابعة", "r"]) : R.level(S.pct, S.n);
     const from = days > 0 ? new Date(new Date(data.now).getTime() - days * 864e5) : null;
@@ -65,10 +65,11 @@
       ${data.note ? `<div class="card rnote"><b>💬 ملاحظة الأستاذ</b><p>${esc(data.note)}</p></div>` : ""}
       <div class="card"><h3>📝 درجات الاختبارات</h3>
         ${T.length ? bars(T.map(x => ({ name: x.title, sub: fmt(x.t) + (x.n != null && x.c != null ? " · " + x.c + " من " + x.n : "") + (x.re != null ? " · بعد الإعادة: " + x.re + "%" : ""), p: +x.score || 0, tip: x.title + " — " + fmt(x.t) }))) + `<p class="sub" style="font-size:.82rem">من الأقدم إلى الأحدث · الدرجة من أول محاولة في كل اختبار.</p>` : `<p class="sub">لا توجد اختبارات في هذه الفترة.</p>`}
+        ${PEND.length ? `<div class="rmiss" style="background:#fef9c3;color:#854d0e">⏳ قيد التصحيح: ${PEND.map(x => esc(x.title)).join("، ")}</div>` : ""}
         ${MISS.length ? `<div class="rmiss">❌ لم يختبر: ${MISS.map(x => esc(x.title) + " <small>(" + fmt(x.t) + ")</small>").join("، ")}</div>` : ""}</div>
       ${HW.length ? (() => { const done = HW.filter(x => x.subs && x.subs.length).length, p = Math.round(100 * done / HW.length);
         return `<div class="card"><h3>📚 الواجبات</h3><div class="rsum">${gauge(p).replace(/>[^<]*<\/text><\/svg>$/, ">سلّم " + done + " من " + HW.length + "</text></svg>")}<div><ul class="rhw">${HW.map(x => { const u = x.subs && x.subs[0];
-          return `<li><span>${u ? (u.late ? "⏰" : "✅") : "❌"}</span><b>${esc(x.title)}</b><small>${fmt(x.t)} · ${u ? (u.late ? "سلّم متأخراً" : "سلّم في الموعد") + " · " + u.score + "%" : "لم يسلّم"}</small></li>` }).join("")}</ul></div></div></div>` })() : ""}
+          return `<li><span>${u ? (u.late ? "⏰" : "✅") : "❌"}</span><b>${esc(x.title)}</b><small>${fmt(x.t)} · ${u ? (u.late ? "سلّم متأخراً" : "سلّم في الموعد") + " · " + (u.score == null ? "قيد التصحيح" : u.score + "%") : "لم يسلّم"}</small></li>` }).join("")}</ul></div></div></div>` })() : ""}
       ${trend(T)}
       ${ideas.length ? `<div class="card"><h3>🎯 إتقان الأفكار</h3>${bars(ideas.map(x => ({ name: x.name, sub: "الدرس " + x.l, p: 100 * x.p })))}</div>` : ""}
       <div class="rbtns"><button class="btn" onclick="print()">🖨️ طباعة / حفظ PDF</button></div>`;

@@ -1064,7 +1064,7 @@ window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
 function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
 window.A = {
-  agGo(k) { const Z = ASG.cur; if (!Z) return; Z.idx = Math.max(0, Math.min(Z.items.length - 1, k)); asgDraw(); window.scrollTo(0, 0) },
+  agGo(k) { const Z = ASG.cur; if (!Z) return; asgKeepE(); Z.idx = Math.max(0, Math.min(Z.items.length - 1, k)); asgDraw(); window.scrollTo(0, 0) },
   agPick(oi) { const Z = ASG.cur; if (!Z) return; Z.ans[Z.items[Z.idx].qid] = oi; try { localStorage.setItem(Z.key, JSON.stringify(Z.ans)) } catch (e) {} const y = window.scrollY; asgDraw(); window.scrollTo(0, y) },
   agSend() { asgSend(false) },
   theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
@@ -1559,7 +1559,7 @@ async function renderAsgList() {
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const L = await asgFetch(true);
   const K = { open: ["🟢 متاح الآن", "ابدأ"], doing: ["⏳ بدأته ولم تسلّمه", "أكمل"], late: ["⏰ انتهى الموعد — تستطيع التسليم متأخراً", "ابدأ"], retake: ["🔁 سمح لك الأستاذ بإعادته", "أعد الاختبار"], sent: ["✅ سلّمته — النتيجة بعد الموعد", ""], result: ["📊 النتيجة متاحة", "اعرض النتيجة"], missed: ["❌ فاتك هذا الاختبار", ""] };
-  const card = a => { const st = asgState(a), k = K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ");
+  const card = a => { const st = asgState(a), k = K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
     return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
       <div class="small">${a.nq} أسئلة${a.minutes ? " · المدة " + a.minutes + " دقيقة" : ""} · ${st === "open" || st === "doing" ? "آخر موعد" : "الموعد"}: ${fmtDT(a.due_at)}</div>
       <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="location.hash='#/as/${a.id}'">${k[1]}</button>` : ""}</div>` };
@@ -1571,10 +1571,47 @@ async function renderAsgList() {
 /* اختيار الأسئلة: من الأسئلة المحجوزة لدروس الاختبار، بترتيب ثابت لكل طالب */
 function asgRng(seed) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const asgShuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
-function asgItem(qid) { const [n, k, id] = String(qid).split("|"), L = lessonOf(n); return L && L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null }
+/* الاختياري: "الدرس|الفكرة|الرقم" — المقالي: "الدرس|E|mz:الرقم" أو "الدرس|E|ex:الفكرة:الرقم" */
+const ASG_EP = 3; /* درجة السؤال المقالي */
+const asgIsE = qid => String(qid).split("|")[1] === "E";
+function asgItem(qid) {
+  const [n, k, id] = String(qid).split("|"), L = lessonOf(n); if (!L) return null;
+  if (k !== "E") return L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null;
+  const P = String(id).split(":");
+  if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s } : null }
+  if (P[0] === "ex") { const I = L.ideas && L.ideas[P[1] - 1], x = I && (I.ex || []).find(y => String(y.id) === P[2]); return x ? { essay: true, q: x.q, s: x.s } : null }
+  return null;
+}
+let asgInkP = null;
+const asgNeedInk = () => window.Ink && window.Ink.toolbar ? Promise.resolve() : asgInkP || (asgInkP = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "js/ink.js"; sc.onload = res; sc.onerror = () => { asgInkP = null; rej() }; document.head.appendChild(sc) }));
+function asgPhoto(file) { /* تصغير صورة الدفتر قبل رفعها */
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej;
+    fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+      const mx = 1400, k = Math.min(1, mx / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+      cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      let q = .62, d = cv.toDataURL("image/jpeg", q); while (d.length > 700000 && q > .3) { q -= .1; d = cv.toDataURL("image/jpeg", q) } res(d) }; im.src = fr.result };
+    fr.readAsDataURL(file) });
+}
+const asgHasE = (Z, qid) => { const h = Z.ess[qid]; return !!(h && (h.photo || (h.ink && h.ink.s && h.ink.s.length))) };
+const asgDone = (Z, x) => x.it.essay ? asgHasE(Z, x.qid) : Z.ans[x.qid] != null;
+function asgKeepE() { /* حفظ ما كتبه الطالب في السؤال المقالي الحالي */
+  const Z = ASG.cur; if (!Z || !Z.I) return; const q = Z.items[Z.idx]; if (!q || !q.it.essay) return;
+  const h = Z.ess[q.qid] || {}, ink = Z.I.empty() ? null : Z.I.data();
+  if (JSON.stringify(ink) !== JSON.stringify(h.ink || null)) { Z.ess[q.qid] = { ink, photo: h.photo || null }; Z.dirty[q.qid] = 1; asgSaveE() }
+}
+async function asgSaveE() { /* رفع حلول المقالي المعدَّلة إلى الخادم */
+  const Z = ASG.cur; if (!Z) return true; if (Z.saving) return Z.saving;
+  Z.saving = (async () => { let ok = true;
+    for (const qid of Object.keys(Z.dirty)) { const h = Z.ess[qid] || {}, has = asgHasE(Z, qid);
+      try { const { data, error } = await B.sb.rpc("assign_essay", { p_code: B.student.code, p_id: Z.a.id, p_qid: qid, p_ink: has ? h.ink || null : null, p_photo: has ? h.photo || null : null });
+        if (!error && data && data.ok) delete Z.dirty[qid]; else ok = false } catch (e) { ok = false } }
+    try { localStorage.setItem(Z.key + "_e", JSON.stringify(Object.fromEntries(Object.entries(Z.ess).map(([k, v]) => [k, { ink: v.ink }])))) } catch (e) {}
+    Z.saving = null; const m = $("#asgsv"); if (m) m.textContent = ok ? "✓ حُفظ حلك" : "⚠️ لم يُحفظ — تأكد من الإنترنت"; return ok })();
+  return Z.saving;
+}
 function asgPick(a, attempt) {
   const r = asgRng(B.student.code + "|" + a.id + "|" + attempt), res = [], prac = [];
-  if (a.qids && a.qids.length) return asgShuf(a.qids, r); /* أسئلة اختارها المعلم: نفسها للجميع بترتيب مختلف */
+  if (a.qids && a.qids.length) return asgShuf(a.qids.filter(q => !asgIsE(q)), r).concat(asgShuf(a.qids.filter(asgIsE), r)); /* أسئلة اختارها المعلم: نفسها للجميع بترتيب مختلف، والمقالي في الآخر */
   for (const n of a.lessons) { const L = lessonOf(n); if (!L || !L.mcq) continue; for (const k in L.mcq) { RSRV(L.mcq[k]).forEach(x => res.push(n + "|" + k + "|" + x.id)); PRAC(L.mcq[k]).forEach(x => prac.push(n + "|" + k + "|" + x.id)) } }
   return asgShuf(res, r).concat(asgShuf(prac, r)).slice(0, a.nq);
 }
@@ -1584,11 +1621,11 @@ async function renderAsg(id) {
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const a = (await asgFetch(true)).find(x => x.id === id); if (!a) { view().innerHTML = `<div class="card"><p class="empty">غير موجود.</p></div>`; return }
   await Promise.all([...new Set(a.lessons.map(n => +String(n).split(".")[0]))].map(u => loadUnit(u)));
-  const st = asgState(a);
+  const st = asgState(a), nE = (a.qids || []).filter(asgIsE).length;
   if (st === "result" || st === "missed" || (st === "sent")) return asgResult(a);
   setBar(a.title, "#/as");
   view().innerHTML = `<div class="card asgintro"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
-    <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b></li>${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
+    <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b>${nE ? ` — منها <b>${nE} مقالي</b>` : ""}</li>${nE ? `<li>✍️ السؤال المقالي: اكتب حلك على الشاشة بالقلم أو بإصبعك، أو اكتبه في دفترك وصوّره. يصحّحه الأستاذ ويضع درجته (${ASG_EP} درجات لكل سؤال مقالي).</li>` : ""}${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
       <li>آخر موعد: <b>${fmtDT(a.due_at)}</b>${st === "late" ? " <span class='err'>(انتهى — سيُسجَّل تسليمك متأخراً)</span>" : ""}</li>
       <li>${st === "retake" ? "هذه محاولتك الثانية التي سمح بها الأستاذ." : "محاولة واحدة فقط."} تستطيع التنقل بين الأسئلة وتغيير إجابتك قبل التسليم.</li>
       <li>النتيجة والحل تظهر لك <b>بعد انتهاء الموعد</b>.</li></ul>
@@ -1602,33 +1639,52 @@ async function renderAsg(id) {
     ASG.off = new Date(d.now).getTime() - Date.now();
     const key = "imz_asg_" + a.id + "_" + d.attempt, saved = (() => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch (e) { return {} } })();
     const items = (d.qids || []).map(q => ({ qid: q, it: asgItem(q) })).filter(x => x.it);
-    ASG.cur = { a, attempt: d.attempt, key, items, ans: saved, idx: 0, end: a.minutes ? new Date(d.started_at).getTime() + a.minutes * 60000 : 0 };
+    if (items.some(x => x.it.essay)) { try { await asgNeedInk() } catch (e) { b.disabled = false; b.textContent = "ابدأ ⬅"; toast("تعذّر التحميل — تأكد من الإنترنت."); return } }
+    const ess = Object.assign({}, d.essay || {}), dirty = {};
+    try { const le = JSON.parse(localStorage.getItem(key + "_e")) || {}; for (const q in le) if (le[q] && le[q].ink && !(ess[q] && ess[q].ink)) { ess[q] = Object.assign({}, ess[q] || {}, { ink: le[q].ink }); dirty[q] = 1 } } catch (e) {}
+    ASG.cur = { a, attempt: d.attempt, key, items, ans: saved, ess, dirty, idx: 0, end: a.minutes ? new Date(d.started_at).getTime() + a.minutes * 60000 : 0 };
     asgDraw();
   };
 }
 function asgDraw() {
   const Z = ASG.cur; if (!Z) return; const N = Z.items.length, q = Z.items[Z.idx], it = q.it;
-  const order = asgShuf(it.o.map((_, i) => i), asgRng(B.student.code + "|" + q.qid)), left = Z.items.filter(x => Z.ans[x.qid] == null).length;
+  if (Z.I) { try { Z.I.destroy && Z.I.destroy() } catch (e) {} Z.I = null }
+  const order = it.essay ? [] : asgShuf(it.o.map((_, i) => i), asgRng(B.student.code + "|" + q.qid)), left = Z.items.filter(x => !asgDone(Z, x)).length, h = Z.ess[q.qid] || {};
   view().innerHTML = `<div class="card quiz"><div class="qtop"><span class="chip">${esc(Z.a.title)}</span>${Z.end ? `<span class="qclock">⏱️ <b id="asgt">${fmtTime(Z.end - asgNow())}</b></span>` : ""}</div>
     <div class="qprog"><b>السؤال ${Z.idx + 1} من ${N}</b><small class="qleft">${left ? "بقي " + left + " دون إجابة" : "✓ أجبت عن كل الأسئلة"}</small></div>
-    <div class="qdots">${Z.items.map((x, k) => `<button class="qd ${k === Z.idx ? "cur" : ""} ${Z.ans[x.qid] != null ? "a" : ""}" onclick="A.agGo(${k})">${k + 1}</button>`).join("")}</div>
-    <div class="qtext">${it.q}</div>
+    <div class="qdots">${Z.items.map((x, k) => `<button class="qd ${k === Z.idx ? "cur" : ""} ${asgDone(Z, x) ? "a" : ""} ${x.it.essay ? "e" : ""}" onclick="A.agGo(${k})">${x.it.essay ? "✍️" : k + 1}</button>`).join("")}</div>
+    ${it.essay ? `<span class="chip esq">✍️ سؤال مقالي · ${ASG_EP} درجات</span>` : ""}<div class="qtext">${it.q}</div>
+    ${it.essay ? `<div class="esbox"><p class="small">اكتب حلك خطوة بخطوة على اللوح، أو اكتبه في دفترك ثم <b>صوّره</b>. <span id="asgsv"></span></p>
+      <div class="trow"><label class="btn sm">📷 صوّر حلك من الدفتر<input type="file" accept="image/*" capture="environment" id="asgph" hidden></label></div>
+      ${h.photo ? `<div class="esph"><img src="${h.photo}" alt="صورة الحل"><button class="btn sm" id="asgpx">✕ احذف الصورة واكتب على الشاشة</button></div>` : `<div id="asgtb"></div><div id="asgink" class="board sm"></div>`}</div>` : ""}
     <div class="qopts">${order.map((oi, k) => `<button class="qopt ${Z.ans[q.qid] === oi ? "sel" : ""}" onclick="A.agPick(${oi})"><span class="ql">${AR[k]}</span><span class="qv">\\(${it.o[oi].t}\\)</span></button>`).join("")}</div>
     <div class="qnavq">${Z.idx > 0 ? `<button class="btn" onclick="A.agGo(${Z.idx - 1})">‹ السابق</button>` : "<span></span>"}${Z.idx < N - 1 ? `<button class="btn primary" onclick="A.agGo(${Z.idx + 1})">التالي ›</button>` : `<span></span>`}</div>
     <div class="qnavq" style="justify-content:center"><button class="btn ${left ? "" : "primary"} lg" onclick="A.agSend()">📤 سلّم ${Z.a.kind === "test" ? "الاختبار" : "الواجب"}</button></div></div>`;
   math(view());
+  if (it.essay) {
+    if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "lines", color: "#111827", w: 3 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
+      Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "line", "erase", "axes"], bg: false });
+      let tm = null; Z.I.onchange = () => { clearTimeout(tm); tm = setTimeout(asgKeepE, 2500) } }
+    $("#asgph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; let d; try { d = await asgPhoto(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
+      Z.ess[q.qid] = { ink: null, photo: d }; Z.dirty[q.qid] = 1; asgDraw(); asgSaveE() };
+    const px = $("#asgpx"); if (px) px.onclick = () => { Z.ess[q.qid] = { ink: null, photo: null }; Z.dirty[q.qid] = 1; asgDraw(); asgSaveE() };
+  }
   clearInterval(ASG.t);
   if (Z.end) ASG.t = setInterval(() => { const e = $("#asgt"); const ms = Z.end - asgNow(); if (ms <= 0) { clearInterval(ASG.t); toast("انتهى الوقت — يُسلَّم الآن"); asgSend(true); return } if (e) e.textContent = fmtTime(ms) }, 1000);
 }
 async function asgSend(auto) {
   const Z = ASG.cur; if (!Z || Z.sending) return;
-  const left = Z.items.filter(x => Z.ans[x.qid] == null).length;
+  asgKeepE();
+  const left = Z.items.filter(x => !asgDone(Z, x)).length;
   if (!auto && left && !confirm("بقي " + left + " سؤال دون إجابة. هل تريد التسليم الآن؟")) return;
   Z.sending = true; clearInterval(ASG.t);
-  const correct = Z.items.filter(x => Z.ans[x.qid] != null && x.it.o[Z.ans[x.qid]] && x.it.o[Z.ans[x.qid]].ok).length;
+  if (Object.keys(Z.dirty).length) { toast("جارٍ رفع حلولك المقالية…"); let ok = false; for (let k = 0; k < 3 && !ok; k++) { if (Z.saving) await Z.saving; ok = await asgSaveE(); if (!Object.keys(Z.dirty).length) ok = true }
+    if (!ok) { Z.sending = false; toast("تعذّر رفع الحل المقالي — تأكد من الإنترنت ثم اضغط «سلّم» مرة أخرى."); if (auto) asgDraw(); return } }
+  const M = Z.items.filter(x => !x.it.essay), nE = Z.items.length - M.length;
+  const correct = M.filter(x => Z.ans[x.qid] != null && x.it.o[Z.ans[x.qid]] && x.it.o[Z.ans[x.qid]].ok).length;
   for (let k = 0; k < 4; k++) {
-    try { const { data, error } = await B.sb.rpc("assign_submit", { p_code: B.student.code, p_id: Z.a.id, p_answers: Z.ans, p_correct: correct, p_total: Z.items.length });
-      if (!error && data && data.ok) { try { localStorage.removeItem(Z.key) } catch (e) {} ASG.cur = null; ASG.list = null;
+    try { const { data, error } = await B.sb.rpc("assign_submit", { p_code: B.student.code, p_id: Z.a.id, p_answers: Z.ans, p_correct: correct, p_total: M.length + ASG_EP * nE });
+      if (!error && data && data.ok) { try { localStorage.removeItem(Z.key); localStorage.removeItem(Z.key + "_e") } catch (e) {} ASG.cur = null; ASG.list = null;
         view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
       if (data && data.err === "nosub") break } catch (e) {}
     await new Promise(r => setTimeout(r, 1500));
@@ -1645,13 +1701,21 @@ async function asgResult(a) {
   if (!subs.length) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">❌</div><h1 class="pt">${esc(a.title)}</h1><p>لم تحل هذا ${a.kind === "test" ? "الاختبار" : "الواجب"}.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
   const S = subs[subs.length - 1];
   view().innerHTML = `<div class="card"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
-      <div class="asgscore">${subs.map(x => `<div><b>${x.score}%</b><small>${x.correct} من ${x.total}${subs.length > 1 ? " · المحاولة " + x.attempt : ""}${x.late ? " · متأخر" : ""}</small></div>`).join("")}</div></div>
-    ${(S.qids || []).map((qid, k) => { const it = asgItem(qid); if (!it) return ""; const p = (S.answers || {})[qid], ok = p != null && it.o[p] && it.o[p].ok;
+      <div class="asgscore">${subs.map(x => x.pending ? `<div><b>⏳</b><small>المقالي قيد التصحيح عند الأستاذ — الاختياري: ${x.correct} من ${(x.qids || []).filter(q => !asgIsE(q)).length}</small></div>` : `<div><b>${x.score}%</b><small>${x.correct} من ${x.total}${subs.length > 1 ? " · المحاولة " + x.attempt : ""}${x.late ? " · متأخر" : ""}</small></div>`).join("")}</div></div>
+    ${(S.qids || []).map((qid, k) => { const it = asgItem(qid); if (!it) return "";
+      if (it.essay) { const h = (S.essay || {})[qid], rv = (S.review || {})[qid], sc = rv ? rv.sc : null, cls = S.pending ? "" : sc === ASG_EP ? "ok" : sc ? "half" : "no";
+        return `<div class="card asgq ${cls}"><div class="qprog"><b>السؤال ${k + 1} ✍️</b><span>${S.pending ? "⏳ قيد التصحيح" : !h ? "— لم تحل" : sc + " من " + ASG_EP}</span></div><div class="qtext">${it.q}</div>
+          ${h ? `<p class="small">حلك${rv && rv.ink ? " وتصحيح الأستاذ بالأحمر" : ""}:</p><div class="board sm asgrv" data-q="${esc(qid)}"></div>` : ""}
+          <details ${S.pending || sc === ASG_EP ? "" : "open"}><summary>الحل النموذجي</summary>${(it.s || []).map(t => stepHtml(t)).join("")}</details></div>` } const p = (S.answers || {})[qid], ok = p != null && it.o[p] && it.o[p].ok;
       return `<div class="card asgq ${ok ? "ok" : "no"}"><div class="qprog"><b>السؤال ${k + 1}</b><span>${ok ? "✓ صحيح" : p == null ? "— لم تجب" : "✗ خطأ"}</span></div><div class="qtext">${it.q}</div>
         <div class="qopts">${it.o.map((o, oi) => `<div class="qopt ${o.ok ? "right" : oi === p ? "wrong" : "dim"}"><span class="qv">\\(${o.t}\\)</span>${oi === p ? " ← إجابتك" : ""}</div>`).join("")}</div>
         <details ${ok ? "" : "open"}><summary>الحل</summary>${ibpBoth(it)}</details></div>` }).join("")}
     <div class="pp-act"><a class="btn lg" href="#/as">‹ اختباراتي وواجباتي</a></div>`;
   math(view());
+  const RV = view().querySelectorAll(".asgrv"); if (RV.length) { try { await asgNeedInk() } catch (e) {}
+    RV.forEach(host => { if (!(window.Ink && Ink.toolbar)) return; const qid = host.dataset.q, h = (S.essay || {})[qid] || {}, rv = (S.review || {})[qid];
+      const I = new Ink(host, { edit: false, h: (h.ink && h.ink.h) || 500, bg: h.photo ? "plain" : "lines" });
+      if (h.ink) I.setBase(h.ink.s || [], h.ink.h); if (h.photo) I.setImage(h.photo); if (rv && rv.ink) I.load(rv.ink.s || [], Math.max(I.h, rv.ink.h || 0)) }) }
 }
 
 /* ---------- الضيف: نصف المحتوى متاح (فكرة نعم وفكرة لا، سؤال نعم وسؤال لا) ---------- */
