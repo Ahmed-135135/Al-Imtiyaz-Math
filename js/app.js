@@ -1574,6 +1574,7 @@ const asgShuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--
 function asgItem(qid) { const [n, k, id] = String(qid).split("|"), L = lessonOf(n); return L && L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null }
 function asgPick(a, attempt) {
   const r = asgRng(B.student.code + "|" + a.id + "|" + attempt), res = [], prac = [];
+  if (a.qids && a.qids.length) return asgShuf(a.qids, r); /* أسئلة اختارها المعلم: نفسها للجميع بترتيب مختلف */
   for (const n of a.lessons) { const L = lessonOf(n); if (!L || !L.mcq) continue; for (const k in L.mcq) { RSRV(L.mcq[k]).forEach(x => res.push(n + "|" + k + "|" + x.id)); PRAC(L.mcq[k]).forEach(x => prac.push(n + "|" + k + "|" + x.id)) } }
   return asgShuf(res, r).concat(asgShuf(prac, r)).slice(0, a.nq);
 }

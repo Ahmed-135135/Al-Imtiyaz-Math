@@ -284,6 +284,8 @@
         <p class="small">باقي الدروس تُضاف إلى الفصل الذكي تباعاً.</p>
         <h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
+        <h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
+        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">نتائج الاختبارات والواجبات</a></div>
         <h3 class="sec">📢 رسائل للفصل</h3>
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
           <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>

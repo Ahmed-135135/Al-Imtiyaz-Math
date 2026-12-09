@@ -93,7 +93,9 @@ function sbTeacher() {
   }
   /* تبويبان: متابعة الطلاب (جديد) + نتائج الاختبارات */
   /* الصفحة الرئيسية للمعلم: أيقونات فقط، وكل أيقونة تفتح صفحتها مباشرة */
-  let TAB = sessionStorage.getItem("imz_ttab") || "h";
+  let TAB = sessionStorage.getItem("imz_ttab") || "h", TOPT = null;
+  /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
+  { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
   const TI = [["w", "📝", "الاختبارات والواجبات", "أرسل اختباراً أو واجباً وتابع الدرجات"], ["a", "📈", "تحليل الطلاب", "نشاط كل طالب وتقارير أولياء الأمور"], ["s", "👥", "الطلاب", "طلبات التسجيل والقبول"], ["r", "📊", "النتائج القديمة", "نتائج التدريب السابقة"]];
   function showTab(t) {
@@ -111,7 +113,7 @@ function sbTeacher() {
       tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti c-${k} ${t === k ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : ""}</b></button>`).join("")}
         <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a><a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
       tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
-      if (t === "w" && window.IMZ_ASSIGN) IMZ_ASSIGN.mount(view, sb); else if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
+      if (t === "w" && window.IMZ_ASSIGN) { IMZ_ASSIGN.mount(view, sb, TOPT); TOPT = null } else if (t === "a" && window.IMZ_FOLLOW) IMZ_FOLLOW.mount(view, sb); else if (t === "s" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(view, sb); else load();
     }
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
     window.scrollTo(0, 0);
