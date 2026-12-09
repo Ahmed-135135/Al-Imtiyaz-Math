@@ -116,8 +116,8 @@
     }
     await B.restore();
     if (B.student && B.student.reg) return Student.start();
-    if (/[?&]teacher/.test(location.search) || location.hash === "#/login-t") return teacherLogin();
-    studentLogin();
+    /* الدخول من صفحة واحدة: صفحة دخول المنصة */
+    location.replace(/[?&]teacher/.test(location.search) || location.hash === "#/login-t" ? "index.html?login=t" : "index.html");
   }
   function shell(html) { $("#bar").hidden = true; view().innerHTML = `<div class="login">${html}</div>` }
   function studentLogin(err) {
@@ -525,7 +525,7 @@
     const api = {
       start,
       flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
-      tout: async () => { await db().auth.signOut(); location.hash = ""; location.reload() },
+      tout: async () => { await db().auth.signOut(); location.href = "index.html" },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },
@@ -701,7 +701,7 @@
       next: () => cont(),
       home: () => { if (S.live && S.live.mode === "practice") showItem(); else home() },
       goHome: home, boards, mine,
-      out: async () => { if (!confirm("تسجيل الخروج من الفصل الذكي؟")) return; clearInterval(S.pollT); await B.logout(); location.reload() }
+      out: async () => { if (!confirm("تسجيل الخروج من الفصل الذكي؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
     };
   })();
 

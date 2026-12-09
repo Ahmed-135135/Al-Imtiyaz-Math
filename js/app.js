@@ -408,6 +408,9 @@ DESK.addEventListener("change", () => { openDrawer(false); renderSide() });
 const view = () => $("#view");
 
 function renderLogin(err) {
+  /* رابط واحد للجميع: المعلم المسجَّل دخوله يذهب مباشرة إلى لوحته */
+  const wantT = /[?&]login=t/.test(location.search);
+  try { const t = JSON.parse(localStorage.getItem("imz-teacher-auth") || "null"); if (!wantT && !err && t && (t.access_token || t.refresh_token || t.currentSession)) { location.replace("teacher.html"); return } } catch (e) {}
   $("#bar").hidden = true; curLesson = null;
   view().innerHTML = `<div class="login">
     <img src="icons/icon-192.png" alt="">
@@ -416,7 +419,7 @@ function renderLogin(err) {
     <div class="t3">${esc(C.grade)}</div>
     <div class="lstats" id="lstats" hidden></div>
     <form id="lf" autocomplete="off">
-      ${B.hasSB ? `<div class="roles" role="tablist" hidden><button type="button" class="on" data-role="s" role="tab">طالب</button><button type="button" data-role="t" role="tab">معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
+      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">طالب</button><button type="button" data-role="t" role="tab">معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
       <div id="lstu">${B.hasSB ? `<div id="sph"><label for="sphone">رقم جوالك</label>
         <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456">
         <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
@@ -459,6 +462,9 @@ function renderLogin(err) {
     if ($("#tocode")) $("#tocode").hidden = role === "t";
   });
   if ($("#toguest")) $("#toguest").onclick = () => renderGuest();
+  if ($("#toteach")) { $("#toteach").hidden = true; const sp = $("#toteach").nextElementSibling; if (sp && sp.tagName === "SPAN") sp.hidden = true } /* الاختيار بين طالب ومعلم صار في الأعلى */
+  document.querySelectorAll(".roles [data-role]").forEach(r => r.addEventListener("click", () => { if ($("#toguest")) $("#toguest").hidden = r.dataset.role === "t"; const f = document.querySelector(".lfoot"); if (f) f.hidden = r.dataset.role === "t" }));
+  if (wantT && document.querySelector('.roles [data-role="t"]')) document.querySelector('.roles [data-role="t"]').click();
   if ($("#toteach")) $("#toteach").onclick = () => document.querySelector(`.roles [data-role="${role === "t" ? "s" : "t"}"]`).click();
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lbtn"); b.disabled = true; b.textContent = "جارٍ الدخول…"; $("#lerr").textContent = "";

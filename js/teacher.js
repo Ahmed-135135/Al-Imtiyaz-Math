@@ -18,7 +18,7 @@ function sbTeacher() {
   let ROWS = [], F = { s: "", t: "", q: "" };
   $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
   const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
-  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else loginForm() });
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else location.replace("index.html?login=t") });
   function loginForm(err) {
     $("#out").hidden = true; 
     view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
