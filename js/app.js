@@ -787,6 +787,8 @@ function curEv(ok, grading, saw) {
   if (grading === "auto") CUR.autoDone = 1;
   return { kind: CUR.kind, grading, n: CUR.n, i: tr ? CUR.i : (CUR.q.idea || 0), l: tr ? CUR.l : 0, qid: tr ? CUR.ex.id : CUR.id, key: CUR.key, ok, hints: a.h || 0, saw, secs: (Date.now() - (CUR.t0 || Date.now())) / 1000, label: lab };
 }
+/* شريط ثابت في صفحات التدريب: رجوع خطوة · إنهاء التدريب · الرئيسية */
+const tendRow = () => `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'">🏠 الرئيسية</button></div>`;
 function renderTrain(n, i, l, review, qid) {
   const L = lessonOf(n); if (!L || !L.ideas) { location.hash = "#/"; return }
   curLesson = n; const stg = review === true ? 0 : +review || 0; /* true = مراجعة الدرس كاملاً */
@@ -823,7 +825,7 @@ function renderTrain(n, i, l, review, qid) {
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
     <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
   const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة</button>` : "");
-  view().innerHTML = `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
+  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, d.n, n + "|i" + i);
   mountSolve(); math(view().querySelector(".qtext")); if ($("#rulebox")) math($("#rulebox"));
 }
@@ -843,7 +845,7 @@ function renderBookQ(n, id, src) {
       ${idea ? (mz ? `<button class="ideaLink more" onclick="location.hash='#/i/${n}/${q.idea}'">💪 تدرّب أكثر: ${esc(idea.n)}</button>` : `<button class="ideaLink" onclick="location.hash='#/i/${n}/${q.idea}'">📘 هذا التمرين من فكرة: ${esc(idea.n)} — راجعها إن تعثّرت</button>`) : ""}
       ${vid ? `<button class="ideaLink" id="qv">▶️ شاهد شرح حلّ هذا التمرين</button>` : ""}
     </div>${q.ck ? `<div class="card ckbox" id="ckbox"><b>🎯 تحقق من إجابتك</b><small>حُلّ أولاً في الملزمة أو في مساحة الحل، ثم اختر الناتج الذي وصلت إليه:</small><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${sa.ck != null ? (o.ok ? "ok" : sa.ck === k ? "bad" : "") : ""}" onclick="A.ck(${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div><div class="ckmsg" id="ckmsg">${sa.ck != null ? ckMsg(q, sa.ck) : ""}</div></div>` : ""}<div class="card hints" id="hints" hidden></div>` + `<div class="card qnums"><b>${mz ? "أسئلة الملزمة" : "تمارين الدرس"}</b>${mz ? D.g.map(gg => `<div class="mzg"><small>${esc(gg.t)}</small><div class="nums">${gg.ids.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div></div>`).join("") : `<div class="nums" style="margin-top:8px">${order.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div>`}</div>`;
-  view().innerHTML = `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml()}</div></div>`;
+  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml()}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, "تمرين " + q.l, n + (mz ? "|m" : "|b") + id);
   mountSolve(); math(view().querySelector(".card")); if ($("#ckbox")) math($("#ckbox"));
 }
@@ -1086,6 +1088,16 @@ window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
 function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
 window.A = {
+  tback() { const h = location.hash; history.back(); setTimeout(() => { if (location.hash === h) location.hash = CUR && CUR.n ? "#/l/" + CUR.n + "/ideas" : "#/" }, 350) },
+  tend() {
+    const c = CUR || {}, n = c.n; let msg = "";
+    if (c.kind === "train" && c.pool) { const r = c.pool.filter(x => trainState(n, c.i, x.id) === "right").length; msg = `حللت صحيحاً <b>${r}</b> من <b>${c.pool.length}</b> سؤالاً في هذه الفكرة.` }
+    const back = !n ? "#/" : c.kind === "train" ? "#/i/" + n + "/" + c.i : c.kind === "mz" ? "#/l/" + n + "/mz" : c.kind === "book" ? "#/l/" + n + "/book" : "#/l/" + n + "/ideas";
+    let d = document.getElementById("tendd"); if (!d) { d = document.createElement("div"); d.id = "tendd"; d.className = "tendd"; document.body.appendChild(d) }
+    d.innerHTML = `<div class="tendbox"><div class="tic">🏁</div><h2>انتهى التدريب</h2>${msg ? `<p>${msg}</p>` : ""}<p class="small">تقدّمك محفوظ، ويمكنك المتابعة من حيث توقفت في أي وقت.</p>
+      <div class="tendact"><a class="btn primary" href="${back}">📚 ${c.kind === "train" ? "صفحة الفكرة" : "صفحة الدرس"}</a><a class="btn" href="#/">🏠 الرئيسية</a><button class="btn" id="tendx">↩ أكمل التدريب</button></div></div>`;
+    d.hidden = false; const x = () => { d.hidden = true }; d.querySelector("#tendx").onclick = x; d.querySelectorAll("a").forEach(a => a.addEventListener("click", x)); d.onclick = e => { if (e.target === d) x() };
+  },
   agGo(k) { const Z = ASG.cur; if (!Z) return; asgKeepE(); Z.idx = Math.max(0, Math.min(Z.items.length - 1, k)); asgDraw(); window.scrollTo(0, 0) },
   agPick(oi) { const Z = ASG.cur; if (!Z) return; Z.ans[Z.items[Z.idx].qid] = oi; try { localStorage.setItem(Z.key, JSON.stringify(Z.ans)) } catch (e) {} const y = window.scrollY; asgDraw(); window.scrollTo(0, y) },
   agSend() { asgSend(false) },
@@ -1527,6 +1539,7 @@ const mycUnseen = () => { const P0 = (MYC.d && MYC.d.posts) || [], seen = localS
 const GIP = { cls: '<rect x="2.5" y="3.5" width="19" height="12.5" rx="2"/><path d="M8 20.5l4-4.5 4 4.5"/><path d="M6.5 12.5l3-3 2 2 4-4.5"/>',
   w: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.2 2.2 4.8-5"/>',
   bk: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
+  tg: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   pen: '<path d="M4 20l1.2-4.6L16 4.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14 7l3 3"/><path d="M4 20h7"/>' };
 const gicS = (k, a, b) => `<span class="sgic" style="--a:${a};--b:${b}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GIP[k]}</svg></span>`;
 async function mycCard() {
@@ -1543,7 +1556,7 @@ async function mycCard() {
         <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>
         <em class="${todo.length ? "on" : ""}">${todo.length ? left(soon) : "اعرض النتائج"}</em></span>${todo.length ? `<i class="badge">${todo.length}</i>` : ""}</a>
     </div>
-    ${c ? `<div class="stmini"><a href="class.html#sh">${gicS("bk", "#3b82f6", "#1d4ed8")}<b>شروح الأستاذ</b></a><a href="class.html#mine">${gicS("pen", "#a855f7", "#6d28d9")}<b>تصحيحاتي</b></a></div>` : ""}
+    ${c ? `<div class="stmini"><a href="class.html#sh">${gicS("bk", "#3b82f6", "#1d4ed8")}<b>شروح الأستاذ</b></a><a href="class.html#mine">${gicS("pen", "#a855f7", "#6d28d9")}<b>تصحيحاتي</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>تدرّب على ما شُرح</b></a></div>` : ""}
     ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}`;
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
   if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);

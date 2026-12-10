@@ -351,3 +351,26 @@ details.cu .ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);bor
 .bcard.lv1 .bchip{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.45);color:#fff}.bcard.lv1 .bchip.on{background:#fff;color:var(--uc);border-color:#fff}.bcard.lv1 .btn{background:#fff;color:var(--uc)}
 .lbanner{display:flex;flex-direction:column;background:linear-gradient(135deg,var(--uc),color-mix(in srgb,var(--uc) 70%,#000));color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:10px}.lbanner small{opacity:.85}.lbanner b{font-size:1.15rem}
 .bov[hidden]{display:none!important}
+/* v189 — تصحيح: اللوح على قدر الحل + الحل النموذجي بجواره */
+.rvcols{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}@media (min-width:820px){.rvcols{grid-template-columns:3fr 2fr}}
+.rvlab{font-weight:800;margin-bottom:6px}.rvans .board{max-height:none!important;overflow:visible}.rvmore{margin-top:6px}
+.rvsol{background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 12px;position:sticky;top:0;max-height:80vh;overflow:auto}
+/* v189 — إنهاء التدريب */
+.tend{display:flex;gap:8px;justify-content:space-between;margin:0 0 10px;flex-wrap:wrap}
+.tendb{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink);white-space:nowrap}
+.tendb.end{background:linear-gradient(135deg,#dc2626,#991b1b);border:0;color:#fff}.tendb:hover{transform:translateY(-1px)}
+.tendd{position:fixed;inset:0;z-index:300;background:rgba(15,10,20,.55);display:flex;align-items:center;justify-content:center;padding:14px}.tendd[hidden]{display:none!important}
+.tendbox{background:var(--card,#fff);border-radius:18px;padding:22px;width:min(440px,100%);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.tendbox .tic{font-size:2.6rem}.tendbox h2{margin:4px 0 8px}
+.tendact{display:flex;flex-direction:column;gap:8px;margin-top:14px}.tendact .btn{justify-content:center;text-decoration:none}
+@media (max-width:560px){.tend{gap:6px}.tendb{padding:8px 4px;font-size:.84rem}.tendb.end{flex:1.35}}
+/* v190 — التدريب الذاتي على ما شُرح */
+.sgo{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#16a34a,#166534);border:0;margin-bottom:12px}
+.sgo b{display:block;font-size:1.15rem}.sgo small{opacity:.9}.sgo .go{margin-inline-start:auto;font-size:1.5rem}.sgo .sci,.scont .sci{flex:none;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:1.5rem}
+.scont{display:flex;align-items:center;gap:12px;width:100%;text-align:start;font:inherit;cursor:pointer;border:0;color:#fff;background:linear-gradient(135deg,var(--uc),color-mix(in srgb,var(--uc) 65%,#000));margin-bottom:6px}
+.scont span{display:flex;flex-direction:column}.scont small{opacity:.85}.scont b{font-size:1.1rem}.scont em{font-style:normal;background:#fff;color:var(--uc);border-radius:99px;padding:1px 10px;align-self:flex-start;margin-top:4px;font-weight:800;font-size:.85rem}
+.sgrid .btile{cursor:default}.sgrid .btile:hover{transform:none}.slock{opacity:.5;filter:grayscale(.6)}.slock small{color:var(--mute)}
+.sst{position:absolute;top:8px;inset-inline-end:10px;font-size:.75rem;font-weight:800;border-radius:99px;padding:0 8px;background:#fff;color:var(--mute);border:1px solid var(--line)}.sst.on{color:#b45309;border-color:#fcd34d}.sst.ok{color:#15803d;border-color:#86efac}
+.sbar{display:block;width:100%;height:6px;border-radius:99px;background:color-mix(in srgb,var(--uc) 15%,#fff);overflow:hidden}.sbar i{display:block;height:100%;background:var(--uc);border-radius:99px}
+.sgrid small{color:var(--mute);font-size:.78rem}.sbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.sgrid .slock{min-height:0}
+.cards.c3{grid-template-columns:repeat(3,1fr)}@media (max-width:560px){.cards.c3{gap:8px}.cards.c3 .ccard{padding:10px 8px;text-align:center}.cards.c3 .ccard b{font-size:.9rem}.cards.c3 .ccard small{display:none}}

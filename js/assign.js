@@ -242,16 +242,20 @@
       ${E.map((q, k) => { const it = itemOf(q) || { q: "؟" }, h = ess[q];
         return `<div class="card egq" data-q="${esc(q)}"><div class="qph"><b>${k + 1}</b><span class="qty">✍️ مقالي</span><span class="small">${esc(ideaName(q))}</span></div>
           <div class="qpq">${it.q}</div>
-          ${h ? `<div class="gtb"></div><div class="board sm gink"></div>` : `<p class="gnone">لم يكتب الطالب حلاً لهذا السؤال.</p>`}
-          <details><summary>الحل النموذجي</summary>${stepHtml(it.s)}</details>
+          <div class="rvcols"><div class="rvans"><div class="rvlab">✍️ حل الطالب</div>${h ? `<div class="gtb"></div><div class="board gink"></div><button class="btn sm rvmore gmore">＋ زيادة مساحة الحل</button>` : `<p class="gnone">لم يكتب الطالب حلاً لهذا السؤال.</p>`}</div>
+            <div class="rvsol"><div class="rvlab">📘 الحل النموذجي</div>${stepHtml(it.s)}</div></div>
           <div class="gsc">الدرجة: ${[0, 1, 2, 3].map(v => `<button class="scb ${marks[q] === v ? "on" : ""}" data-v="${v}">${v}</button>`).join("")} / ${EP}</div></div>` }).join("")}
       <div class="card"><div class="err" id="ger"></div><div class="trow"><button class="btn primary lg" id="gsave">حفظ التصحيح وإرسال الدرجة</button><button class="btn" id="gnext" hidden>حفظ والتالي ⬅</button></div></div>`;
     if (PR()) PR().math(el);
     const INK = {};
     el.querySelectorAll(".egq").forEach(card => { const q = card.dataset.q, h = ess[q]; if (!h || !(window.Ink && Ink.toolbar)) return;
-      const I = new Ink(card.querySelector(".gink"), { h: (h.ink && h.ink.h) || 700, bg: h.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
-      if (h.ink) I.setBase(h.ink.s || [], h.ink.h); if (h.photo) I.setImage(h.photo);
-      if (rv[q] && rv[q].ink) I.load(rv[q].ink.s || [], Math.max(I.h, rv[q].ink.h || 0));
+      let m = 0; for (const st of [].concat((h.ink && h.ink.s) || [], (rv[q] && rv[q].ink && rv[q].ink.s) || [])) for (let i = 1; i < st.p.length; i += 2) m = Math.max(m, st.p[i]);
+      const fh = Math.max(320, Math.round(m + 110)); /* اللوح على قدر الكتابة، والزيادة بالزر */
+      const I = new Ink(card.querySelector(".gink"), { h: fh, bg: h.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
+      if (h.ink) I.setBase(h.ink.s || []); if (h.photo) I.setImage(h.photo);
+      if (rv[q] && rv[q].ink) I.load(rv[q].ink.s || [], fh);
+      I.h = Math.max(fh, I.h); I.resize();
+      card.querySelector(".gmore").onclick = () => I.more(250);
       Ink.toolbar(I, card.querySelector(".gtb"), { colors: [["#c81e1e", "أحمر"], ["#15803d", "أخضر"], ["#1d4ed8", "أزرق"]], tools: ["pen", "line", "hl", "erase"], bg: false, clear: false });
       INK[q] = I });
     el.querySelectorAll(".egq .scb").forEach(b => b.onclick = () => { const card = b.closest(".egq"); marks[card.dataset.q] = +b.dataset.v; card.querySelectorAll(".scb").forEach(x => x.classList.toggle("on", x === b)) });

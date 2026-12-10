@@ -1845,3 +1845,12 @@ body.sidecol .sd-theme .st{display:none}
 .sttop .mcpost{margin-top:10px}
 @media (max-width:560px){.sttiles,.stmini{gap:8px}.sttile{flex-direction:column;align-items:flex-start;gap:8px;padding:12px;min-height:0}.sgic{width:48px;height:48px;border-radius:14px}.sgic svg{width:26px;height:26px}.sttile b{font-size:1.05rem}.sttile small{font-size:.85rem}.stlive{flex-wrap:wrap}.stmini a{padding:6px 8px}.stmini b{font-size:.9rem}}
 .sttop .sttile .stt b,.sttop .sttile .stt small{color:#fff!important}.sttop .stlive b,.sttop .stlive small{color:#fff}.sttop .stlive .go{color:#b91c1c!important}.sttop .sttile em.on{color:#b91c1c!important}.sttop .sttile em{color:#fff}
+/* v189 — إنهاء التدريب */
+.tend{display:flex;gap:8px;justify-content:space-between;margin:0 0 10px;flex-wrap:wrap}
+.tendb{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink);white-space:nowrap}
+.tendb.end{background:linear-gradient(135deg,#dc2626,#991b1b);border:0;color:#fff}.tendb:hover{transform:translateY(-1px)}
+.tendd{position:fixed;inset:0;z-index:300;background:rgba(15,10,20,.55);display:flex;align-items:center;justify-content:center;padding:14px}.tendd[hidden]{display:none!important}
+.tendbox{background:var(--card,#fff);border-radius:18px;padding:22px;width:min(440px,100%);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.tendbox .tic{font-size:2.6rem}.tendbox h2{margin:4px 0 8px}
+.tendact{display:flex;flex-direction:column;gap:8px;margin-top:14px}.tendact .btn{justify-content:center;text-decoration:none}
+@media (max-width:560px){.tend{gap:6px}.tendb{padding:8px 4px;font-size:.84rem}.tendb.end{flex:1.35}}
+.stmini{grid-template-columns:repeat(3,1fr)}@media (max-width:560px){.stmini a{flex-direction:column;text-align:center;gap:4px}.stmini b{font-size:.78rem}}

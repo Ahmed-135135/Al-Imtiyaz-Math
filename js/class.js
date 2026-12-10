@@ -37,6 +37,8 @@
     return loading[u] = new Promise((res, rej) => { if (!cu || !cu.file) return rej(new Error("nounit")); const s = document.createElement("script"); s.src = cu.file; s.onload = () => res(UNITS[u]); s.onerror = rej; document.head.appendChild(s) });
   }
   const UCOL = { 4: "#1e40af", 5: "#6d28d9", 6: "#0f766e", 7: "#c2410c", 8: "#be185d" }, ucol = n => UCOL[+String(n).split(".")[0]] || "#334155";
+  /* ارتفاع اللوح على قدر الكتابة فقط (بدل صفحة طويلة فارغة) */
+  const fitH = L => { let m = 0; for (const S0 of L) for (const st of S0) for (let i = 1; i < st.p.length; i += 2) m = Math.max(m, st.p[i]); return Math.max(320, Math.round(m + 110)) };
   const lessonTitle = n => { const cu = (C.units || []).find(x => x.u === +String(n).split(".")[0]); const l = cu && cu.lessons.find(x => x[0] === n); return l ? l[1] : "" };
   async function lesson(n) { const U = await loadUnit(+String(n).split(".")[0]); return U.lessons[n] }
   function groups(L) { return ((L.mz && L.mz.g) || []).map((G, gi) => ({ gi, t: G.t, d: G.d, qs: G.ids.map(id => Object.assign({ id }, L.mz.q[id])).filter(q => q.q) })) }
@@ -516,17 +518,21 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const rv = s.review || {};
       d.innerHTML = `<div class="dbox rv"><div class="rvh"><b class="rvn">${esc(sname(s.code))}</b><span class="small">${fmtT(s.created_at)}</span>
           <button class="btn sm" id="anon">📺 اعرض دون اسم</button><button class="btn sm" onclick="CL.dlgx()">✕</button></div>
-        <div class="rvq">${it ? it.q : ""}</div><div id="rtb"></div><div id="rink" class="board sm"></div>
-        <details class="rvs"><summary>نموذج الحل</summary>${it ? steps(it.s) : ""}</details>
+        <div class="rvq">${it ? it.q : ""}</div>
+        <div class="rvcols"><div class="rvans"><div class="rvlab">✍️ حل الطالب</div><div id="rtb"></div><div id="rink" class="board"></div><button class="btn sm rvmore" id="rmore">＋ زيادة مساحة الحل</button></div>
+          <div class="rvsol"><div class="rvlab">📘 الحل النموذجي</div>${it ? steps(it.s) : ""}</div></div>
         <div class="rvm"><button class="mk ${rv.m === "ok" ? "on" : ""}" data-m="ok">✔ صحيح</button><button class="mk ${rv.m === "minor" ? "on" : ""}" data-m="minor">⚠ خطأ بسيط</button><button class="mk ${rv.m === "wrong" ? "on" : ""}" data-m="wrong">✖ خطأ</button>
           <span class="scg">الدرجة: ${[0, 1, 2, 3].map(k => `<button class="scb ${rv.sc === k ? "on" : ""}" data-s="${k}">${k}</button>`).join("")} / 3</span></div>
         <input class="rvnote" id="rnote" maxlength="200" placeholder="💬 ملاحظة قصيرة للطالب (اختياري) — مثال: انتبه لإشارة السالب" value="${esc(rv.note || "")}">
         <div class="dact"><button class="btn primary big" id="rsave">حفظ وإرسال للطالب</button><button class="btn" id="rnext">التالي ⬅</button></div></div>`;
       math(d);
-      const I = new Ink($("#rink"), { h: (s.ink && s.ink.h) || 700, bg: s.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
-      if (s.ink) I.setBase(s.ink.s || [], s.ink.h);
+      const fh = fitH([(s.ink && s.ink.s) || [], (rv.ink && rv.ink.s) || []]);
+      const I = new Ink($("#rink"), { h: fh, bg: s.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
+      if (s.ink) I.setBase(s.ink.s || []);
       if (s.photo) I.setImage(s.photo);
-      if (rv.ink) I.load(rv.ink.s || [], Math.max(I.h, rv.ink.h || 0));
+      if (rv.ink) I.load(rv.ink.s || [], fh);
+      I.h = Math.max(fh, I.h); I.resize();
+      $("#rmore").onclick = () => { I.more(250); $("#rink").scrollIntoView({ block: "end", behavior: "smooth" }) };
       Ink.toolbar(I, $("#rtb"), { colors: [["#c81e1e", "أحمر"], ["#15803d", "أخضر"], ["#1d4ed8", "أزرق"]], tools: ["pen", "line", "hl", "erase"], bg: false, clear: false });
       let m = rv.m || null, sc = rv.sc == null ? null : rv.sc;
       d.querySelectorAll(".mk").forEach(b => b.onclick = () => { m = b.dataset.m; d.querySelectorAll(".mk").forEach(x => x.classList.toggle("on", x === b)) });
@@ -594,7 +600,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
-      const hh = location.hash; if ((hh === "#mine" || hh === "#sh") && S.page === "home") { history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : slist() }
+      const hh = location.hash; if ((hh === "#mine" || hh === "#sh" || hh === "#pr") && S.page === "home") { history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : hh === "#pr" ? sself() : slist() }
     }
     async function tick(first) {
       if (document.hidden && !first) return;
@@ -609,7 +615,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
       const changed = key !== S.lkey; S.lkey = key; S.live = lv;
       if (lv.mode === "practice") { if (changed || first) await practice(); else if (S.page !== "pr" && S.page !== "sub") badge() }
-      else if (changed || first) { if (S.page === "pr" || first || S.page === "home") home(); else badge() }
+      else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home") home(); else badge() }
       else if (S.page === "home") badge();
     }
     function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
@@ -625,7 +631,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
-        <div class="cards"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
+        <a class="card sgo" href="#" onclick="CL.sself();return false"><span class="sci">🎯</span><span><b>تدرّب على ما شُرح</b><small>تدرّب في أي وقت على الأفكار التي شرحها الأستاذ، وتابع من حيث توقفت</small></span><span class="go">‹</span></a>
+        <div class="cards c3"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
           <a class="ccard" href="#" onclick="CL.smine();return false"><b>✍️ تصحيحاتي <span class="nb" id="revb">${S.newRev || ""}</span></b><small>حلولك المقالية وتصحيح الأستاذ عليها</small></a>
           <a class="ccard" href="./index.html"><b>🏠 المنصة</b><small>الدروس والتدريب والاختبارات</small></a></div>`;
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
@@ -637,21 +644,61 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const p = pool(L, lv.g, set), k = "cl_pr_" + code(), seed = code() + "|" + lv.lesson + "|" + lv.g + "|" + lv.seq;
       let st = LS.get(k, null);
       if (!st || st.seed !== seed || !Array.isArray(st.done)) { st = { seed, done: [] }; LS.set(k, st) }
-      S.st = st; S.p = p; S.L = L; S.G = groups(L)[lv.g]; S.set = set;
+      S.st = st; S.p = p; S.L = L; S.G = groups(L)[lv.g]; S.set = set; S.self = null;
       showItem();
     }
-    const save = () => LS.set("cl_pr_" + code(), S.st);
+    /* ---------- التدريب الذاتي: في أي وقت على الأفكار التي شُرحت (تصحيح ذاتي، لا يُرسل للأستاذ) ---------- */
+    const selfKey = (n, g) => "cl_self_" + code() + "_" + n + "_" + g;
+    async function selfPractice(n, g) {
+      if (S.live && S.live.mode === "practice") { toast("تدريب الحصة مفتوح الآن — ابدأ به أولاً"); return practice() }
+      const L = await lesson(n), p = pool(L, g, {}), seed = code() + "|self|" + n + "|" + g;
+      let st = LS.get(selfKey(n, g), null); if (!st || !Array.isArray(st.done)) { st = { seed, done: [] }; LS.set(selfKey(n, g), st) }
+      S.st = st; S.p = p; S.L = L; S.G = groups(L)[g]; S.set = {}; S.self = { n, g };
+      showItem();
+    }
+    function selfEnd() {
+      const st = S.st, W = S.W || { core: 0 }, good = st.done.filter(x => x.ok).length;
+      let d = $("#sedlg"); if (!d) { d = document.createElement("div"); d.id = "sedlg"; d.className = "dlg"; document.body.appendChild(d) } d.hidden = false;
+      d.innerHTML = `<div class="dbox center"><div style="font-size:2.4rem">🏁</div><h2>انتهى التدريب</h2><p>حللت <b>${st.done.length}</b> سؤالاً، منها <b>${good}</b> صحيحاً${W.core ? ` · أسئلة الملزمة: ${Math.min(st.done.length, W.core)} من ${W.core}` : ""}.</p><p class="small">تقدّمك محفوظ، وتكمل من حيث توقفت متى شئت.</p>
+        <div class="dact" style="flex-direction:column"><button class="btn primary big" id="se1">🎯 الأفكار</button><button class="btn" id="se2">🏠 الرئيسية</button><button class="btn" id="se3">↩ أكمل التدريب</button></div></div>`;
+      const x = () => { d.hidden = true; d.innerHTML = "" };
+      $("#se1").onclick = () => { x(); sself() }; $("#se2").onclick = () => { x(); home() }; $("#se3").onclick = x;
+    }
+    async function sself() {
+      S.page = "self"; S.self = null; bar("تدرّب على ما شُرح", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+      const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, g: (r.data || []).map(b => b.g) }), () => ({ n, g: [] }))));
+      const has = R0.filter(x => x.g.length); if (S.page !== "self") return;
+      if (!has.length) { view().innerHTML = `<div class="card center"><p>لم يشرح الأستاذ أي فكرة لفصلك بعد. بعد الشرح تظهر هنا للتدريب.</p></div>`; return }
+      const Ls = {}; for (const x of has) Ls[x.n] = await lesson(x.n);
+      const lv = S.live || {}, curOk = lv.lesson && has.some(x => x.n === lv.lesson && x.g.includes(lv.g));
+      const last = curOk ? { n: lv.lesson, g: lv.g } : { n: has[has.length - 1].n, g: Math.max(...has[has.length - 1].g) };
+      const info = (n, g) => { const p = pool(Ls[n], g, {}), st = LS.get(selfKey(n, g), null), d = st && st.done ? st.done.length : 0, core = p.core.length;
+        return { d, core, pc: core ? Math.min(100, Math.round(100 * Math.min(d, core) / core)) : 0, stt: !d ? "لم يبدأ" : d >= core ? "✓ أتمّها" : "جارٍ" } };
+      const LG = groups(Ls[last.n])[last.g], li = info(last.n, last.g);
+      view().innerHTML = `<button class="card scont" style="--uc:${ucol(last.n)}" onclick="CL.sself2('${last.n}', ${last.g})"><span class="sci">▶</span><span><small>${curOk ? "تابع من حيث وصلنا في الحصة" : "آخر فكرة شُرحت"}</small><b>الدرس ${esc(last.n)} · الفكرة ${last.g + 1}: ${esc(LG ? LG.t : "")}</b><em>${li.d ? `حللت ${li.d} سؤالاً` : "ابدأ التدريب"}</em></span></button>
+        ${has.map(x => { const G = groups(Ls[x.n]), ex = new Set(x.g);
+          return `<div class="bgl" style="--uc:${ucol(x.n)}"><b class="bgln">الدرس ${esc(x.n)} — ${esc(lessonTitle(x.n))}</b><span class="small">${ex.size} من ${G.length} ${G.length > 2 ? "أفكار" : "فكرة"} شُرحت</span></div>
+          <div class="bgrid lv2 sgrid" style="--uc:${ucol(x.n)}">${G.map(Gx => { const g = Gx.gi;
+            if (!ex.has(g)) return `<div class="btile slock"><span class="qn">الفكرة ${g + 1}</span><span class="bqt"><b>${esc(Gx.t)}</b></span><small>🔒 تُفتح بعد شرحها في الحصة</small></div>`;
+            const I = info(x.n, g);
+            return `<div class="btile sopen"><span class="qn">الفكرة ${g + 1}</span><span class="sst ${I.stt === "✓ أتمّها" ? "ok" : I.d ? "on" : ""}">${I.stt}</span><span class="bqt"><b>${esc(Gx.t)}</b></span>
+              <span class="sbar"><i style="width:${I.pc}%"></i></span><small>${Math.min(I.d, I.core)} من ${I.core} من أسئلة الملزمة</small>
+              <span class="sbtn"><button class="btn primary sm" onclick="CL.sself2('${x.n}', ${g})">🎯 تدرّب</button><button class="btn sm" onclick="CL.sboards('${x.n}', ${g})">📖 الشرح</button></span></div>` }).join("")}</div>` }).join("")}`;
+    }
+    const save = () => LS.set(S.self ? selfKey(S.self.n, S.self.g) : "cl_pr_" + code(), S.st);
     const byId = id => S.p.M.concat(S.p.E).find(x => x.id === id);
     function showItem() {
       const st = S.st, G = S.G, W = walk(S.p, S.set, st.seed, st.done, st.more), id = W.cur; S.W = W;
       S.page = "pr"; S.photo = null; S.hints = 0; S.t0 = Date.now();
-      bar("تدريب الحصة — " + (G ? G.t : ""), "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      if (S.self) bar("تدريب ذاتي — " + (G ? G.t : ""), "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      else bar("تدريب الحصة — " + (G ? G.t : ""), "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       const good = st.done.filter(x => x.ok).length;
-      const prog = `<div class="prg"><span>${st.done.length < W.core ? `أسئلة الملزمة: ${st.done.length + 1} من ${W.core}` : W.phase === "done" ? "✅ أنهيت أسئلة الملزمة" : "➕ تدريب إضافي من المنصة"}</span><span>✔ ${good} / ${st.done.length}</span></div>`;
+      const prog = (S.self ? `<div class="tend"><button class="tendb" onclick="CL.sself()">‹ رجوع</button><button class="tendb end" onclick="CL.sselfEnd()">🏁 إنهاء التدريب</button><button class="tendb" onclick="CL.shome()">🏠 الرئيسية</button></div>` : "") + `<div class="prg"><span>${st.done.length < W.core ? `أسئلة الملزمة: ${st.done.length + 1} من ${W.core}` : W.phase === "done" ? "✅ أنهيت أسئلة الملزمة" : "➕ تدريب إضافي من المنصة"}</span><span>✔ ${good} / ${st.done.length}</span></div>`;
       if (!id) {
         view().innerHTML = prog + (W.phase === "done" ? `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت أسئلة الملزمة المطلوبة.</p>
-            ${S.p.extra.length ? `<p class="small">تريد تدريباً أكثر؟ هذه أسئلة إضافية من <b>تدريبات المنصة</b> (ليست من الملزمة).</p><button class="btn primary big" id="more">➕ أريد تدريبات إضافية</button>` : ""}<p class="small">أو انتظر الفكرة التالية من الأستاذ.</p></div>`
-          : `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت كل الأسئلة المتاحة لهذه الفكرة. انتظر الفكرة التالية من الأستاذ.</p></div>`);
+            ${S.p.extra.length ? `<p class="small">تريد تدريباً أكثر؟ هذه أسئلة إضافية من <b>تدريبات المنصة</b> (ليست من الملزمة).</p><button class="btn primary big" id="more">➕ أريد تدريبات إضافية</button>` : ""}<p class="small">${S.self ? `أو <a href="#" onclick="CL.sself();return false">ارجع إلى الأفكار</a>.` : "أو انتظر الفكرة التالية من الأستاذ."}</p></div>`
+          : `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت كل الأسئلة المتاحة لهذه الفكرة. ${S.self ? `<a href="#" onclick="CL.sself();return false">ارجع إلى الأفكار</a>` : "انتظر الفكرة التالية من الأستاذ."}</p></div>`);
         const mb = $("#more"); if (mb) mb.onclick = () => { S.st.more = true; save(); showItem() };
         return;
       }
@@ -669,7 +716,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           <div class="hintb"><button class="btn sm" id="hint">💡 تلميح</button><div id="hintx"></div></div></div>
           <div class="card wcard"><div class="wh"><b>✍️ اكتب حلك هنا</b><label class="btn sm"><input type="file" accept="image/*" capture="environment" id="ph" hidden>📷 صوّر حلك من الدفتر</label></div>
           <div id="wtb"></div><div id="wink" class="board sm"></div><div id="phv" hidden></div>
-          <div class="dact"><button class="btn primary big" id="wsend">📤 أرسل الحل</button></div></div>`;
+          <div class="dact"><button class="btn primary big" id="wsend">${S.self ? "✔ قارن حلي بالحل النموذجي" : "📤 أرسل الحل"}</button></div></div>`;
         math(view());
         S.ink = new Ink($("#wink"), { h: 700, bg: "lines", color: "#111827", w: 4 });
         Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
@@ -681,6 +728,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       }
     }
     async function submit(row) {
+      if (S.self) return "self"; /* التدريب الذاتي: تصحيح ذاتي فقط، لا يُرسل للأستاذ */
       const lv = S.live;
       const full = Object.assign({ lesson: lv.lesson, g: lv.g, seq: lv.seq, qid: S.it.id, kind: S.it.kind, lvl: S.it.lvl, hints: S.hints, secs: Math.round((Date.now() - S.t0) / 1000) }, row);
       for (let a = 0; a < 3; a++) {
@@ -702,17 +750,17 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     async function sendE() {
       const ink = S.ink && !S.ink.empty() ? S.ink.data() : null;
       if (!ink && !S.photo) return toast("اكتب حلك أو صوّره أولاً");
-      const b = $("#wsend"); b.disabled = true; b.textContent = "جارٍ الإرسال…";
+      const b = $("#wsend"); b.disabled = true; b.textContent = S.self ? "…" : "جارٍ الإرسال…";
       const id = await submit({ ink, photo: S.photo || null });
       if (!id) { b.disabled = false; b.textContent = "📤 أرسل الحل"; return }
       S.page = "sub";
       const it = S.it, wc = view().querySelector(".wcard");
-      wc.innerHTML = `<div class="fb"><b>✅ وصل حلك إلى الأستاذ.</b><p>قارن حلك بنموذج الحل، ثم قيّم نفسك:</p><div class="model">${steps(it.s)}</div>
+      wc.innerHTML = `<div class="fb"><b>${S.self ? "✍️ قارن حلك بالحل النموذجي" : "✅ وصل حلك إلى الأستاذ."}</b><p>قارن حلك بنموذج الحل، ثم قيّم نفسك:</p><div class="model">${steps(it.s)}</div>
         <div class="selfq"><button class="btn ok big" data-v="1">✔ حلي صحيح</button><button class="btn no big" data-v="0">✖ أخطأت</button></div></div>`;
       math(wc);
-      wc.querySelectorAll(".selfq button").forEach(x => x.onclick = async () => { const v = x.dataset.v === "1"; wc.querySelectorAll(".selfq button").forEach(y => y.disabled = true); rpc("class_self", { p_code: code(), p_id: id, p_ok: v }).then(() => {}, () => {}); advance(v); cont() });
+      wc.querySelectorAll(".selfq button").forEach(x => x.onclick = async () => { const v = x.dataset.v === "1"; wc.querySelectorAll(".selfq button").forEach(y => y.disabled = true); if (!S.self) rpc("class_self", { p_code: code(), p_id: id, p_ok: v }).then(() => {}, () => {}); advance(v); cont() });
     }
-    function cont() { if (S.live && S.live.mode === "practice" && S.st) showItem(); else home() }
+    function cont() { if (S.self || (S.live && S.live.mode === "practice" && S.st)) showItem(); else home() }
     /* ---------- شرح الأستاذ لفصلي ---------- */
     /* شرح الأستاذ للطالب: الأفكار أولاً، وداخل كل فكرة الأسئلة التي شُرحت — الحل يظهر عند الطلب، مع «شاهد الحل يُكتب» */
     function segs(b, L) { /* تقسيم صفحات السبورة إلى مقاطع: لكل سؤال مُدرج جزؤه من الصفحة (من السؤال إلى الذي بعده) */
@@ -842,7 +890,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       start,
       next: () => cont(),
       home: () => { if (S.live && S.live.mode === "practice") showItem(); else home() },
-      goHome: home, boards, slist, mine,
+      goHome: home, boards, slist, mine, sself, selfPractice, selfEnd,
       out: async () => { if (!confirm("تسجيل الخروج من الفصل الذكي؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
     };
   })();
@@ -852,7 +900,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
-    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sout: () => Student.out()
+    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()
   });
   /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة (إلا أثناء الكتابة على السبورة) */
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
