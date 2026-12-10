@@ -10,7 +10,7 @@
     opt = opt || {};
     const I = this;
     I.opt = opt; I.edit = opt.edit !== false; I.h = opt.h || 1300; I.bg = opt.bg || "grid";
-    I.strokes = []; I.base = []; I.img = null; I.redo = []; I.tool = "pen"; I.color = opt.color || "#1d4ed8"; I.w = opt.w || 3;
+    I.strokes = []; I.base = []; I.img = null; I.redo = []; I.tool = "pen"; I.color = opt.color || "#1d4ed8"; I.w = 6; /* سُمك واحد: الأكبر */
     I.penSeen = false; I.onchange = opt.onchange || null;
     host.innerHTML = ""; host.classList.add("ink-host");
     const wrap = document.createElement("div"); wrap.className = "ink-wrap";
@@ -195,7 +195,7 @@
         ${colors.map(([c, n]) => `<button class="isw ${I.color === c ? "on" : ""}" data-c="${c}" title="${n}" style="--c:${c}"></button>`).join("")}
         <span class="ink-sep"></span>
         ${o.compact && !I._tbx ? `<button class="itb" data-a="tbx" title="أدوات أخرى">⋯<span>المزيد</span></button>` : ""}
-        ${o.compact && !I._tbx ? "" : [2, 3.5, 6].map(w => `<button class="iwd ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك"><i style="height:${w + 1}px"></i></button>`).join("")}${o.compact && I._tbx ? ["line", "axes"].map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("") : ""}
+        ${""/* سُمك واحد فقط: الأكبر */}${o.compact && I._tbx ? ["line", "axes"].map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("") : ""}
         <span class="ink-sep"></span>
         ${o.hand !== false ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
         <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button>${o.compact && !I._tbx ? "" : `<button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>`}

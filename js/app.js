@@ -1598,8 +1598,15 @@ const ASG_EP = 3; /* درجة السؤال المقالي */
 const asgIsE = qid => String(qid).split("|")[1] === "E";
 function asgItem(qid) {
   const [n, k, id] = String(qid).split("|"), L = lessonOf(n); if (!L) return null;
+  const P = String(id).split(":"), U = UNITS[+String(n).split(".")[0]], px = i => U && U.exams && (U.exams.q || []).find(x => String(x.id) === i);
+  if (k === "M") { /* اختياري من الملزمة أو من اختبارات سابقة */
+    if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.ck && q.ck.o ? { q: String(q.q).replace(/<div class="opts[^"]*">(?:<div>[\s\S]*?<\/div>)*<\/div>/, ""), o: q.ck.o, s: q.s } : null }
+    if (P[0] === "px") { const x = px(P[1]); return x && x.o ? { q: x.q, o: x.o.map((t, i) => ({ t, ok: i === x.a })), s: x.s } : null }
+    return null;
+  }
   if (k !== "E") return L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null;
-  const P = String(id).split(":");
+  if (P[0] === "bk") { const q = L.book && L.book.q && L.book.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s } : null }
+  if (P[0] === "px") { const x = px(P[1]); return x ? { essay: true, q: x.q, s: x.s } : null }
   if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s } : null }
   if (P[0] === "ex") { const I = L.ideas && L.ideas[P[1] - 1], x = I && (I.ex || []).find(y => String(y.id) === P[2]); return x ? { essay: true, q: x.q, s: x.s } : null }
   return null;

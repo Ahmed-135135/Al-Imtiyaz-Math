@@ -18,11 +18,11 @@
   function toast(t, ms) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms || 2600) }
   /* نص السؤال المُدرج في صفحة الشرح (للطالب وللعرض) */
   function qBlkS(L, id) { const q = L && L.mz && L.mz.q[id]; return q ? `<b class="qn">س${esc(q.l || "")}</b> ${q.q}` : "" }
-  function math(el) { if (el && window.renderMathInElement) try { renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} }
+  function math(el) { if (el && window.IMZ_GRAPH) try { IMZ_GRAPH.mount(el) } catch (e) {} if (el && window.renderMathInElement) try { renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} }
   const tex = t => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false }) } catch (e) { return esc(t) } };
-  const steps = s => (s || []).map(x => String(x).charAt(0) === "@" ? `<p class="stp">${String(x).slice(1)}</p>` : `<div class="stp">\\[${x}\\]</div>`).join("");
+  const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
-    $("#bar").hidden = false; $("#barTitle").textContent = title;
+    $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
     $("#barRight").innerHTML = (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "");
   }
@@ -340,6 +340,12 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (!S.board.pages || !S.board.pages.length) S.board.pages = [{ h: 1300, s: [] }];
       const LV = c.live_lesson === n && c.live_g === g && c.live_mode === "practice";
       if (!LV) await setLive({ live_lesson: n, live_g: g, live_mode: "teach" });
+      /* الرجوع لفكرة شُرحت سابقاً: اختر — أكمل على الشرح السابق أو صفحة جديدة */
+      const used = S.board.pages.map((p, i) => ({ i, k: (p.s || []).length + (p.q || []).length })).filter(x => x.k);
+      if (used.length) { S.page = used[used.length - 1].i; drawSession(); const d = $("#dlg"); d.hidden = false;
+        d.innerHTML = `<div class="dbox"><h3>📘 لهذه الفكرة شرح سابق</h3><p class="small">${S.board.pages.length === 1 ? "صفحة واحدة" : S.board.pages.length + " صفحات"} محفوظة، ويراها الطلاب في «شرح الأستاذ».</p>
+          <div class="dact" style="flex-direction:column;align-items:stretch"><button class="btn primary big" onclick="CL.dlgx();CL.page(-1)">📄 ابدأ صفحة جديدة</button>
+          <button class="btn big" onclick="CL.dlgx()">📖 أكمل على الشرح السابق (صفحة ${S.page + 1})</button></div></div>`; return }
       drawSession();
     }
     function curQ() { return S.G[S.g].qs.find(q => q.id === S.board.qid) }
@@ -372,7 +378,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         if (sp) { const Bs = (S.ink.blocks || []).slice().sort((a, b) => a.y - b.y), me = Bs.find(b => b.id === sp.dataset.sp), nx = me && Bs.find(b => b.y > me.y);
           if (nx) S.ink.insertSpace(nx.y - 15, 300); else S.ink.more(300); toast("أُضيفت مساحة لحلّ هذا السؤال ✓"); return }
         const x = e.target.closest(".qx"); if (!x) return; S.ink.setBlocks(S.ink.blocks.filter(b => b.id !== x.dataset.x)); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty() };
-      if (q && !(pg.s || []).length && !(pg.q || []).length) insertQ(q.id, true); /* سبورة جديدة: السؤال الأول يُدرج تلقائياً */
+      if (q && S.board.pages.length === 1 && !(pg.s || []).length && !(pg.q || []).length) insertQ(q.id, true); /* سبورة جديدة تماماً: السؤال الأول يُدرج تلقائياً */
       Ink.toolbar(S.ink, $("#tb"));
       if (practicing) startPoll();
     }
@@ -510,6 +516,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <details class="rvs"><summary>نموذج الحل</summary>${it ? steps(it.s) : ""}</details>
         <div class="rvm"><button class="mk ${rv.m === "ok" ? "on" : ""}" data-m="ok">✔ صحيح</button><button class="mk ${rv.m === "minor" ? "on" : ""}" data-m="minor">⚠ خطأ بسيط</button><button class="mk ${rv.m === "wrong" ? "on" : ""}" data-m="wrong">✖ خطأ</button>
           <span class="scg">الدرجة: ${[0, 1, 2, 3].map(k => `<button class="scb ${rv.sc === k ? "on" : ""}" data-s="${k}">${k}</button>`).join("")} / 3</span></div>
+        <input class="rvnote" id="rnote" maxlength="200" placeholder="💬 ملاحظة قصيرة للطالب (اختياري) — مثال: انتبه لإشارة السالب" value="${esc(rv.note || "")}">
         <div class="dact"><button class="btn primary big" id="rsave">حفظ وإرسال للطالب</button><button class="btn" id="rnext">التالي ⬅</button></div></div>`;
       math(d);
       const I = new Ink($("#rink"), { h: (s.ink && s.ink.h) || 700, bg: s.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
@@ -523,7 +530,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       $("#anon").onclick = () => d.classList.toggle("anon");
       const save = async () => {
         if (!m) { toast("اختر: صحيح أو خطأ بسيط أو خطأ"); return false }
-        const review = { m, sc, ink: I.empty() ? null : I.data() };
+        const note = ($("#rnote").value || "").trim(), review = { m, sc, ink: I.empty() ? null : I.data() }; if (note) review.note = note;
         const u = await db().from("class_subs").update({ review, reviewed_at: new Date().toISOString() }).eq("id", s.id);
         if (u.error) { toast("تعذّر الحفظ"); return false }
         const x = S.subs.find(y => y.id === s.id); if (x) { x.review = review; x.reviewed_at = new Date().toISOString() }
@@ -755,19 +762,64 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       });
     }
     /* ---------- تصحيحاتي ---------- */
+    /* قصّ الإجابة على حدود الكتابة (كتابة الطالب + قلم الأستاذ) وتكبيرها لتملأ العرض */
+    function fit(base, rvs) {
+      const all = base.concat(rvs); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const st of all) for (let i = 0; i + 1 < st.p.length; i += 2) { x0 = Math.min(x0, st.p[i]); x1 = Math.max(x1, st.p[i]); y0 = Math.min(y0, st.p[i + 1]); y1 = Math.max(y1, st.p[i + 1]) }
+      if (x0 > x1) return null;
+      const pad = 40, bw = x1 - x0 + 2 * pad, bh = y1 - y0 + 2 * pad, f = Math.max(1, Math.min(1000 / bw, 1.6)), ox = (1000 - bw * f) / 2;
+      const tr = st => Object.assign({}, st, { p: st.p.map((v, i) => i % 2 ? (v - y0 + pad) * f : (v - x0 + pad) * f + ox), w: (st.w || 3) * Math.min(f, 1.6) });
+      return { base: base.map(tr), rv: rvs.map(tr), h: Math.max(200, Math.round(bh * f)) };
+    }
+    function ideaOf(L, s) {
+      const q = String(s.qid || ""), m = q.match(/^ex:(\d+):/); if (m) return +m[1];
+      const z = q.match(/^mz:([^:]+)/); if (z && L.mz && L.mz.q[z[1]] && L.mz.q[z[1]].idea) return L.mz.q[z[1]].idea;
+      const G = groups(L)[s.g]; return G ? ideasOf(G)[0] || 1 : 1;
+    }
+    const MST = { ok: ["✔", "صحيح"], minor: ["⚠", "خطأ بسيط"], wrong: ["✖", "خطأ"], wait: ["⏳", "لم يُصحَّح بعد"] };
     async function mine() {
       S.page = "mine"; S.newRev = 0; bar("تصحيحاتي", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const all = [];
       const RR = await Promise.all(LESSONS.map(n => rpc("class_my_subs", { p_code: code(), p_lesson: n }).then(r => ({ n, d: r.data || [] }), () => ({ n, d: [] }))));
-      for (const x of RR) if (x.d.length) { const L = await lesson(x.n); x.d.forEach(s => all.push({ s, L, n: x.n })) }
+      for (const x of RR) if (x.d.length) { const L = await lesson(x.n); x.d.forEach(s => { s.at = s.at || s.created_at; all.push({ s, L, n: x.n }) }) }
       if (!all.length) { view().innerHTML = `<div class="card center"><p>لا توجد حلول مقالية بعد.</p></div>`; return }
-      view().innerHTML = all.map(({ s, L, n }, i) => { const it = pool(L, s.g, null).E.find(x => x.id === s.qid), rv = s.review;
-        return `<div class="card mcard"><div class="mh"><b>الدرس ${n} · ${esc((groups(L)[s.g] || {}).t || "")}</b><span class="rvt ${rv ? rv.m : "wait"}">${rv ? { ok: "✔ صحيح", minor: "⚠ خطأ بسيط", wrong: "✖ خطأ" }[rv.m] + (rv.sc != null ? ` · ${rv.sc}/3` : "") : "⏳ لم يُصحَّح بعد"}</span></div>
-          ${it ? `<div class="qq">${it.q}</div>` : ""}<div class="pgv" id="mv${i}"></div><details><summary>نموذج الحل</summary>${it ? steps(it.s) : ""}</details></div>` }).join("");
-      math(view());
-      all.forEach(({ s }, i) => { const host = $("#mv" + i); const I = new Ink(host, { edit: false, h: (s.ink && s.ink.h) || 500, bg: s.photo ? "plain" : "lines" });
-        if (s.ink) I.setBase(s.ink.s || [], s.ink.h); if (s.photo) I.setImage(s.photo); if (s.review && s.review.ink) I.load(s.review.ink.s || [], Math.max(I.h, s.review.ink.h || 0)) });
+      all.sort((a, b) => String(b.s.at || "").localeCompare(String(a.s.at || "")));
+      all.forEach(x => x.st = x.s.review && x.s.review.m ? x.s.review.m : "wait");
+      const done = all.filter(x => x.st !== "wait"), got = done.reduce((t, x) => t + (x.s.review.sc != null ? +x.s.review.sc : x.st === "ok" ? 3 : 0), 0), cnt = k => all.filter(x => x.st === k).length;
+      const dt = t => { if (!t) return ""; try { return new Date(t).toLocaleDateString("ar-QA-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }) } catch (e) { return "" } };
+      S.mf = S.mf || "all";
+      view().innerHTML = `<div class="card msum"><div class="msh"><div><h2>✍️ حلولك المقالية وتصحيح الأستاذ</h2><small>من حصص الفصل الذكي · آخر حل: ${dt(all[0].s.at)}</small></div>
+          ${done.length ? `<div class="mtot"><b>${got}</b><span>/ ${done.length * 3}</span><small>مجموع درجاتك فيما صُحِّح</small></div>` : ""}</div>
+          <div class="mfil">${[["all", "📋", "الكل", all.length], ["ok", "✔", "صحيح", cnt("ok")], ["minor", "⚠", "خطأ بسيط", cnt("minor")], ["wrong", "✖", "خطأ", cnt("wrong")], ["wait", "⏳", "لم يُصحَّح", cnt("wait")]].filter(f => f[0] === "all" || f[3])
+            .map(f => `<button class="mf ${f[0]} ${S.mf === f[0] ? "on" : ""}" data-f="${f[0]}">${f[1]} ${f[2]} <b>${f[3]}</b></button>`).join("")}</div></div>
+        <nav class="mnum" id="mnum"></nav><div id="mlist"></div>`;
+      const draw = () => {
+        const L2 = all.map((x, i) => Object.assign(x, { i })).filter(x => S.mf === "all" || x.st === S.mf);
+        $("#mnum").innerHTML = L2.map(x => `<button class="mn ${x.st}" data-i="${x.i}" title="${MST[x.st][1]}">${x.i + 1}</button>`).join("");
+        $("#mlist").innerHTML = L2.map(({ s, L, n, st, i }) => { const it = pool(L, s.g, null).E.find(x => x.id === s.qid), rv = s.review || {}, k = ideaOf(L, s), open = st === "minor" || st === "wrong";
+          return `<div class="card mcard st-${st}" id="mq${i}"><div class="mh"><span class="mno">س${i + 1}</span><div class="mht"><b>الدرس ${n} · ${esc((groups(L)[s.g] || {}).t || "")}</b><small>${dt(s.at)}</small></div>
+              <span class="rvt ${st}">${MST[st][0]} ${MST[st][1]}${rv.sc != null ? ` · <b>${rv.sc}/3</b>` : ""}</span></div>
+            ${it ? `<div class="qq">${it.q}</div>` : ""}
+            <div class="mgrid ${open ? "two" : ""}"><div class="mans"><div class="mlab">إجابتك${rv.ink ? ` <span class="small">· وتصحيح الأستاذ بالأحمر</span>` : ""}</div><div class="pgv mv" id="mv${i}"></div>
+                ${rv.note ? `<div class="mnote">💬 <b>ملاحظة الأستاذ:</b> ${esc(rv.note)}</div>` : ""}
+                <div class="mact"><button class="btn sm" data-full="${i}">⛶ الصفحة كاملة</button><a class="btn sm" href="index.html#/t/${n}/${k}/1">🔁 تدرّب على نفس الفكرة</a></div></div>
+              ${it ? (open ? `<div class="msol"><div class="mlab">📘 حل الأستاذ النموذجي</div>${steps(it.s)}</div>` : `<details class="msol"><summary>📘 حل الأستاذ النموذجي</summary>${steps(it.s)}</details>`) : ""}</div></div>` }).join("") || `<p class="empty">لا توجد أسئلة في هذا التصنيف.</p>`;
+        math($("#mlist"));
+        L2.forEach(({ s, i }) => paint(s, $("#mv" + i), false));
+        $("#mnum").querySelectorAll(".mn").forEach(b => b.onclick = () => { const el = $("#mq" + b.dataset.i); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }) });
+        $("#mlist").querySelectorAll("[data-full]").forEach(b => b.onclick = () => { const x = all[+b.dataset.full], host = $("#mv" + x.i), full = !host.classList.contains("full");
+          host.classList.toggle("full", full); b.textContent = full ? "🔍 اعرض الكتابة فقط" : "⛶ الصفحة كاملة"; paint(x.s, host, full) });
+      };
+      function paint(s, host, full) {
+        const rv = s.review || {}, rs = (rv.ink && rv.ink.s) || [], bs = (s.ink && s.ink.s) || [];
+        const F = !full && !s.photo ? fit(bs, rs) : null;
+        if (F) { const I = new Ink(host, { edit: false, h: F.h, bg: "lines" }); I.setBase(F.base, F.h); I.load(F.rv, F.h); I.h = F.h; I.resize(); return }
+        const I = new Ink(host, { edit: false, h: (s.ink && s.ink.h) || 500, bg: s.photo ? "plain" : "lines" });
+        if (s.ink) I.setBase(bs, s.ink.h); if (s.photo) I.setImage(s.photo); if (rv.ink) I.load(rs, Math.max(I.h, rv.ink.h || 0));
+      }
+      view().querySelectorAll(".mf").forEach(b => b.onclick = () => { S.mf = b.dataset.f; view().querySelectorAll(".mf").forEach(x => x.classList.toggle("on", x === b)); draw() });
+      draw();
     }
     return {
       start,

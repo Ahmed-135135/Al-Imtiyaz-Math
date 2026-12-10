@@ -85,26 +85,43 @@
   const PR = () => window.IMTIYAZ_PRINT;
   const lessonOf = n => { const R = PR() && PR().units, U = R && R[+String(n).split(".")[0]]; return U && U.lessons && U.lessons[n] || null };
   const isE = qid => String(qid).split("|")[1] === "E";
+  /* مصادر الأسئلة: المنصة "الدرس|الفكرة|الرقم" · الملزمة "|M|mz:" (اختياري) و"|E|mz:" (مقالي) · الكتاب "|E|bk:" · اختبارات سابقة "|M|px:" و"|E|px:" · تدريبات الفكرة "|E|ex:" */
+  const unitOf = n => { const R = PR() && PR().units; return R && R[+String(n).split(".")[0]] };
+  const pxOf = (n, id) => { const U = unitOf(n); return U && U.exams && (U.exams.q || []).find(x => String(x.id) === id) };
+  const pxSrc = x => "اختبار " + (x.y || "") + (x.k ? " " + x.k : "") + (x.no ? " · س" + x.no : "");
   function itemOf(qid) {
     const [n, k, id] = String(qid).split("|"), L = lessonOf(n); if (!L) return null;
-    if (k !== "E") { const m = L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id); return m ? Object.assign({ idea: +k }, m) : null }
     const P = String(id).split(":");
-    if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s, idea: +q.idea || 0, src: "الملزمة" } : null }
-    if (P[0] === "ex") { const I = L.ideas && L.ideas[P[1] - 1], x = I && (I.ex || []).find(y => String(y.id) === P[2]); return x ? { essay: true, q: x.q, s: x.s, idea: +P[1], src: "تدريبات الفكرة" } : null }
+    if (k === "M") {
+      if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.ck && q.ck.o ? { q: String(q.q).replace(/<div class="opts[^"]*">(?:<div>[\s\S]*?<\/div>)*<\/div>/, ""), o: q.ck.o, s: q.s, idea: +q.idea || 0, src: "الملزمة س" + (q.l || "") } : null }
+      if (P[0] === "px") { const x = pxOf(n, P[1]); return x && x.o ? { q: x.q, o: x.o.map((t, i) => ({ t, ok: i === x.a })), s: x.s, idea: 0, src: pxSrc(x) } : null }
+      return null;
+    }
+    if (k !== "E") { const m = L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id); return m ? Object.assign({ idea: +k, src: "تدريبات المنصة" }, m) : null }
+    if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s, idea: +q.idea || 0, src: "الملزمة س" + (q.l || "") } : null }
+    if (P[0] === "ex") { const I = L.ideas && L.ideas[P[1] - 1], x = I && (I.ex || []).find(y => String(y.id) === P[2]); return x ? { essay: true, q: x.q, s: x.s, idea: +P[1], src: "تدريبات المنصة" } : null }
+    if (P[0] === "bk") { const q = L.book && L.book.q && L.book.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s, idea: +q.idea || 0, src: "الكتاب س" + (q.l || "") } : null }
+    if (P[0] === "px") { const x = pxOf(n, P[1]); return x ? { essay: true, q: x.q, s: x.s, idea: 0, src: pxSrc(x) } : null }
     return null;
   }
   const ideaName = qid => { const it = itemOf(qid), L = lessonOf(String(qid).split("|")[0]); return it && L && L.ideas && L.ideas[it.idea - 1] ? L.ideas[it.idea - 1].n : "" };
+  /* بنك الاختياري: src = plat | mz | px — res = يُفضَّل في الاختيار التلقائي */
   function bank(lessons, withPrac) {
     const out = [];
-    for (const n of lessons) { const L = lessonOf(n); if (!L || !L.mcq) continue;
-      for (const k in L.mcq) (L.mcq[k] || []).forEach((x, j) => { const res = j % 4 === 2; if (res || withPrac) out.push({ qid: n + "|" + k + "|" + x.id, n, k: +k, res }) }) }
-    return out;
+    for (const n of lessons) { const L = lessonOf(n); if (!L) continue;
+      for (const k in (L.mcq || {})) (L.mcq[k] || []).forEach((x, j) => { const res = j % 4 === 2; if (res || withPrac) out.push({ qid: n + "|" + k + "|" + x.id, n, k: +k, res, src: "plat" }) });
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.ck && q.ck.o) out.push({ qid: n + "|M|mz:" + id, n, k: +q.idea || 0, res: false, src: "mz" }) }));
+      const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && x.o && x.a != null) out.push({ qid: n + "|M|px:" + x.id, n, k: 0, res: true, src: "px" }) }) }
+    const seen = new Set(); return out.filter(x => !seen.has(x.qid) && seen.add(x.qid));
   }
+  /* بنك المقالي: src = mz | bk | px | plat */
   function ebank(lessons) {
     const out = [];
     for (const n of lessons) { const L = lessonOf(n); if (!L) continue; const seen = new Set();
-      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.q && !seen.has(id)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true }) } }));
-      (L.ideas || []).forEach((I, ii) => (I.ex || []).forEach(x => out.push({ qid: n + "|E|ex:" + (ii + 1) + ":" + x.id, n, k: ii + 1, res: false }))) }
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.q && !seen.has(id)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true, src: "mz" }) } }));
+      Object.keys((L.book && L.book.q) || {}).forEach(id => { const q = L.book.q[id]; if (q && q.q) out.push({ qid: n + "|E|bk:" + id, n, k: +q.idea || 0, res: false, src: "bk" }) });
+      const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && !x.o) out.push({ qid: n + "|E|px:" + x.id, n, k: 0, res: false, src: "px" }) });
+      (L.ideas || []).forEach((I, ii) => (I.ex || []).forEach(x => out.push({ qid: n + "|E|ex:" + (ii + 1) + ":" + x.id, n, k: ii + 1, res: false, src: "plat" }))) }
     return out;
   }
   function autoPick(B0, nq) { /* توزيع متوازن على الأفكار، والمحجوزة أولاً */
@@ -113,7 +130,7 @@
     while (out.length < Math.min(nq, B0.length) && r < 2000) { const a = by[keys[r % keys.length]]; if (a.length) out.push(a.splice(Math.floor(Math.random() * Math.min(a.length, a.filter(x => x.res).length || a.length)), 1)[0].qid); r++ }
     return out;
   }
-  const stepHtml = s => (s || []).map(x => String(x).charAt(0) === "@" ? `<p>${String(x).slice(1)}</p>` : String(x).charAt(0) === "%" ? "" : `<div>\\[${x}\\]</div>`).join("");
+  const stepHtml = s => (s || []).map(x => String(x).charAt(0) === "@" ? `<p>${String(x).slice(1)}</p>` : String(x).startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(String(x), 0, false) : String(x).charAt(0) === "%" ? "" : `<div>\\[${x}\\]</div>`).join("");
   function qCard(qid, k, tools) {
     const it = itemOf(qid); if (!it) return "";
     return `<div class="qpv ${it.essay ? "es" : ""}" data-q="${esc(qid)}"><div class="qph"><b>${k + 1}</b><span class="qty">${it.essay ? "✍️ مقالي · " + EP + " درجات" : "☑️ اختياري"}</span><span class="small">الدرس ${esc(qid.split("|")[0])} · ${esc(ideaName(qid))}${it.src ? " · من " + it.src : ""}</span>${tools || ""}</div>
@@ -146,7 +163,9 @@
         <div class="trow"><button class="btn sm" id="qnew">🎲 اختيار جديد</button><label class="small"><input type="checkbox" id="qprac"> ضمّ أسئلة التدريب الاختيارية أيضاً</label></div></div>
         <p class="small">كل الطلاب يحلون <b>نفس هذه الأسئلة</b>، بترتيب مختلف للأسئلة والاختيارات. يمكنك استبدال أي سؤال أو حذفه أو إضافة غيره.</p>
         <div id="qsel"><p class="empty">اختر الدروس أولاً.</p></div>
-        <details id="qmore"><summary>＋ أسئلة أخرى متاحة من نفس الدروس</summary><div class="trow" style="margin:6px 0"><button class="btn sm on" data-rk="m">☑️ الاختياري</button><button class="btn sm" data-rk="e">✍️ المقالي</button></div><div id="qrest"></div></details></div>
+        <details id="qmore" open><summary>＋ أسئلة أخرى من نفس الدروس — اختر المصدر</summary>
+          <div class="srcs"><span>المصدر:</span>${[["all", "الكل"], ["mz", "📘 الملزمة"], ["bk", "📗 الكتاب المدرسي"], ["px", "🗂️ اختبارات سابقة"], ["plat", "💻 تدريبات المنصة"]].map(([k, t]) => `<button type="button" data-rs="${k}" class="${k === "all" ? "on" : ""}">${t}</button>`).join("")}</div>
+          <div class="srcs"><span>النوع:</span><button type="button" class="on" data-rk="m">☑️ اختيار من متعدد</button><button type="button" data-rk="e">✍️ مقالي</button></div><div id="qrest"></div></details></div>
       <div class="card"><div class="err" id="aer"></div><div class="trow"><button class="btn primary lg" id="ago">إرسال ${kind === "test" ? "الاختبار" : "الواجب"}</button><button class="btn" id="aback">إلغاء</button></div></div>`;
     /* المدة: يبدأ الآن أو موعد آخر — وينتهي بعد يوم/يومين/5 أيام/أسبوع (الساعة 9 مساءً) أو موعد آخر */
     { let du = kind === "test" ? 1 : 2; const op = el.querySelector("#aop"), dd = el.querySelector("#adu"), dx = el.querySelector("#adx");
@@ -159,7 +178,7 @@
       el.querySelectorAll("[data-du]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-du]").forEach(x => x.classList.toggle("on", x === b)); du = b.dataset.du === "c" ? "c" : +b.dataset.du; dd.hidden = du !== "c"; upd() });
       op.onchange = upd; dd.onchange = upd; upd() }
     const tl = el.querySelector("#atl"), lessons = () => [...el.querySelectorAll(".aschk input:checked")].map(x => x.value);
-    let rk = "m";
+    let rk = "m", rs = "all";
     const listOf = q => isE(q) ? "e" : "m", nIn = k => el.querySelector(k === "e" ? "#ane" : "#anq");
     const drawQ = () => {
       const L = lessons(), BM = bank(L, st.prac), BE = ebank(L), sel = new Set(st.m.concat(st.e));
@@ -170,14 +189,15 @@
         ? (st.m.length ? `<h4 class="qsec">☑️ الاختياري (${st.m.length})</h4>` + st.m.map((q, k) => qCard(q, k, tools(q))).join("") : "")
           + (st.e.length ? `<h4 class="qsec">✍️ المقالي (${st.e.length})</h4>` + st.e.map((q, k) => qCard(q, st.m.length + k, tools(q))).join("") : "")
         : `<p class="empty">${L.length ? "لا توجد أسئلة — زد العدد أو فعّل «ضمّ أسئلة التدريب»." : "اختر الدروس أولاً."}</p>`;
-      const rest = (rk === "e" ? BE : BM).filter(x => !sel.has(x.qid));
+      const rest = (rk === "e" ? BE : BM).filter(x => !sel.has(x.qid) && (rs === "all" || x.src === rs));
       el.querySelector("#qrest").innerHTML = rest.length ? rest.map((x, k) => qCard(x.qid, k, `<span class="qpt">${x.res || rk === "e" ? "" : '<span class="small">من التدريب</span>'}<button class="btn sm primary" data-ad="${esc(x.qid)}">＋ أضف</button></span>`)).join("") : `<p class="small">لا توجد أسئلة أخرى.</p>`;
-      el.querySelectorAll("[data-rk]").forEach(b => { b.classList.toggle("primary", b.dataset.rk === rk); b.onclick = () => { rk = b.dataset.rk; drawQ() } });
+      el.querySelectorAll("[data-rk]").forEach(b => { b.classList.toggle("on", b.dataset.rk === rk); b.onclick = () => { rk = b.dataset.rk; drawQ() } });
+      el.querySelectorAll("[data-rs]").forEach(b => { b.classList.toggle("on", b.dataset.rs === rs); const n = (rk === "e" ? BE : BM).filter(x => !sel.has(x.qid) && (b.dataset.rs === "all" || x.src === b.dataset.rs)).length; b.dataset.n = n; b.onclick = () => { rs = b.dataset.rs; drawQ() } });
       if (PR()) PR().math(el);
       el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const q = b.dataset.rm, k = listOf(q); st[k] = st[k].filter(x => x !== q); nIn(k).value = st[k].length; drawQ() });
       el.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => { const q = b.dataset.ad, k = listOf(q); st[k].push(q); nIn(k).value = st[k].length; drawQ() });
       el.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { const q = b.dataset.sw, k = listOf(q), B0 = k === "e" ? BE : BM, me = B0.find(x => x.qid === q) || {}, cand = B0.filter(x => !st[k].includes(x.qid));
-        const same = cand.filter(x => x.n === me.n && x.k === me.k), pool = same.length ? same : cand, pick = pool[Math.floor(Math.random() * pool.length)];
+        const same = cand.filter(x => x.n === me.n && x.k === me.k && x.src === me.src), ss = cand.filter(x => x.src === me.src), pool = same.length ? same : ss.length ? ss : cand, pick = pool[Math.floor(Math.random() * pool.length)];
         if (!pick) return alert("لا يوجد سؤال بديل في هذه الدروس."); st[k][st[k].indexOf(q)] = pick.qid; drawQ() });
     };
     const regen = () => { const L = lessons(); st.m = autoPick(bank(L, st.prac), Math.max(0, +nIn("m").value || 0)); st.e = autoPick(ebank(L), Math.max(0, +nIn("e").value || 0)); drawQ() };
