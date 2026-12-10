@@ -590,6 +590,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
+      const hh = location.hash; if ((hh === "#mine" || hh === "#sh") && S.page === "home") { history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : slist() }
     }
     async function tick(first) {
       if (document.hidden && !first) return;
@@ -614,6 +615,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const lv = S.live || {}, cls = S.me.class;
       bar("الفصل الذكي — " + cls.name, "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`);
       let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
+      if (S.page !== "home") return; /* انتقل الطالب لصفحة أخرى أثناء التحميل */
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
       view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85">🏫 فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
@@ -747,19 +749,30 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         return;
       }
       const b = rows.find(x => x.g === g); if (!b) return boards(n);
-      const Gx = G[b.g], sg = segs(b, L);
-      view().innerHTML = `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}</div>`
-        + sg.map((x, i) => `<div class="card bq"><div class="bqh"><b class="qn">${esc(x.t)}</b>${x.q ? `<div class="bqt">${noOpts(x.q)}</div>` : ""}</div>
-          <div class="bqa"><button class="btn primary" data-show="${i}">👁 اعرض حل الأستاذ</button></div><div class="bqv" id="bqv${i}" hidden></div></div>`).join("");
+      const Gx = G[b.g], sg = segs(b, L), RS = rows.slice().sort((x, y) => x.g - y.g);
+      const sk = i => "cl_seen_" + code() + "_" + n + "_" + g + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
+      const tile = (x, i) => `<button class="btile ${x.id ? "" : "wide"} ${seen(i) ? "seen" : ""}" data-i="${i}"><span class="qn">${esc(x.id ? x.t : "📖 شرح")}</span>${seen(i) ? `<i class="bok">✓</i>` : ""}
+          ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ لهذه الفكرة</span>`}<span class="bgo">👁 الحل</span></button>`;
+      view().innerHTML = `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
+          ${RS.length > 1 ? `<div class="bchips">${RS.map(r => `<button class="bchip ${r.g === g ? "on" : ""}" onclick="CL.sboards('${n}', ${r.g})">الفكرة ${r.g + 1}</button>`).join("")}</div>` : ""}</div>
+        <div class="bgrid">${sg.map(tile).join("")}</div>`;
       math(view());
-      view().querySelectorAll("[data-show]").forEach(btn => btn.onclick = () => { const i = +btn.dataset.show, host = $("#bqv" + i), x = sg[i];
-        if (!host.hidden) { host.hidden = true; btn.textContent = "👁 اعرض حل الأستاذ"; return }
-        host.hidden = false; btn.textContent = "🙈 أخفِ الحل";
-        if (!host.dataset.done) { host.dataset.done = 1; host.innerHTML = `<div class="bqtools"><button class="btn sm" data-rp>▶ شاهد الحل يُكتب</button><button class="btn sm" data-zm>⛶ تكبير</button></div><div class="pgv"></div>`;
-          const I = Ink.view(host.querySelector(".pgv"), x.page, { bg: x.page.bg || "grid", crop: true, bhtml: y => qBlkS(L, y.id), bmath: math });
-          host.querySelector("[data-rp]").onclick = e => { e.target.disabled = true; I.replay(() => e.target.disabled = false) };
-          host.querySelector("[data-zm]").onclick = e => { const z = host.classList.toggle("zoom"); e.target.textContent = z ? "✕ إغلاق التكبير" : "⛶ تكبير"; document.body.style.overflow = z ? "hidden" : "" } }
-      });
+      const open = i => {
+        const x = sg[i]; let d = $("#bov"); if (!d) { d = document.createElement("div"); d.id = "bov"; d.className = "bov"; document.body.appendChild(d) }
+        LS.set(sk(i), 1); const t = view().querySelector(`.btile[data-i="${i}"]`); if (t && !t.classList.contains("seen")) { t.classList.add("seen"); t.querySelector(".qn").insertAdjacentHTML("afterend", `<i class="bok">✓</i>`) }
+        d.innerHTML = `<div class="bovh"><b>${esc(x.id ? x.t : "شرح")}</b><span class="bovc">${i + 1} / ${sg.length}</span>
+            <button class="btn sm" data-rp>▶ شاهد الحل يُكتب</button>
+            <span class="bovn"><button class="btn sm" data-p ${i ? "" : "disabled"}>➡ السابق</button><button class="btn sm" data-n ${i < sg.length - 1 ? "" : "disabled"}>التالي ⬅</button></span>
+            <button class="btn sm bovx" data-x>✕</button></div><div class="bovb"><div class="pgv"></div></div>`;
+        d.hidden = false; document.body.style.overflow = "hidden";
+        const I = Ink.view(d.querySelector(".pgv"), x.page, { bg: x.page.bg || "grid", crop: true, bhtml: y => qBlkS(L, y.id), bmath: math });
+        d.querySelector("[data-rp]").onclick = e => { e.target.disabled = true; I.replay(() => e.target.disabled = false) };
+        d.querySelector("[data-p]").onclick = () => i && open(i - 1); d.querySelector("[data-n]").onclick = () => i < sg.length - 1 && open(i + 1);
+        d.querySelector("[data-x]").onclick = close; S._bk = e => { if (e.key === "Escape") close(); else if (e.key === "ArrowLeft" && i < sg.length - 1) open(i + 1); else if (e.key === "ArrowRight" && i) open(i - 1) };
+      };
+      const close = () => { const d = $("#bov"); if (d) { d.hidden = true; d.innerHTML = "" } document.body.style.overflow = ""; S._bk = null };
+      if (!S._bkOn) { S._bkOn = 1; document.addEventListener("keydown", e => S._bk && S._bk(e)) }
+      view().querySelectorAll(".btile").forEach(t => t.onclick = () => open(+t.dataset.i));
     }
     /* ---------- تصحيحاتي ---------- */
     /* قصّ الإجابة على حدود الكتابة (كتابة الطالب + قلم الأستاذ) وتكبيرها لتملأ العرض */

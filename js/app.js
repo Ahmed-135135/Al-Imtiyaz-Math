@@ -618,7 +618,7 @@ function renderHome() {
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const TM = TMODE(), hc = TM ? null : homeContinue(), w = weekStats(); /* المعلم: لا «تابع التدريب» ولا إحصاءات */
   setTimeout(() => { asgCard(); mycCard() }, 0);
-  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass"></div><div id="asgCard"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero">
+  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero">
       <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
         ${TM ? "" : `<div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div>`}</div>
@@ -1371,7 +1371,7 @@ const semSwitch = () => `<div class="semsw" role="tablist"><button class="${SEM 
 function renderSem1Home() {
   const R = reviewList(), F = finalsList(1), ic = ["📘", "📗", "📙"];
   setTimeout(() => { asgCard(); mycCard() }, 0);
-  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass"></div><div id="asgCard"></div>` : "") + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
+  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
     <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
     <div class="units">${R.map((U, k) => `<button class="unit u${4 + k}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
     ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
@@ -1523,15 +1523,28 @@ async function mycFetch(force) {
 }
 const mycColor = () => MYC.d && MYC.d.class ? CPAL[(MYC.d.class.sort || 0) % CPAL.length] : "#64748b";
 const mycUnseen = () => { const P0 = (MYC.d && MYC.d.posts) || [], seen = localStorage.getItem(mycKey()) || ""; return P0.filter(p => p.at > seen).length };
+/* أعلى الصفحة الرئيسية: بطاقتا «فصلي» و«اختباراتي» كبيرتين وواضحتين + اختصارا الشروح والتصحيحات */
+const GIP = { cls: '<rect x="2.5" y="3.5" width="19" height="12.5" rx="2"/><path d="M8 20.5l4-4.5 4 4.5"/><path d="M6.5 12.5l3-3 2 2 4-4.5"/>',
+  w: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.2 2.2 4.8-5"/>',
+  bk: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
+  pen: '<path d="M4 20l1.2-4.6L16 4.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14 7l3 3"/><path d="M4 20h7"/>' };
+const gicS = (k, a, b) => `<span class="sgic" style="--a:${a};--b:${b}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GIP[k]}</svg></span>`;
 async function mycCard() {
   const el = $("#myClass"); if (!el) return;
-  const d = await mycFetch(); if (!d) { el.innerHTML = ""; return }
-  const c = d.class, col = mycColor(), lv = c && c.live && c.live.mode !== "idle" && d.enabled, P0 = d.posts || [], un = mycUnseen();
-  el.innerHTML = `<div class="mycls" style="--cc:${col}">
-    <div class="mch"><span class="mci">🏫</span><div><small>فصلي</small><b>${c ? esc(c.name) : "لم يُضفك الأستاذ إلى فصل بعد"}</b></div>${c && d.enabled ? `<a class="btn sm mcgo" href="class.html">ادخل الفصل ›</a>` : ""}</div>
-    ${lv ? `<a class="mclive" href="class.html"><span>🔴 الحصة الآن${c.live.mode === "practice" ? " — تدريب الحصة مفتوح" : ""}</span><b>ادخل الحصة ›</b></a>` : ""}
-    ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}</div>`;
-  /* تنبيه عند بدء الحصة */
+  const [d, L] = await Promise.all([mycFetch(), asgFetch()]); if (!$("#myClass")) return;
+  const c = d && d.class, lv = c && c.live && c.live.mode !== "idle", P0 = (d && d.posts) || [], un = d ? mycUnseen() : 0;
+  const todo = (L || []).filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), soon = todo.map(a => new Date(a.due_at).getTime()).sort((x, y) => x - y)[0];
+  const left = t => { const h = (t - asgNow()) / 36e5; return h < 1 ? "ينتهي خلال أقل من ساعة" : h < 24 ? "ينتهي اليوم" : h < 48 ? "ينتهي غداً" : "ينتهي بعد " + Math.round(h / 24) + " أيام" };
+  el.innerHTML = `${lv ? `<a class="stlive" href="class.html"><span class="dot"></span><span><b>الأستاذ بدأ الحصة${c.live.mode === "practice" ? " — تدريب الحصة مفتوح" : ""}</b><small>${esc(c.name)}</small></span><b class="go">ادخل الآن ←</b></a>` : ""}
+    <div class="sttiles">
+      <a class="sttile cls ${lv ? "live" : ""}" href="${c ? "class.html" : "#/"}">${gicS("cls", "#14b8a6", "#0f766e")}<span class="stt"><b>فصلي</b><small>${c ? esc(c.name) : "لم يُضفك الأستاذ إلى فصل بعد"}</small>
+        <em class="${lv ? "on" : ""}">${lv ? "🔴 الحصة الآن" : "لا توجد حصة الآن"}</em></span></a>
+      <a class="sttile asg ${todo.length ? "hot" : ""}" href="#/as">${gicS("w", "#f59e0b", "#c2410c")}<span class="stt"><b>اختباراتي وواجباتي</b>
+        <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>
+        <em class="${todo.length ? "on" : ""}">${todo.length ? left(soon) : "اعرض النتائج"}</em></span>${todo.length ? `<i class="badge">${todo.length}</i>` : ""}</a>
+    </div>
+    ${c ? `<div class="stmini"><a href="class.html#sh">${gicS("bk", "#3b82f6", "#1d4ed8")}<b>شروح الأستاذ</b></a><a href="class.html#mine">${gicS("pen", "#a855f7", "#6d28d9")}<b>تصحيحاتي</b></a></div>` : ""}
+    ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}`;
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
   if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
   MYC.live = key;
@@ -1569,12 +1582,7 @@ function asgState(a) {
   if (a.retake && subs.length < 2) return "retake";
   return past ? "result" : "sent";
 }
-async function asgCard() {
-  const el = $("#asgCard"); if (!el || !asgOK()) return;
-  const L = await asgFetch(); if (!L.length) { el.innerHTML = ""; return }
-  const todo = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))).length;
-  el.innerHTML = `<button class="asgc ${todo ? "hot" : ""}" onclick="location.hash='#/as'"><span class="ai">📝</span><span><b>اختباراتي وواجباتي</b><small>${todo ? `لديك ${todo} ${todo === 1 ? "مطلوب" : "مطلوبات"} الآن` : "لا يوجد مطلوب الآن — اعرض النتائج"}</small></span>${todo ? `<i class="badge">${todo}</i>` : ""}</button>`;
-}
+async function asgCard() { /* صارت ضمن بطاقات أعلى الصفحة (mycCard) */ }
 async function renderAsgList() {
   curLesson = null; setBar("اختباراتي وواجباتي", "#/");
   if (!asgOK()) { location.hash = "#/"; return }

@@ -1824,3 +1824,24 @@ body.sidecol .sd-theme .st{display:none}
 /* v171 — تخفيف الواجهة */
 .soonline{grid-column:1/-1;font-size:.85rem;color:var(--mute);background:var(--soft,#faf7f8);border:1px dashed var(--line);border-radius:12px;padding:8px 12px;text-align:center}
 @media (max-width:900px){body.hasbnav .sd-nav .sd-item.dup{display:none}}
+/* v184 — أعلى الصفحة الرئيسية للطالب: فصلي + اختباراتي */
+.sttop{margin-bottom:12px}
+.stlive{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:10px;text-decoration:none;box-shadow:0 8px 20px rgba(220,38,38,.3)}
+.stlive span{display:flex;flex-direction:column;flex:1}.stlive small{opacity:.9}.stlive .go{background:#fff;color:#b91c1c;border-radius:12px;padding:6px 14px;white-space:nowrap}
+.stlive .dot{flex:none;width:14px;height:14px;border-radius:50%;background:#fff;animation:stp 1.2s infinite}
+@keyframes stp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+.sttiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sttile{position:relative;display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;text-decoration:none;color:#fff;min-height:112px;box-shadow:0 10px 24px rgba(0,0,0,.14);transition:transform .12s}
+.sttile:hover{transform:translateY(-2px)}.sttile.cls{background:linear-gradient(135deg,#0d9488,#115e59)}.sttile.asg{background:linear-gradient(135deg,#f59e0b,#c2410c)}
+.sttile.live{animation:stg 1.6s infinite}@keyframes stg{50%{box-shadow:0 0 0 5px rgba(220,38,38,.55),0 10px 24px rgba(0,0,0,.14)}}
+.sttile .stt{display:flex;flex-direction:column;gap:2px;min-width:0}.sttile b{font-size:1.25rem}.sttile small{font-size:.95rem;opacity:.95;font-weight:700}
+.sttile em{font-style:normal;font-size:.8rem;background:rgba(255,255,255,.2);border-radius:99px;padding:1px 10px;align-self:flex-start;margin-top:4px}.sttile em.on{background:#fff;color:#b91c1c;font-weight:800}
+.sttile .badge{position:absolute;top:10px;inset-inline-end:12px;background:#dc2626;color:#fff;border:2px solid #fff;border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;font-style:normal;font-weight:900}
+.sgic{flex:none;width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 6px 14px rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.45);position:relative;overflow:hidden;border:2px solid rgba(255,255,255,.5)}
+.sgic::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0))}.sgic svg{width:32px;height:32px;position:relative;z-index:1}
+.stmini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.stmini a{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;text-decoration:none;color:var(--ink);box-shadow:var(--sh)}
+.stmini .sgic{width:40px;height:40px;border-radius:12px;border:0}.stmini .sgic svg{width:22px;height:22px}.stmini b{font-size:1rem}
+.sttop .mcpost{margin-top:10px}
+@media (max-width:560px){.sttiles,.stmini{gap:8px}.sttile{flex-direction:column;align-items:flex-start;gap:8px;padding:12px;min-height:0}.sgic{width:48px;height:48px;border-radius:14px}.sgic svg{width:26px;height:26px}.sttile b{font-size:1.05rem}.sttile small{font-size:.85rem}.stlive{flex-wrap:wrap}.stmini a{padding:6px 8px}.stmini b{font-size:.9rem}}
+.sttop .sttile .stt b,.sttop .sttile .stt small{color:#fff!important}.sttop .stlive b,.sttop .stlive small{color:#fff}.sttop .stlive .go{color:#b91c1c!important}.sttop .sttile em.on{color:#b91c1c!important}.sttop .sttile em{color:#fff}
