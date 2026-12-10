@@ -75,7 +75,7 @@
   };
   function path(x, s, k) {
     const p = s.p; if (!p || p.length < 2) return;
-    x.strokeStyle = s.c; x.lineWidth = Math.max(1, s.w * k * (s.e ? 1 : 1)); x.lineCap = "round"; x.lineJoin = "round";
+    x.strokeStyle = s.c; x.lineWidth = Math.max(s.a ? 1 : 2, s.w * k); /* لا يقل سُمك القلم على الشاشة الصغيرة عن 2 */ x.lineCap = "round"; x.lineJoin = "round";
     x.globalAlpha = s.a || 1;
     x.beginPath(); x.moveTo(p[0] * k, p[1] * k);
     if (p.length === 2) { x.lineTo(p[0] * k + .1, p[1] * k + .1) }
@@ -169,19 +169,21 @@
         <span class="ink-sep"></span>
         ${colors.map(([c, n]) => `<button class="isw ${I.color === c ? "on" : ""}" data-c="${c}" title="${n}" style="--c:${c}"></button>`).join("")}
         <span class="ink-sep"></span>
-        ${[2, 3.5, 6].map(w => `<button class="iwd ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك"><i style="height:${w + 1}px"></i></button>`).join("")}
+        ${o.compact && !I._tbx ? `<button class="itb" data-a="tbx" title="أدوات أخرى">⋯<span>المزيد</span></button>` : ""}
+        ${o.compact && !I._tbx ? "" : [2, 3.5, 6].map(w => `<button class="iwd ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك"><i style="height:${w + 1}px"></i></button>`).join("")}${o.compact && I._tbx ? ["line", "axes"].map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("") : ""}
         <span class="ink-sep"></span>
         ${o.hand !== false ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
-        <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button><button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>
+        <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button>${o.compact && !I._tbx ? "" : `<button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>`}
         ${o.bg !== false ? `<button class="itb" data-a="bg" title="خلفية الصفحة">${I.bg === "grid" ? "▦" : I.bg === "lines" ? "☰" : "▢"}<span>الخلفية</span></button>` : ""}
-        <button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>
+        ${o.compact && !I._tbx ? "" : `<button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>`}
         ${o.clear !== false ? `<button class="itb" data-a="clear" title="مسح الصفحة">🗑<span>مسح</span></button>` : ""}
         ${o.extra || ""}
       </div>`;
     };
     el.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.a === "hand") { I.hand = !I.hand; I.cv.style.cursor = I.hand ? "grab" : "crosshair" }
+      if (b.dataset.a === "tbx") { I._tbx = 1 }
+      else if (b.dataset.a === "hand") { I.hand = !I.hand; I.cv.style.cursor = I.hand ? "grab" : "crosshair" }
       else if (b.dataset.t) { I.hand = false; I.cv.style.cursor = "crosshair"; I.tool = b.dataset.t; if (I.tool !== "erase" && I.tool !== "axes" && I.color === "#ffffff") I.color = colors[0][0] }
       else if (b.dataset.c) { I.hand = false; I.color = b.dataset.c; if (I.tool === "erase" || I.tool === "axes") I.tool = "pen" }
       else if (b.dataset.w) { I.w = +b.dataset.w; if (I.tool === "erase") I.tool = "pen" }

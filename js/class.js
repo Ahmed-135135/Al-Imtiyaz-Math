@@ -202,9 +202,7 @@
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
           return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
           <a class="ccard add" href="#/m"><b>⚙️ إدارة الفصول والطلاب</b><small>إنشاء الفصول وتوزيع الطلاب</small></a></div>
-        ${!classes.length ? `<p class="empty">لا توجد فصول بعد. ابدأ من «إدارة الفصول والطلاب».</p>` : ""}
-        <div class="card sw-card"><div><b>الفصل الذكي ${settings.enabled ? "مفعّل للطلاب" : "متوقف"}</b><small>عند الإيقاف لا يستطيع الطلاب دخول الفصل الذكي، ومنصة التدريب لا تتأثر.</small></div>
-          <button class="tgl ${settings.enabled ? "on" : ""}" onclick="CL.enable(${!settings.enabled})"><i></i></button></div>`;
+        ${!classes.length ? `<p class="empty">لا توجد فصول بعد. ابدأ من «إدارة الفصول والطلاب».</p>` : ""}`;
     }
     /* ---------- إدارة الفصول والطلاب ---------- */
     let mf = "all", mq = "", openCls = null;
@@ -578,7 +576,7 @@
       if (!d.ok) { await B.logout(); location.reload(); return }
       S.me = d;
       if (d.reviews && d.reviews.length) { LS.set("cl_rev_seen_" + code(), d.reviews[0].at); if (!first) toast("✍️ وصل تصحيح الأستاذ لحلك — افتح «تصحيحاتي»", 4500); S.newRev = (S.newRev || 0) + d.reviews.length }
-      if (!d.enabled) return msg("⏸ الفصل الذكي متوقف حالياً", "سيعمل عندما يفعّله الأستاذ.");
+      /* زر الإيقاف أُزيل: الفصل الذكي يعمل دائماً للطلاب */
       if (!d.class) return msg("⏳ لم تُضف إلى فصل بعد", "سيضيفك الأستاذ إلى فصلك، ثم تظهر لك الحصة هنا تلقائياً.");
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
       const changed = key !== S.lkey; S.lkey = key; S.live = lv;
@@ -644,8 +642,8 @@
           <div id="wtb"></div><div id="wink" class="board sm"></div><div id="phv" hidden></div>
           <div class="dact"><button class="btn primary big" id="wsend">📤 أرسل الحل</button></div></div>`;
         math(view());
-        S.ink = new Ink($("#wink"), { h: 700, bg: "lines", color: "#111827", w: 3 });
-        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "line", "erase", "axes"], bg: false });
+        S.ink = new Ink($("#wink"), { h: 700, bg: "lines", color: "#111827", w: 4 });
+        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
         $("#hint").onclick = () => { S.hints++; const s = it.s || []; $("#hintx").innerHTML = steps(s.slice(0, Math.min(S.hints, Math.max(1, s.length - 1)))); math($("#hintx")) };
         $("#ph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { S.photo = await photoData(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
           $("#phv").hidden = false; $("#phv").innerHTML = `<img src="${S.photo}" alt="صورة الحل"><button class="btn sm" id="phx">✕ إزالة الصورة والكتابة على الشاشة</button>`; $("#wink").hidden = true; $("#wtb").hidden = true;

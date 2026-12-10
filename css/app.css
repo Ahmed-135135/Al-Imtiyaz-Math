@@ -1821,3 +1821,6 @@ body.sidecol .sd-theme .st{display:none}
   body.hasbnav .sact,body.hasbnav .wbar{bottom:64px}
 }
 @media print{.bnav,.bar-home{display:none!important}}
+/* v171 — تخفيف الواجهة */
+.soonline{grid-column:1/-1;font-size:.85rem;color:var(--mute);background:var(--soft,#faf7f8);border:1px dashed var(--line);border-radius:12px;padding:8px 12px;text-align:center}
+@media (max-width:900px){body.hasbnav .sd-nav .sd-item.dup{display:none}}

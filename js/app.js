@@ -401,7 +401,7 @@ function renderSide() {
     </div>
     <div class="sd-theme"><span class="si">🎨</span><span class="st">شكل المنصة<span class="thsw"><button class="${themeNow() === "new" ? "on" : ""}" onclick="A.theme('new')">الجديد</button><button class="${themeNow() === "classic" ? "on" : ""}" onclick="A.theme('classic')">السابق</button></span></span></div>
     <nav class="sd-nav">
-      <a class="sd-item ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si">🏠</span><span class="st">الرئيسية</span></a>
+      <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si">🏠</span><span class="st">الرئيسية</span></a>
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
         if (!U) return `<div class="sd-unit soon"><span class="si">${ic[cu.u]}</span><span class="st">${esc(cu.name)}<small>قريباً</small></span></div>`;
@@ -410,8 +410,8 @@ function renderSide() {
             const pc = lessonPct(n);
             return `<a class="sd-l ${n === routeLesson ? "on" : ""} ${n === cur && n !== routeLesson ? "cur" : ""}" href="#/l/${n}"><span class="ln">${pc >= 100 ? "✓" : n}</span><span class="lt">${esc(t)}<span class="lp"><i style="width:${pc}%"></i></span></span></a>` }).join("")}${U.exams ? `<a class="sd-l sd-x ${location.hash.indexOf("#/x/" + cu.u) === 0 ? "on" : ""}" href="#/x/${cu.u}"><span class="ln">📝</span><span class="lt">أسئلة اختبارات سابقة<span class="lp"><i style="width:${examPct(cu.u)}%"></i></span></span></a>` : ""}</div>` : ""}</div>`;
       }).join("")}
-      <a class="sd-item sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
-      ${asgOK() ? `<a class="sd-item sd-cls" id="sdClass" href="class.html"><span class="si">🏫</span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
+      <a class="sd-item dup sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
+      ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si">🏫</span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
     </nav>
     <button class="sd-out" onclick="A.logout()"><span class="si">🚪</span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
@@ -625,23 +625,18 @@ function renderHome() {
       ${TM ? "" : `<div class="lprog"><i style="width:${pct}%"></i></div>`}
       ${hc ? `<a class="contbig" href="${hc.h}"><span class="cbi">▶</span><span><b>تابع التدريب</b><small>${esc(hc.label)}</small></span></a>` : ""}
     </div>
-    ${TM ? "" : `<div class="wstats">
-      <div><b>${w.days}</b><small>${w.days === 1 ? "يوم تدريب" : "أيام تدريب"} هذا الأسبوع</small></div>
-      <div><b>${w.min}</b><small>دقيقة تدريب هذا الأسبوع</small></div>
-      <div><b>${w.ideas}</b><small>سؤالاً حللته صحيحاً</small></div>
-    </div>`}
-    ${TM ? "" : `<button class="mecard" onclick="location.hash='#/me'"><span class="ico3d">📊</span><span class="ln"><b>تقريري ودفتر أخطائي</b><small>${errList().length ? (errList().length === 1 ? "خطأ واحد ينتظر" : errList().length === 2 ? "خطآن ينتظران" : errList().length + (errList().length > 10 ? " خطأً تنتظر" : " أخطاء تنتظر")) + " إعادة التدريب" : "مستواك في كل فكرة ونتائج اختباراتك"}</small></span>${errList().length ? `<span class="errb lg">${errList().length}</span>` : ""}<span class="go">‹</span></button>`}
+    <!-- الإحصاءات ودفتر الأخطاء انتقلت إلى «تقريري» (الشريط السفلي والقائمة) -->
     ${installHtml()}
     <div class="units">${C.units.map(cu => {
       const U = UNITS[cu.u], ic = { 4: "📘", 5: "📗", 6: "📙", 7: "📕", 8: "📒" }[cu.u] || "📘";
-      if (!U) return `<div class="unit soon u${cu.u}"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b><small>⏳ قريباً</small></div>`;
+      if (!U) return "";
       const ns = Object.keys(U.lessons);
       if (!ns.length) { const xp = examPct(cu.u); return `<button class="unit u${cu.u}" onclick="location.hash='#/u/${cu.u}'"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b>
         <small>⏳ الدروس قريباً · 📝 ${U.exams ? U.exams.q.length : 0} سؤالاً من الاختبارات</small><div class="prog"><i style="width:${xp}%"></i></div></button>` }
       const up = Math.round(ns.reduce((a, n) => a + lessonPct(n), 0) / ns.length);
       return `<button class="unit u${cu.u}" onclick="location.hash='#/u/${cu.u}'"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b>
         <small>${ns.length} دروس · أنجزت ${up}%</small><div class="prog"><i style="width:${up}%"></i></div></button>`;
-    }).join("")}${finalsList().length ? `<button class="unit ufin" onclick="location.hash='#/fe'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الثاني</b>
+    }).join("")}${C.units.some(cu => !UNITS[cu.u]) ? `<div class="soonline">⏳ قريباً: ${C.units.filter(cu => !UNITS[cu.u]).map(cu => esc(cu.name)).join(" · ")}</div>` : ""}${finalsList().length ? `<button class="unit ufin" onclick="location.hash='#/fe'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الثاني</b>
         <small>${finalsList().length} اختبارات · ${finalsList()[0].u} – ${finalsList()[finalsList().length - 1].u}</small><div class="prog"><i style="width:${Math.round(finalsList().reduce((a, U) => a + examPct(U.u), 0) / finalsList().length)}%"></i></div></button>` : ""}</div>`;
 }
 
@@ -867,7 +862,7 @@ function solveHtml() {
             <button data-c="#111111"><span class="sw" style="background:#111"></span> أسود</button>
             <button data-c="#1f4fd8"><span class="sw" style="background:#1f4fd8"></span> أزرق</button>
             <button data-c="#c0392b"><span class="sw" style="background:#c0392b"></span> أحمر</button></div>
-          <div class="pm-lbl">السُمك</div><div class="pm-row"><button data-w="2.5">رفيع</button><button data-w="5">سميك</button></div>
+          <div class="pm-lbl">السُمك</div><div class="pm-row"><button data-w="3.5">عادي</button><button data-w="5.5">سميك</button></div>
         </div></div>
       <button id="eraser">🧽 ممحاة</button><button id="undo">↶ تراجع</button><button id="clr">🗑 مسح</button>
       <button id="pan" title="الإصبع يمرّر الصفحة، والقلم الإلكتروني فقط يكتب">✋ تمرير بالإصبع</button>
@@ -883,7 +878,7 @@ function solveHtml() {
 
 /* ---------- لوح الكتابة ---------- */
 /* الوضع الافتراضي على الأجهزة اللمسية: التمرير بالإصبع، ويتحوّل للكتابة عند اختيار القلم */
-const TOOL = { c: "#111111", w: 2.5, e: false }; let PAN = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer:coarse)").matches, ro = null;
+const TOOL = { c: "#111111", w: 3.5, e: false }; /* قلم أسمك مثل سبورة الشرح */ let PAN = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer:coarse)").matches, ro = null;
 function mountSolve() {
   const k = CUR.key; const A0 = ANS[k] || (ANS[k] = { s: [], H: 192, tx: [""], ink: null, show: false, hint: 0 });
   CUR.A = A0; const a = att(k); TOOL.e = false; /* سؤال جديد يبدأ بلا ممحاة */
@@ -1689,8 +1684,8 @@ function asgDraw() {
     <div class="qnavq" style="justify-content:center"><button class="btn ${left ? "" : "primary"} lg" onclick="A.agSend()">📤 سلّم ${Z.a.kind === "test" ? "الاختبار" : "الواجب"}</button></div></div>`;
   math(view());
   if (it.essay) {
-    if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "lines", color: "#111827", w: 3 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
-      Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "line", "erase", "axes"], bg: false });
+    if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "lines", color: "#111827", w: 4 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
+      Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
       let tm = null; Z.I.onchange = () => { clearTimeout(tm); tm = setTimeout(asgKeepE, 2500) } }
     $("#asgph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; let d; try { d = await asgPhoto(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
       Z.ess[q.qid] = { ink: null, photo: d }; Z.dirty[q.qid] = 1; asgDraw(); asgSaveE() };
