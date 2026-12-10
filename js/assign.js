@@ -124,7 +124,7 @@
     view = "new";
     el.innerHTML = `<p class="empty">جارٍ تحميل بنك الأسئلة…</p>`;
     try { if (PR()) await PR().loadUnits() } catch (e) {}
-    const now = new Date(), due = new Date(now.getTime() + (kind === "test" ? 1 : 3) * 864e5); due.setHours(21, 0, 0, 0);
+    const now = new Date(), due = new Date(now.getTime() + (kind === "test" ? 1 : 2) * 864e5); due.setHours(21, 0, 0, 0);
     const units = (C.units || []).filter(u => u.lessons && u.lessons.length);
     const st = { m: [], e: [], prac: false };
     el.innerHTML = `<div class="card asnew"><h1 class="pt">${kind === "test" ? "📝 اختبار جديد" : "📚 واجب جديد"}</h1>
@@ -135,8 +135,11 @@
       <div class="asgrid"><label class="small">☑️ أسئلة اختيارية<input class="inp" type="number" id="anq" min="0" max="30" value="${kind === "test" ? 8 : 6}"></label>
         <label class="small">✍️ أسئلة مقالية<input class="inp" type="number" id="ane" min="0" max="6" value="${kind === "test" ? 1 : 2}"></label>
         ${kind === "test" ? `<label class="small">المدة بالدقائق<input class="inp" type="number" id="amin" min="5" max="180" value="25"></label>` : ""}
-        <label class="small">يبدأ<input class="inp" type="datetime-local" id="aop" value="${local(now)}"></label>
-        <label class="small">آخر موعد<input class="inp" type="datetime-local" id="adu" value="${local(due)}"></label></div>
+        </div>
+      <div class="dur"><span>يبدأ:</span><button type="button" data-op="now" class="on">الآن</button><button type="button" data-op="c">موعد آخر</button><input class="inp sm" type="datetime-local" id="aop" value="${local(now)}" hidden></div>
+      <div class="dur"><span>ينتهي بعد:</span>${[[1, "يوم"], [2, "يومين"], [5, "5 أيام"], [7, "أسبوع"]].map(([d, t]) => `<button type="button" data-du="${d}" class="${d === (kind === "test" ? 1 : 2) ? "on" : ""}">${t}</button>`).join("")}<button type="button" data-du="c">موعد آخر</button><input class="inp sm" type="datetime-local" id="adu" value="${local(due)}" hidden></div>
+      <p class="small dux" id="adx"></p>
+      <p class="small">🔒 يُغلق تلقائياً عندما يسلّم كل الطلاب، دون انتظار نهاية المدة، وتظهر لهم النتائج.</p>
       <p class="small">الاختياري يُصحَّح تلقائياً (درجة لكل سؤال). المقالي يحله الطالب بالكتابة على الشاشة أو بتصوير دفتره، وتصحّحه أنت بالقلم الأحمر (${EP} درجات لكل سؤال).</p>
       </div>
       <div class="card"><div class="trow" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h3 style="margin:0">👁 معاينة الأسئلة <span id="qcnt" class="small"></span></h3>
@@ -145,6 +148,16 @@
         <div id="qsel"><p class="empty">اختر الدروس أولاً.</p></div>
         <details id="qmore"><summary>＋ أسئلة أخرى متاحة من نفس الدروس</summary><div class="trow" style="margin:6px 0"><button class="btn sm on" data-rk="m">☑️ الاختياري</button><button class="btn sm" data-rk="e">✍️ المقالي</button></div><div id="qrest"></div></details></div>
       <div class="card"><div class="err" id="aer"></div><div class="trow"><button class="btn primary lg" id="ago">إرسال ${kind === "test" ? "الاختبار" : "الواجب"}</button><button class="btn" id="aback">إلغاء</button></div></div>`;
+    /* المدة: يبدأ الآن أو موعد آخر — وينتهي بعد يوم/يومين/5 أيام/أسبوع (الساعة 9 مساءً) أو موعد آخر */
+    { let du = kind === "test" ? 1 : 2; const op = el.querySelector("#aop"), dd = el.querySelector("#adu"), dx = el.querySelector("#adx");
+      const fmtL = v => { try { return new Date(v).toLocaleString("ar-QA-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) } catch (e) { return v } };
+      const upd = () => { const o = el.querySelector("[data-op].on").dataset.op === "now" ? new Date() : new Date(op.value);
+        if (du !== "c") { const d = new Date(o.getTime() + du * 864e5); d.setHours(21, 0, 0, 0); dd.value = local(d) }
+        if (el.querySelector("[data-op].on").dataset.op === "now") op.value = local(new Date());
+        dx.textContent = "يبدأ " + (el.querySelector("[data-op].on").dataset.op === "now" ? "الآن" : fmtL(op.value)) + " · ينتهي " + fmtL(dd.value) };
+      el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-op]").forEach(x => x.classList.toggle("on", x === b)); op.hidden = b.dataset.op === "now"; upd() });
+      el.querySelectorAll("[data-du]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-du]").forEach(x => x.classList.toggle("on", x === b)); du = b.dataset.du === "c" ? "c" : +b.dataset.du; dd.hidden = du !== "c"; upd() });
+      op.onchange = upd; dd.onchange = upd; upd() }
     const tl = el.querySelector("#atl"), lessons = () => [...el.querySelectorAll(".aschk input:checked")].map(x => x.value);
     let rk = "m";
     const listOf = q => isE(q) ? "e" : "m", nIn = k => el.querySelector(k === "e" ? "#ane" : "#anq");
@@ -179,7 +192,7 @@
     el.querySelector("#ago").onclick = async () => {
       const L = lessons(), er = el.querySelector("#aer"), q = st.m.concat(st.e);
       const row = { kind, title: tl.value.trim(), lessons: L, qids: q, nq: q.length, minutes: kind === "test" ? Math.max(5, +el.querySelector("#amin").value || 25) : null,
-        class_id: el.querySelector("#acl").value || null, opens_at: new Date(el.querySelector("#aop").value).toISOString(), due_at: new Date(el.querySelector("#adu").value).toISOString() };
+        class_id: el.querySelector("#acl").value || null, opens_at: el.querySelector("[data-op].on").dataset.op === "now" ? new Date().toISOString() : new Date(el.querySelector("#aop").value).toISOString(), due_at: new Date(el.querySelector("#adu").value).toISOString() };
       if (!L.length) return er.textContent = "اختر درساً واحداً على الأقل.";
       if (!q.length) return er.textContent = "لا توجد أسئلة مختارة.";
       if (!row.title) return er.textContent = "اكتب العنوان.";

@@ -228,3 +228,15 @@ details.cu>summary::before{content:"‹";font-weight:900;color:var(--p);transiti
 details.cu>summary b{color:var(--p)}details.cu>summary small{color:var(--mute)}
 details.cu .cards{margin:4px 0 10px}
 .ccard.cont{border:2px solid var(--p)}
+/* v180 — صفحة الفصل: خمس أيقونات زجاجية، ولوحة واحدة تحتها */
+.cico{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 12px}
+.cico button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink);box-shadow:0 3px 12px rgba(20,30,60,.06);transition:transform .12s}
+.cico button:hover{transform:translateY(-2px)}.cico button.on{border-color:var(--p);box-shadow:0 0 0 2px var(--p) inset,0 6px 16px rgba(20,30,60,.12)}
+.cico b{font-size:.92rem}.cico small{font-size:.72rem;color:var(--mute)}
+.gic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 6px 14px color-mix(in srgb,var(--b) 40%,transparent),inset 0 2px 0 rgba(255,255,255,.45);position:relative;overflow:hidden}
+.gic::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0))}.gic svg{width:28px;height:28px;position:relative;z-index:1}
+@media (max-width:620px){.cico{grid-template-columns:repeat(5,1fr);gap:6px}.cico button{padding:8px 2px;border-radius:12px}.gic{width:40px;height:40px;border-radius:12px}.gic svg{width:22px;height:22px}.cico b{font-size:.72rem}.cico small{display:none}}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 2px 6px}.lg{padding:1px 10px;border-radius:99px;border:1.5px solid var(--line)}.lg.cur{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#422006;border-color:transparent}.lg.done{background:#dcfce7;color:#166534;border-color:#86efac}
+.ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;box-shadow:0 6px 16px rgba(245,158,11,.25)}.ccard.ls.lcur small{color:#92400e;font-weight:800}.ccard.ls.lcur .ln{background:#f59e0b;color:#fff}
+.ccard.ls.ldone{background:#f0fdf4;border-color:#86efac}.ccard.ls.ldone small{color:#15803d;font-weight:800}.ccard.ls.ldone .ln{background:#16a34a;color:#fff}
+details.cu>summary em{margin-inline-start:auto;font-style:normal;font-size:.78rem;font-weight:800;color:#15803d;background:#dcfce7;border-radius:99px;padding:0 8px}

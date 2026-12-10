@@ -123,33 +123,44 @@
     if (hit) { this.strokes = keep; this.draw(); this._chg() }
   };
   P.axes = function (cx, cy) {
-    const c = "#111827", w = 2.2, L = 170, a = 12;
+    const c = "#111827", w = 2.2, L = 170, a = 12, g = "ax" + Date.now().toString(36), n0 = this.strokes.length;
     this.strokes.push({ c, w, p: [cx - L, cy, cx + L, cy] }, { c, w, p: [cx, cy + L, cx, cy - L] },
       { c, w, p: [cx + L - a, cy - a * .7, cx + L, cy, cx + L - a, cy + a * .7] }, { c, w, p: [cx - a * .7, cy - L + a, cx, cy - L, cx + a * .7, cy - L + a] });
     for (let i = -4; i <= 4; i++) { if (!i) continue; const t = cx + i * 38, u = cy - i * 38; this.strokes.push({ c, w: 1.6, p: [t, cy - 5, t, cy + 5] }, { c, w: 1.6, p: [cx - 5, u, cx + 5, u] }) }
+    for (let i = n0; i < this.strokes.length; i++) this.strokes[i].g = g;
     this.draw(); this._chg();
+  };
+  /* المحاور تتحرك: الضغط قرب مركزها بأداة المحاور ثم السحب */
+  P._axAt = function (pt) {
+    const seen = {};
+    for (const s of this.strokes) { if (!s.g || seen[s.g] || s.p.length !== 4 || s.p[1] !== s.p[3]) continue; seen[s.g] = 1;
+      const cx = (s.p[0] + s.p[2]) / 2, cy = s.p[1]; if (Math.abs(pt[0] - cx) < 60 && Math.abs(pt[1] - cy) < 60) return s.g }
+    return null;
   };
   P._bind = function () {
     const I = this, cv = I.cv;
     cv.style.touchAction = "none";
-    let id = null, start = null, scrollY0 = 0, sy = 0, scroller = null;
+    let id = null, start = null, scrollY0 = 0, sy = 0, scroller = null, mv = null;
     const findScroller = () => { let e = I.host; while (e && e !== document.body) { const o = getComputedStyle(e).overflowY; if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e; e = e.parentElement } return document.scrollingElement };
     cv.addEventListener("pointerdown", e => {
       if (e.pointerType === "pen") I.penSeen = true;
-      if ((e.pointerType === "touch" && I.penSeen) || (I.hand && e.pointerType !== "pen")) { // إصبع بعد استخدام القلم، أو وضع «تحريك» = تمرير الصفحة بلا كتابة
+      if ((e.pointerType === "touch" && I.penSeen) || I.hand) { // إصبع بعد استخدام القلم، أو وضع «تحريك» (بالإصبع أو القلم) = تمرير الصفحة بلا كتابة
+        e.preventDefault();
         scroller = findScroller(); sy = e.clientY; scrollY0 = scroller.scrollTop; id = "scroll" + e.pointerId; cv.setPointerCapture(e.pointerId); return;
       }
       if (id !== null) return;
       e.preventDefault(); cv.setPointerCapture(e.pointerId); id = e.pointerId; I.redo = [];
       const pt = I._pt(e); start = pt;
       if (I.tool === "erase") { I._erase(pt); return }
-      if (I.tool === "axes") { I.axes(pt[0], pt[1]); id = null; return }
+      if (I.tool === "axes") { const g = I._axAt(pt); if (g) { mv = { g, x: pt[0], y: pt[1] }; return } I.axes(pt[0], pt[1]); id = null; return }
       I.cur = { c: I.color, w: I.tool === "hl" ? 18 : I.w, p: pt.slice() }; if (I.tool === "hl") I.cur.a = .3;
       I.draw();
     });
     cv.addEventListener("pointermove", e => {
       if (id === "scroll" + e.pointerId) { scroller.scrollTop = scrollY0 - (e.clientY - sy); return }
       if (e.pointerId !== id) return;
+      if (mv) { const pt = I._pt(e), dx = pt[0] - mv.x, dy = pt[1] - mv.y; mv.x = pt[0]; mv.y = pt[1];
+        for (const st of I.strokes) if (st.g === mv.g) for (let i = 0; i < st.p.length; i += 2) { st.p[i] += dx; st.p[i + 1] += dy } I.draw(); return }
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ev of evs) {
         const pt = I._pt(ev);
@@ -164,6 +175,7 @@
     const end = e => {
       if (id === "scroll" + e.pointerId) { id = null; return }
       if (e.pointerId !== id) return; id = null;
+      if (mv) { mv = null; I._chg(); return }
       if (I.cur) { if (I.cur.p.length >= 2) I.strokes.push(I.cur); I.cur = null; I.draw(); I._chg() }
       // الكتابة قرب نهاية الصفحة: أضف مساحة تلقائياً
       if (start && I.opt.autoGrow !== false) { const r = I._pt(e); if (r[1] > I.h - 160) I.more(400) }
@@ -175,10 +187,10 @@
     o = o || {};
     const colors = o.colors || [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]];
     const tools = o.tools || ["pen", "line", "hl", "erase", "axes"];
-    const TN = { pen: ["✏️", "قلم"], line: ["📏", "خط مستقيم"], hl: ["🖍", "تظليل"], erase: ["🧽", "ممحاة"], axes: ["✛", "محاور"] };
+    const TN = { pen: ["✏️", "قلم"], line: ["📏", "خط مستقيم"], hl: ["🖍", "تظليل"], erase: ["🧽", "ممحاة"], axes: ["✛", "محاور"] }, TT = { axes: "محاور: اضغط لإضافتها، واسحب مركزها لتحريكها" };
     const draw = () => {
       el.innerHTML = `<div class="ink-tb">
-        ${tools.map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("")}
+        ${tools.map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TT[t] || TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("")}
         <span class="ink-sep"></span>
         ${colors.map(([c, n]) => `<button class="isw ${I.color === c ? "on" : ""}" data-c="${c}" title="${n}" style="--c:${c}"></button>`).join("")}
         <span class="ink-sep"></span>

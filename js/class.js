@@ -260,13 +260,22 @@
       const c = classes.find(x => x.id === cid); if (!c) { location.hash = "#/"; return }
       bar(c.name, "#/");
       const mem = memOf(cid);
-      view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${c.live_lesson ? ` · آخر حصة: الدرس ${esc(c.live_lesson)}` : ""}</p></div>
+      const bq = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
+      const BR = bq.data || [], DONE = new Set(BR.map(r => r.lesson)), cur = c.live_lesson && LESSONS.includes(c.live_lesson) ? c.live_lesson : null;
+      const IP = { go: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>', brd: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
+        mem: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M15.8 14.3c2.6.1 4.6 1.7 5.2 4.7"/>',
+        asg: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.2 2.2 4.8-5"/>', msg: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/>' };
+      const IC = { go: ["#3b82f6", "#1d4ed8"], brd: ["#a855f7", "#6d28d9"], mem: ["#f59e0b", "#c2410c"], asg: ["#22c55e", "#15803d"], msg: ["#14b8a6", "#0f766e"] };
+      const gi = k => `<span class="gic" style="--a:${IC[k][0]};--b:${IC[k][1]}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IP[k]}</svg></span>`;
+      const T5 = [["go", "ابدأ الحصة", cur ? "من حيث توقفت" : "اختر الدرس"], ["brd", "الشروحات", BR.length ? BR.length + " محفوظ" : "لا يوجد بعد"], ["mem", "الطلاب", mem.length + " طالباً"], ["asg", "اختبار وواجب", "أرسل للفصل"], ["msg", "رسالة", "للطلاب"]];
+      const lcard = ([n, t]) => { const isC = n === cur, isD = DONE.has(n);
+        return `<a class="ccard ls ${isC ? "lcur" : isD ? "ldone" : ""}" href="#/s/${cid}/${n}/${isC && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${isC ? "▶ نبدأ من هنا" + (c.live_g != null ? " — الفكرة " + (c.live_g + 1) : "") : isD ? "✓ تم شرحه" : "ابدأ الشرح"}</small></a>` };
+      view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${cur ? ` · آخر حصة: الدرس ${esc(cur)}` : ""}</p></div>
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
-        <h3 class="sec">ابدأ الحصة — اختر الدرس</h3>
-        ${c.live_lesson && LESSONS.includes(c.live_lesson) ? `<div class="cards"><a class="ccard ls cont" href="#/s/${cid}/${c.live_lesson}/${c.live_g != null ? c.live_g : 0}"><span class="ln">${c.live_lesson}</span><b>${esc(lessonTitle(c.live_lesson))}</b><small>▶ تابع من حيث توقفت</small></a></div>` : ""}
-        ${UNITS_C.map(cu => `<details class="cu" ${String(c.live_lesson || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small></summary>
-          <div class="cards">${cu.lessons.map(([n, t]) => `<a class="ccard ls" href="#/s/${cid}/${n}/${c.live_lesson === n && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${c.live_lesson === n ? "تابع من حيث توقفت" : "ابدأ الشرح"}</small></a>`).join("")}</div></details>`).join("")}
-        <div class="ctabs"><button data-ct="mem">👥 الطلاب <i>${mem.length}</i></button><button data-ct="asg">📝 اختبار أو واجب</button><button data-ct="msg">📢 رسالة <i id="ctmsg" hidden></i></button><button data-ct="brd">📘 الشروحات <i id="ctbrd" hidden></i></button></div>
+        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${gi(k)}<b>${t}</b><small ${k === "msg" ? 'id="ctmsg"' : ""}>${d}</small></button>`).join("")}</div>
+        <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
+          ${UNITS_C.map(cu => `<details class="cu" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
+            <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
         <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
@@ -275,21 +284,22 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
           <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>
         </div><div class="ctp" data-ct="brd" hidden><h3 class="sec">📘 شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div></div>`;
-      view().querySelectorAll(".ctabs [data-ct]").forEach(b => b.onclick = () => { const k = b.dataset.ct, on = !b.classList.contains("on");
-        view().querySelectorAll(".ctabs [data-ct]").forEach(x => x.classList.toggle("on", on && x === b)); view().querySelectorAll(".ctp").forEach(p => p.hidden = !(on && p.dataset.ct === k)) });
+      const showP = (k, scroll) => { view().querySelectorAll("#cico [data-ct]").forEach(x => x.classList.toggle("on", x.dataset.ct === k)); view().querySelectorAll(".ctp").forEach(p => p.hidden = p.dataset.ct !== k); S.cpanel = k;
+        if (scroll) { const r = $("#cico").getBoundingClientRect(), top = scrollY + r.top - (document.querySelector(".bar") ? document.querySelector(".bar").offsetHeight + 8 : 8); window.scrollTo({ top, behavior: "smooth" }) } };
+      view().querySelectorAll("#cico [data-ct]").forEach(b => b.onclick = () => showP(b.dataset.ct, true));
+      showP(S.cpanel && S.cpcls === cid ? S.cpanel : "go", false); S.cpcls = cid;
       const cnt = (id, n) => { const e = $(id); if (e) { e.hidden = !n; e.textContent = n } };
       const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
         if (r.error) { el2.innerHTML = `<p class="small">لتفعيل الرسائل نفّذ ملف supabase_class_posts.sql في Supabase.</p>`; return }
-        const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15); cnt("#ctmsg", L.length);
+        const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15); { const e = $("#ctmsg"); if (e) e.textContent = L.length ? L.length + " مُرسلة" : "للطلاب" }
         el2.innerHTML = L.length ? L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") : `<p class="small">لا توجد رسائل بعد.</p>`;
         el2.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { if (!confirm("حذف هذه الرسالة؟")) return; await db().from("class_posts").delete().eq("id", b.dataset.pd); drawPosts() }) };
       $("#psend").onclick = async () => { const t = $("#pbody").value.trim(); if (!t) return toast("اكتب الرسالة"); const b = $("#psend"); b.disabled = true;
         const r = await db().from("class_posts").insert({ body: t, class_id: $("#pall").checked ? null : cid }); b.disabled = false;
         if (r.error) return toast(/class_posts/.test(r.error.message) ? "نفّذ ملف supabase_class_posts.sql في Supabase أولاً" : "تعذّر الإرسال"); $("#pbody").value = ""; toast("وصلت الرسالة للطلاب ✓"); drawPosts() };
       drawPosts();
-      const { data } = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
       const el = $("#cboards"); if (!el) return;
-      const rows = data || []; cnt("#ctbrd", rows.length);
+      const rows = BR;
       if (!rows.length) { el.innerHTML = `<p class="empty">لم تشرح لهذا الفصل بعد.</p>`; return }
       const Ls = {}; for (const r of rows) Ls[r.lesson] = Ls[r.lesson] || await lesson(r.lesson).catch(() => null);
       el.innerHTML = `<div class="blist">${rows.map(r => { const G = Ls[r.lesson] && groups(Ls[r.lesson])[r.g];
