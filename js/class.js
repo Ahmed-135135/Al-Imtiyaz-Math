@@ -685,17 +685,49 @@
     }
     function cont() { if (S.live && S.live.mode === "practice" && S.st) showItem(); else home() }
     /* ---------- شرح الأستاذ لفصلي ---------- */
-    async function boards(n) {
-      S.page = "boards"; bar("شرح الأستاذ — الدرس " + n, "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+    /* شرح الأستاذ للطالب: الأفكار أولاً، وداخل كل فكرة الأسئلة التي شُرحت — الحل يظهر عند الطلب، مع «شاهد الحل يُكتب» */
+    function segs(b, L) { /* تقسيم صفحات السبورة إلى مقاطع: لكل سؤال مُدرج جزؤه من الصفحة (من السؤال إلى الذي بعده) */
+      const out = [], seen = {};
+      (b.pages || []).forEach(p => {
+        const S0 = p.s || [], Q = (p.q || []).slice().sort((x, y) => x.y - y.y), minY = st => { let m = 1e9; for (let i = 1; i < st.p.length; i += 2) m = Math.min(m, st.p[i]); return m };
+        if (!S0.length && !Q.length) return;
+        if (!Q.length) { out.push({ id: null, t: "شرح", page: p }); return }
+        const head = S0.filter(st => minY(st) < Q[0].y - 5);
+        if (head.length) out.push({ id: null, t: "شرح", page: { h: Q[0].y, s: head, bg: p.bg } });
+        Q.forEach((q, i) => {
+          const top = q.y, end = i + 1 < Q.length ? Q[i + 1].y : (p.h || top + 800);
+          const ss = S0.filter(st => { const m = minY(st); return m >= top - 5 && m < end - 5 }).map(st => Object.assign({}, st, { p: st.p.map((v, j) => j % 2 ? v - top : v) }));
+          const qq = (L && L.mz && L.mz.q[q.id]) || {}, again = seen[q.id]; seen[q.id] = 1;
+          out.push({ id: q.id, l: qq.l, t: "س" + (qq.l || "") + (again ? " — تكملة" : ""), q: qq.q || "", n: ss.length, page: { h: end - top, s: ss, bg: p.bg, q: [{ id: q.id, y: 0, hh: q.hh }] } });
+        });
+      });
+      return out;
+    }
+    async function boards(n, g) {
+      S.page = "boards"; bar("شرح الأستاذ — الدرس " + n, "", `<button class="bbtn" onclick="${g == null ? "CL.shome()" : `CL.sboards('${n}')`}">${g == null ? "الرئيسية" : "‹ الأفكار"}</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-      const [r, L] = await Promise.all([rpc("class_boards_for", { p_code: code(), p_lesson: n }), lesson(n)]);
-      const rows = (r.data || []), G = groups(L);
+      if (!S._bd || S._bd.n !== n || g == null) { const [r, L] = await Promise.all([rpc("class_boards_for", { p_code: code(), p_lesson: n }), lesson(n)]); S._bd = { n, rows: r.data || [], L } }
+      const { rows, L } = S._bd, G = groups(L);
       if (!rows.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
-      view().innerHTML = rows.map(b => { const Gx = G[b.g], q = Gx && Gx.qs.find(x => x.id === b.qid);
-        return `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
-          ${q && !(b.pages || []).some(p => p.q && p.q.length) ? `<div class="qhead">${q.q}</div>` : ""}<div class="pgs" data-g="${b.g}"></div></div>` }).join("");
+      if (g == null) { /* قائمة الأفكار */
+        view().innerHTML = `<h2 class="pt2">📘 اختر الفكرة</h2>` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
+          return `<button class="card bidea" onclick="CL.sboards('${n}', ${b.g})"><b>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</b><small>${nq ? nq + (nq === 1 ? " سؤال مشروح" : nq === 2 ? " سؤالان مشروحان" : " أسئلة مشروحة") : "شرح"}${b.video ? " · 🎬 فيديو" : ""}</small><span class="go">‹</span></button>` }).join("");
+        return;
+      }
+      const b = rows.find(x => x.g === g); if (!b) return boards(n);
+      const Gx = G[b.g], sg = segs(b, L);
+      view().innerHTML = `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}</div>`
+        + sg.map((x, i) => `<div class="card bq"><div class="bqh"><b class="qn">${esc(x.t)}</b>${x.q ? `<div class="bqt">${noOpts(x.q)}</div>` : ""}</div>
+          <div class="bqa"><button class="btn primary" data-show="${i}">👁 اعرض حل الأستاذ</button></div><div class="bqv" id="bqv${i}" hidden></div></div>`).join("");
       math(view());
-      rows.forEach(b => { const host = view().querySelector(`.pgs[data-g="${b.g}"]`); (b.pages || []).filter(p => (p.s && p.s.length) || (p.q && p.q.length)).forEach(p => { const d = document.createElement("div"); d.className = "pgv"; host.appendChild(d); Ink.view(d, p, { bg: p.bg || "grid", crop: true, bhtml: x => qBlkS(L, x.id), bmath: math }) }) });
+      view().querySelectorAll("[data-show]").forEach(btn => btn.onclick = () => { const i = +btn.dataset.show, host = $("#bqv" + i), x = sg[i];
+        if (!host.hidden) { host.hidden = true; btn.textContent = "👁 اعرض حل الأستاذ"; return }
+        host.hidden = false; btn.textContent = "🙈 أخفِ الحل";
+        if (!host.dataset.done) { host.dataset.done = 1; host.innerHTML = `<div class="bqtools"><button class="btn sm" data-rp>▶ شاهد الحل يُكتب</button><button class="btn sm" data-zm>⛶ تكبير</button></div><div class="pgv"></div>`;
+          const I = Ink.view(host.querySelector(".pgv"), x.page, { bg: x.page.bg || "grid", crop: true, bhtml: y => qBlkS(L, y.id), bmath: math });
+          host.querySelector("[data-rp]").onclick = e => { e.target.disabled = true; I.replay(() => e.target.disabled = false) };
+          host.querySelector("[data-zm]").onclick = e => { const z = host.classList.toggle("zoom"); e.target.textContent = z ? "✕ إغلاق التكبير" : "⛶ تكبير"; document.body.style.overflow = z ? "hidden" : "" } }
+      });
     }
     /* ---------- تصحيحاتي ---------- */
     async function mine() {
@@ -725,7 +757,7 @@
     side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
-    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: n => Student.boards(n), smine: () => Student.mine(), sout: () => Student.out()
+    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), smine: () => Student.mine(), sout: () => Student.out()
   });
   /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة (إلا أثناء الكتابة على السبورة) */
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

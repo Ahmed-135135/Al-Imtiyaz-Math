@@ -53,6 +53,19 @@
     for (const b of (this.blocks || [])) if (b.y >= cut) b.y += n;
     this.h += n; this.resize(); this._chg();
   };
+  /* «شاهد الحل يُكتب»: يعيد رسم الخطوط بترتيب كتابتها */
+  P.replay = function (done) {
+    const I = this; if (I._rp) cancelAnimationFrame(I._rp);
+    const all = (I._all = I._all || I.strokes.slice()), out = []; let si = 0, pi = 2;
+    const tick = () => {
+      if (si >= all.length) { I.strokes = all.slice(); I.draw(); I._rp = null; done && done(); return }
+      const s0 = all[si], n = s0.p.length;
+      for (let k = 0; k < 6 && si < all.length; k++) { if (pi >= n) { out.push(all[si]); si++; pi = 2; if (si >= all.length) break } else pi += 2 }
+      const cur = si < all.length ? Object.assign({}, all[si], { p: all[si].p.slice(0, Math.min(pi, all[si].p.length)) }) : null;
+      I.strokes = cur && cur.p.length >= 4 ? out.concat([cur]) : out.slice(); I.draw(); I._rp = requestAnimationFrame(tick);
+    };
+    I.strokes = []; I.draw(); I._rp = requestAnimationFrame(tick);
+  };
   P.bottom = function () { let m = 0; for (const s of this.strokes) for (let i = 1; i < s.p.length; i += 2) m = Math.max(m, s.p[i]); for (const b of (this.blocks || [])) m = Math.max(m, b.y + (b.hh || 150)); return m };
   P.empty = function () { return !this.strokes.length };
   P.more = function (n) { this.h += n || 500; this.resize(); this._chg() };

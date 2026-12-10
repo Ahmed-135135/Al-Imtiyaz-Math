@@ -202,3 +202,14 @@ html.th-new{--p:#8a1538;--p2:#a8264f;--ps:#fbe9ef;--bg:#f8f5f6;--ink:#281119;--m
 html.th-classic .bar{background:linear-gradient(120deg,#1E3A8A 0%,#2563EB 35%,#7C3AED 70%,#DB2777 100%);box-shadow:0 10px 26px rgba(124,58,237,.30)}
 html.th-classic .hero{background:linear-gradient(135deg,#1E3A8A,#2563EB)}
 html.th-new .hero{background:linear-gradient(135deg,#8a1538,#5e0f27)}
+/* v172 — شرح الأستاذ للطالب: أفكار ← أسئلة ← الحل عند الطلب */
+.pt2{font-size:1.15rem;margin:4px 2px 10px}
+.bidea{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:start;font:inherit;border:1.5px solid var(--line);cursor:pointer;position:relative;padding-inline-end:36px}
+.bidea b{font-size:1.02rem;color:var(--p)}.bidea small{color:var(--mute)}.bidea .go{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);font-size:1.4rem;color:var(--p)}
+.bq .bqh{display:flex;gap:8px;align-items:flex-start}.bq .qn{flex:none;background:#d4a017;color:#fff;border-radius:10px;padding:1px 10px;font-size:.9rem}
+.bqt{flex:1;overflow-x:auto;padding:2px 0}.bqt .katex{direction:ltr;unicode-bidi:isolate}
+.bqa{margin-top:8px}.bqv{margin-top:8px}
+.bqtools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.bqv.zoom{position:fixed;inset:0;z-index:200;background:#fff;overflow:auto;padding:8px;margin:0}
+.bqv.zoom .bqtools{position:sticky;top:0;left:0;z-index:2;background:#fff;padding:4px 0}
+.bqv.zoom .pgv{width:190%}
