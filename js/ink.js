@@ -21,7 +21,7 @@
       const r = wrap.getBoundingClientRect(), cw = Math.max(200, Math.round(r.width || host.clientWidth || 600)), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       I.k = cw / W; const ch = Math.round(I.h * I.k);
       cv.style.width = cw + "px"; cv.style.height = ch + "px"; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-      I.dpr = dpr; I.draw();
+      I.dpr = dpr; I.draw(); if (I.blocks) I._rb();
     };
     I._ro = window.ResizeObserver ? new ResizeObserver(() => { const w = Math.round(wrap.getBoundingClientRect().width); if (w && w !== I._lw) { I._lw = w; I.resize() } }) : null;
     if (I._ro) I._ro.observe(wrap); else window.addEventListener("resize", I.resize);
@@ -36,7 +36,24 @@
     const I = this; if (!src) { I.img = null; I.draw(); cb && cb(); return }
     const im = new Image(); im.onload = () => { I.img = im; const need = Math.ceil(W * im.naturalHeight / im.naturalWidth); if (need > I.h) I.h = need; I.resize(); cb && cb() }; im.src = src;
   };
-  P.data = function () { return { h: this.h, s: this.strokes } };
+  P.data = function () { const d = { h: this.h, s: this.strokes }; if (this.blocks && this.blocks.length) d.q = this.blocks.map(b => ({ id: b.id, y: b.y, hh: b.hh || 0 })); return d };
+  /* أسئلة مُدرجة داخل الصفحة: كتل نصية فوق اللوح في إحداثيات منطقية (العرض 1000) — يكتب المعلم حلّها تحتها */
+  P.setBlocks = function (list, html, math) { this.blocks = list || []; if (html) this._bh = html; if (math) this._bm = math; this._rb() };
+  P._rb = function () {
+    const I = this; I.wrap.querySelectorAll(".ink-q").forEach(e => e.remove()); if (!I.blocks || !I._bh) return;
+    let need = 0;
+    I.blocks.forEach(b => { const d = document.createElement("div"); d.className = "ink-q"; d.dataset.id = b.id; d.style.top = (b.y * I.k) + "px"; d.style.transform = "scale(" + I.k + ")";
+      d.innerHTML = I._bh(b) || ""; I.wrap.appendChild(d); if (I._bm) I._bm(d); b.hh = d.offsetHeight; need = Math.max(need, b.y + b.hh + 60) });
+    if (need > I.h && !I._grow) { I._grow = 1; I.h = need + 300; I.resize(); I._grow = 0 }
+  };
+  /* إدراج مساحة فارغة عند الارتفاع cut: كل ما تحته (كتابة وأسئلة) ينزل n وحدة */
+  P.insertSpace = function (cut, n) {
+    n = n || 300;
+    for (const st of this.strokes) { let mn = 1e9; for (let i = 1; i < st.p.length; i += 2) mn = Math.min(mn, st.p[i]); if (mn >= cut) for (let i = 1; i < st.p.length; i += 2) st.p[i] += n }
+    for (const b of (this.blocks || [])) if (b.y >= cut) b.y += n;
+    this.h += n; this.resize(); this._chg();
+  };
+  P.bottom = function () { let m = 0; for (const s of this.strokes) for (let i = 1; i < s.p.length; i += 2) m = Math.max(m, s.p[i]); for (const b of (this.blocks || [])) m = Math.max(m, b.y + (b.hh || 150)); return m };
   P.empty = function () { return !this.strokes.length };
   P.more = function (n) { this.h += n || 500; this.resize(); this._chg() };
   P.undo = function () { if (this.strokes.length) { this.redo.push(this.strokes.pop()); this.draw(); this._chg() } };
@@ -106,7 +123,7 @@
     const findScroller = () => { let e = I.host; while (e && e !== document.body) { const o = getComputedStyle(e).overflowY; if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e; e = e.parentElement } return document.scrollingElement };
     cv.addEventListener("pointerdown", e => {
       if (e.pointerType === "pen") I.penSeen = true;
-      if (e.pointerType === "touch" && I.penSeen) { // إصبع بعد استخدام القلم = تمرير الصفحة
+      if ((e.pointerType === "touch" && I.penSeen) || (I.hand && e.pointerType !== "pen")) { // إصبع بعد استخدام القلم، أو وضع «تحريك» = تمرير الصفحة بلا كتابة
         scroller = findScroller(); sy = e.clientY; scrollY0 = scroller.scrollTop; id = "scroll" + e.pointerId; cv.setPointerCapture(e.pointerId); return;
       }
       if (id !== null) return;
@@ -154,6 +171,7 @@
         <span class="ink-sep"></span>
         ${[2, 3.5, 6].map(w => `<button class="iwd ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك"><i style="height:${w + 1}px"></i></button>`).join("")}
         <span class="ink-sep"></span>
+        ${o.hand !== false ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
         <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button><button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>
         ${o.bg !== false ? `<button class="itb" data-a="bg" title="خلفية الصفحة">${I.bg === "grid" ? "▦" : I.bg === "lines" ? "☰" : "▢"}<span>الخلفية</span></button>` : ""}
         <button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>
@@ -163,8 +181,9 @@
     };
     el.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.t) { I.tool = b.dataset.t; if (I.tool !== "erase" && I.tool !== "axes" && I.color === "#ffffff") I.color = colors[0][0] }
-      else if (b.dataset.c) { I.color = b.dataset.c; if (I.tool === "erase" || I.tool === "axes") I.tool = "pen" }
+      if (b.dataset.a === "hand") { I.hand = !I.hand; I.cv.style.cursor = I.hand ? "grab" : "crosshair" }
+      else if (b.dataset.t) { I.hand = false; I.cv.style.cursor = "crosshair"; I.tool = b.dataset.t; if (I.tool !== "erase" && I.tool !== "axes" && I.color === "#ffffff") I.color = colors[0][0] }
+      else if (b.dataset.c) { I.hand = false; I.color = b.dataset.c; if (I.tool === "erase" || I.tool === "axes") I.tool = "pen" }
       else if (b.dataset.w) { I.w = +b.dataset.w; if (I.tool === "erase") I.tool = "pen" }
       else if (b.dataset.a === "undo") I.undo();
       else if (b.dataset.a === "redo") I.redoOne();
@@ -182,7 +201,9 @@
     if (o && o.base) I.setBase(o.base.s || [], o.base.h);
     let h = data && data.h;
     if (o && o.crop && data && data.s) { let my = 0; for (const st of data.s) for (let i = 1; i < st.p.length; i += 2) my = Math.max(my, st.p[i]); h = Math.max(260, Math.min(h || 99999, my + 80)) }
+    if (o && o.crop && data && data.q) for (const b of data.q) h = Math.max(h || 0, Math.min(data.h || 99999, b.y + (b.hh || 200) + 60));
     I.load((data && data.s) || [], h); if (h) { I.h = h; I.resize() }
+    if (o && o.bhtml && data && data.q && data.q.length) I.setBlocks(data.q.map(b => Object.assign({}, b)), o.bhtml, o.bmath);
     return I;
   };
   window.Ink = Ink;

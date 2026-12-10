@@ -15,6 +15,8 @@
   const CPAL2 = ["#0f766e", "#1d4ed8", "#c2410c", "#7c3aed", "#15803d", "#be185d", "#b45309", "#4338ca"];
   const fmtT = d => { try { return new Date(d).toLocaleString("ar-QA-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) } catch (e) { return "" } };
   function toast(t, ms) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms || 2600) }
+  /* نص السؤال المُدرج في صفحة الشرح (للطالب وللعرض) */
+  function qBlkS(L, id) { const q = L && L.mz && L.mz.q[id]; return q ? `<b class="qn">س${esc(q.l || "")}</b> ${q.q}` : "" }
   function math(el) { if (el && window.renderMathInElement) try { renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} }
   const tex = t => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false }) } catch (e) { return esc(t) } };
   const steps = s => (s || []).map(x => String(x).charAt(0) === "@" ? `<p class="stp">${String(x).slice(1)}</p>` : `<div class="stp">\\[${x}\\]</div>`).join("");
@@ -37,22 +39,27 @@
   async function lesson(n) { const U = await loadUnit(+String(n).split(".")[0]); return U.lessons[n] }
   function groups(L) { return ((L.mz && L.mz.g) || []).map((G, gi) => ({ gi, t: G.t, d: G.d, qs: G.ids.map(id => Object.assign({ id }, L.mz.q[id])).filter(q => q.q) })) }
   function ideasOf(G) { return [...new Set(G.qs.map(q => q.idea).filter(Boolean))] }
-  /* مجموعة أسئلة الفكرة: الاختياري من الملزمة وتدريبات الفكرة، والمقالي من الملزمة والتدريبات */
-  function pool(L, gi, exclude) {
-    const G = groups(L)[gi]; if (!G) return { M: [], E: [] };
-    const M = [], E = [], half = Math.ceil(G.qs.length / 2);
-    G.qs.forEach((q, i) => {
-      if (q.id === exclude) return;
-      const lvl = i < half ? 1 : 2, base = "mz:" + q.id;
-      if (q.ck && q.ck.o) M.push({ id: base + ":m", base, kind: "m", lvl, q: q.q, o: q.ck.o, s: q.s, src: "الملزمة" });
-      E.push({ id: base + ":e", base, kind: "e", lvl, q: q.q, s: q.s, src: "الملزمة" });
+  /* أسئلة القسم: أولاً أسئلة الملزمة بترتيبها في الملزمة (core)، ثم — لمن أراد — تدريبات المنصة (extra) وتُعلَّم أنها ليست من الملزمة.
+     set: { list: [أرقام أسئلة الملزمة المرسلة], mode: "e" كتابةً | "m" اختيار من متعدد } — أسئلة الواجب الاختيارية تبقى اختيارية دائماً */
+  const noOpts = t => String(t || "").replace(/<div class="opts[^"]*">(?:<div>[\s\S]*?<\/div>)*<\/div>/, "");
+  function pool(L, gi, set) {
+    if (typeof set === "string" || set == null) set = { ex: set || null };
+    const G = groups(L)[gi]; if (!G) return { M: [], E: [], core: [], extra: [] };
+    const M = [], E = [], core = [], extra = [], want = Array.isArray(set.list) ? new Set(set.list) : null;
+    G.qs.forEach(q => {
+      const base = "mz:" + q.id, hasO = /class="opts/.test(q.q);
+      const m = q.ck && q.ck.o ? { id: base + ":m", base, kind: "m", lvl: 1, q: noOpts(q.q), o: q.ck.o, s: q.s, src: "الملزمة", l: q.l } : null;
+      const e = { id: base + ":e", base, kind: "e", lvl: 1, q: q.q, s: q.s, src: "الملزمة", l: q.l };
+      if (m) M.push(m); E.push(e);
+      if (want ? want.has(q.id) : q.id !== set.ex) core.push(m && (hasO || set.mode === "m") ? m : e);
     });
     for (const k of ideasOf(G)) {
-      (L.mcq && L.mcq[k] || []).forEach((m, i) => i % 4 !== 2 && M.push({ id: "mcq:" + m.id, base: "mcq:" + m.id, kind: "m", lvl: m.lvl || (i < 4 ? 1 : 2), q: m.q, o: m.o, s: m.s }));
+      (L.mcq && L.mcq[k] || []).forEach((m, i) => { if (i % 4 === 2) return; const x = { id: "mcq:" + m.id, base: "mcq:" + m.id, kind: "m", lvl: m.lvl || (i < 4 ? 1 : 2), q: m.q, o: m.o, s: m.s, plat: 1 }; M.push(x); extra.push(x) });
       const I = L.ideas && L.ideas[k - 1];
-      (I && I.ex || []).forEach(x => E.push({ id: "ex:" + k + ":" + x.id, base: "ex:" + k + ":" + x.id, kind: "e", lvl: x.lvl || 1, q: x.q, s: x.s }));
+      (I && I.ex || []).forEach(x => { const y = { id: "ex:" + k + ":" + x.id, base: "ex:" + k + ":" + x.id, kind: "e", lvl: x.lvl || 1, q: x.q, s: x.s, plat: 1 }; E.push(y); extra.push(y) });
     }
-    return { M, E, G };
+    extra.sort((a, b) => a.lvl - b.lvl);
+    return { M, E, core, extra, G };
   }
   function rng(seed) { let h = 1779033703 ^ seed.length; for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19 } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296 } }
   const shuf = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
@@ -60,37 +67,13 @@
     const r = rng(seed + it.id), idx = shuf(it.o.map((_, i) => i), r);
     return idx.map(i => it.o[i]);
   }
-  /* محرّك التدريب المتدرّج — حتمي: نفس البذرة + نفس الإجابات = نفس الأسئلة.
-     يستخدمه الطالب ليعرف سؤاله التالي، ويستخدمه المعلم ليعرف السؤال الذي أمام كل طالب الآن. */
-  function walk(p, set, seed, done) {
-    set = set || {}; const r = rng(seed), used = new Set();
-    const take = (arr, n, f) => { const out = []; for (const x of shuf(arr.filter(f), r)) { if (out.length >= n) break; if (used.has(x.base)) continue; used.add(x.base); out.push(x.id) } return out };
-    const E1 = p.E.filter(x => x.lvl <= 2), mzFirst = E1.filter(x => x.src).concat(E1.filter(x => !x.src));
-    const ms = take(p.M, set.nm || 0, x => x.lvl <= 2), es = [];
-    for (const x of mzFirst) { if (es.length >= (set.ne || 0)) break; if (!used.has(x.base) && r() < .85) { used.add(x.base); es.push(x.id) } }
-    if (es.length < (set.ne || 0)) es.push(...take(E1, (set.ne || 0) - es.length, () => true));
-    const order = []; for (let i = 0; i < Math.max(ms.length, es.length); i++) { if (ms[i]) order.push(ms[i]); if (es[i]) order.push(es[i]) }
-    const all = p.M.concat(p.E), byId = id => all.find(x => x.id === id);
-    const W = { order, core: order.length, rem: {}, phase: "core", cur: null, i: 0 };
-    const ensure = k => { // بعد الأسئلة الأساسية: تحدٍّ لمن أتقن، وإلا تدريب إضافي
-      if (W.i < order.length) return;
-      const D = done.slice(0, k), good = D.filter(x => x.ok).length, strong = D.length && good / D.length >= .66;
-      W.phase = strong ? "ch" : "more";
-      const cand = strong ? p.E.filter(x => x.lvl === 3).concat(p.M.filter(x => x.lvl === 2), p.E.filter(x => x.lvl === 2)) : p.M.filter(x => x.lvl <= 2).concat(p.E.filter(x => x.lvl <= 2), p.E.filter(x => x.lvl === 3));
-      const rr = rng(seed + "#" + W.i); let nx = null;
-      for (const l of (strong ? [3, 2, 1] : [1, 2, 3])) { nx = shuf(cand.filter(x => x.lvl === l), rr).find(x => !used.has(x.base)); if (nx) break }
-      if (nx) { used.add(nx.base); order.push(nx.id) }
-    };
-    done.forEach((d, k) => {
-      ensure(k); W.i++;
-      const it = byId(d.id);
-      if (!d.ok && it && Object.keys(W.rem).length < 4) { // سؤال مشابه أسهل أو بنفس المستوى
-        const nx = shuf((it.kind === "m" ? p.M : p.E).filter(x => x.lvl <= Math.max(1, it.lvl) && !used.has(x.base)), rng(seed + "r" + W.i))[0];
-        if (nx) { order.splice(W.i, 0, nx.id); used.add(nx.base); W.rem[nx.id] = 1; W.core++ }
-      }
-    });
-    ensure(done.length); W.cur = order[W.i] || null;
-    if (W.i >= W.core && W.phase === "core") W.phase = "more";
+  /* محرّك التدريب — حتمي ويستخدمه الطالب والمعلم: أسئلة الملزمة بترتيبها، ثم تدريبات المنصة لمن اختار الزيادة */
+  function walk(p, set, seed, done, more) {
+    const order = p.core.map(x => x.id), W = { order, core: order.length, rem: {}, phase: "core", cur: null, i: done.length };
+    if (W.i < W.core) { W.cur = order[W.i]; return W }
+    const used = new Set(done.map(d => d.id)), x = more || done.some(d => !/^mz:/.test(d.id));
+    W.phase = x ? "more" : "done";
+    if (x) { const nx = p.extra.find(y => !used.has(y.id)); W.cur = nx ? nx.id : null; if (!nx) W.phase = "end" }
     return W;
   }
   function photoData(file) {
@@ -319,7 +302,7 @@
         <div class="card"><label>رابط فيديو الشرح (يوتيوب) لهذا الفصل<input id="vurl" dir="ltr" value="${esc(b.video || "")}" placeholder="https://youtu.be/..."></label>
         <button class="btn primary" id="vsv">حفظ الرابط</button> <a class="btn" href="#/s/${cid}/${n}/${g}">✍️ أكمل الشرح</a> <button class="btn danger" id="bdel">حذف هذا الشرح</button></div>`;
       math(view());
-      const host = $("#pgs"); (b.pages || []).forEach((p, i) => { const d = document.createElement("div"); d.className = "pgv"; host.appendChild(d); Ink.view(d, p, { bg: "grid" }) });
+      const host = $("#pgs"); (b.pages || []).forEach((p, i) => { const d = document.createElement("div"); d.className = "pgv"; host.appendChild(d); Ink.view(d, p, { bg: "grid", bhtml: x => qBlk(L, x.id), bmath: math }) });
       $("#vsv").onclick = async () => { const r = await db().from("class_boards").update({ video: $("#vurl").value.trim() || null }).eq("class_id", cid).eq("lesson", n).eq("g", g); toast(r.error ? "تعذّر الحفظ" : "تم حفظ الرابط ✓") };
       $("#bdel").onclick = async () => { if (!confirm("حذف شرح هذه الفكرة لهذا الفصل نهائياً؟")) return; await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", n).eq("g", g); location.hash = "#/c/" + cid };
     }
@@ -335,6 +318,7 @@
       const L = await lesson(n), G = groups(L);
       if (!G[g]) { location.hash = "#/s/" + cid + "/" + n + "/0"; return }
       Object.assign(S, { cls: cid, n, L, G, g, page: 0, dirty: false, mon: false });
+      document.body.classList.remove("gside-open"); /* اختيار فكرة يغلق قائمة الأفكار على الجوال */
       bar(c.name + " · الدرس " + n, "#/c/" + cid, `<span class="savest" id="savest"></span>`);
       // تحميل شرح هذا الفصل لهذه الفكرة (إن وُجد) وإلا صفحة جديدة فارغة
       const { data } = await db().from("class_boards").select("*").eq("class_id", cid).eq("lesson", n).eq("g", g);
@@ -348,7 +332,7 @@
     function drawSession() {
       const c = classes.find(x => x.id === S.cls), Gx = S.G[S.g], q = curQ(), practicing = c.live_mode === "practice" && c.live_g === S.g && c.live_lesson === S.n;
       view().innerHTML = `<div class="sess">
-        <aside class="gside" id="gside"><div class="gst">أفكار الدرس ${esc(S.n)}</div>${S.G.map(G => `<a class="gi ${G.gi === S.g ? "on" : ""}" href="#/s/${S.cls}/${S.n}/${G.gi}"><span>${G.gi + 1}</span>${esc(G.t)}</a>`).join("")}</aside>
+        <aside class="gside" id="gside"><div class="gst">أفكار الدرس ${esc(S.n)}</div>${S.G.map(G => `<a class="gi ${G.gi === S.g ? "on" : ""}" href="#/s/${S.cls}/${S.n}/${G.gi}" onclick="document.body.classList.remove('gside-open')"><span>${G.gi + 1}</span>${esc(G.t)}</a>`).join("")}</aside>
         <section class="smain">
           <div class="shead"><button class="btn sm" onclick="CL.side()" title="الأفكار">☰</button><b class="gt">الفكرة ${S.g + 1}: ${esc(Gx.t)}</b>
             <div class="qchips">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
@@ -356,10 +340,12 @@
           <div id="tb"></div>
           <div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">صفحة ${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)">＋ صفحة</button></div>
           <div id="board" class="board"></div>
+          <div class="scrl"><button onclick="CL.scr(-1)" title="لأعلى">⬆</button><button onclick="CL.scr(1)" title="لأسفل">⬇</button></div>
         </section>
         <div class="sact">
           ${practicing ? `<button class="btn warn" onclick="CL.stopPr()">⏸ أوقف التدريب</button><button class="btn primary" onclick="CL.mon(1)">👀 متابعة الطلاب <span id="mcount"></span></button>`
             : `<button class="btn primary big" onclick="CL.sendDlg()">📤 أرسل التدريب للطلاب</button>`}
+          <button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
           ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">الفكرة التالية ⬅</button>` : `<button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button>`}
         </div></div><div id="mon" class="mon" hidden></div><div id="dlg" class="dlg" hidden></div>`;
       math(view());
@@ -367,8 +353,21 @@
       if (S.ink) S.ink.destroy();
       S.ink = new Ink($("#board"), { h: pg.h, bg: pg.bg || "grid", color: "#1d4ed8", onchange: I => { S.board.pages[S.page] = Object.assign(I.data(), { bg: I.bg }); markDirty() } });
       S.ink.load(pg.s, pg.h);
+      S.ink.setBlocks((pg.q || []).map(b => Object.assign({}, b)), b => qBlk(S.L, b.id, true), math);
+      $("#board").onclick = e => { const sp = e.target.closest(".qsp");
+        if (sp) { const Bs = (S.ink.blocks || []).slice().sort((a, b) => a.y - b.y), me = Bs.find(b => b.id === sp.dataset.sp), nx = me && Bs.find(b => b.y > me.y);
+          if (nx) S.ink.insertSpace(nx.y - 15, 300); else S.ink.more(300); toast("أُضيفت مساحة لحلّ هذا السؤال ✓"); return }
+        const x = e.target.closest(".qx"); if (!x) return; S.ink.setBlocks(S.ink.blocks.filter(b => b.id !== x.dataset.x)); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty() };
+      if (q && !(pg.s || []).length && !(pg.q || []).length) insertQ(q.id, true); /* سبورة جديدة: السؤال الأول يُدرج تلقائياً */
       Ink.toolbar(S.ink, $("#tb"));
       if (practicing) startPoll();
+    }
+    /* إدراج السؤال داخل صفحة الشرح تحت آخر ما كُتب — والمعلم يكتب حلّه تحته */
+    function qBlk(L, id, teacher) { const q = L && L.mz && L.mz.q[id]; if (!q) return ""; return `${teacher ? `<button class="qx" data-x="${esc(id)}" title="احذف السؤال من الصفحة">✕</button><button class="qsp" data-sp="${esc(id)}" title="ينزل ما تحت حلّ هذا السؤال لتكتب براحتك">＋ مساحة للحل</button>` : ""}<b class="qn">س${esc(q.l || "")}</b> ${q.q}` }
+    function insertQ(id, quiet) {
+      if (!S.ink || !id) return; const B0 = S.ink.blocks || [], had = B0.find(b => b.id === id);
+      if (!had) { const y = S.ink.strokes.length || B0.length ? Math.round(S.ink.bottom() + 40) : 20; S.ink.setBlocks(B0.concat([{ id, y }])); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); if (!quiet) markDirty(); else S.dirty = true }
+      const b = (S.ink.blocks || []).find(x => x.id === id); if (b && !quiet) { const r = $("#board").getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + b.y * S.ink.k - 120, behavior: "smooth" }) }
     }
     function markDirty() { S.dirty = true; const el = $("#savest"); if (el) el.textContent = "…"; clearTimeout(S._sv); S._sv = setTimeout(saveBoard, 2500) }
     async function saveBoard() {
@@ -381,20 +380,22 @@
     }
     /* ---------- إرسال التدريب والمتابعة ---------- */
     function sendDlg() {
-      const p = pool(S.L, S.g, S.board.qid), d = $("#dlg"), st = LS.get("cl_send", { nm: 1, ne: 2 });
+      const G = S.G[S.g], d = $("#dlg"), st = LS.get("cl_send2", { mode: "e" });
+      const onBoard = new Set(); (S.board.pages || []).forEach(pg => (pg.q || []).forEach(b => onBoard.add(b.id)));
       d.hidden = false;
-      d.innerHTML = `<div class="dbox"><h3>📤 تدريب الفكرة ${S.g + 1}: ${esc(S.G[S.g].t)}</h3>
-        <p class="small">كل طالب يحل الأسئلة الأساسية، ثم ينتقل تلقائياً إلى أسئلة التحدي إن أتقن، أو إلى أسئلة أسهل مع تلميح إن أخطأ. تختلف الأسئلة من طالب لآخر.</p>
-        <div class="cnt"><label>☑️ أسئلة اختيارية أساسية<input type="number" id="nm" min="0" max="${Math.min(4, p.M.length)}" value="${Math.min(st.nm, p.M.length)}"></label>
-        <label>✍️ أسئلة مقالية أساسية<input type="number" id="ne" min="0" max="${Math.min(4, p.E.length)}" value="${Math.min(st.ne, p.E.length)}"></label></div>
-        <p class="small">المتاح لهذه الفكرة: ${p.M.length} اختياري · ${p.E.length} مقالي${S.board.qid ? " (بدون السؤال الذي حللته)" : ""}.</p>
+      d.innerHTML = `<div class="dbox"><h3>📤 تدريب: ${esc(G.t)}</h3>
+        <p class="small">يحل الطالب أسئلة الملزمة المختارة <b>بترتيبها في الملزمة</b>. بعد أن ينهيها يمكنه — إن أراد — أن يزيد بتدريبات من المنصة، ويُكتب عليها أنها ليست من الملزمة.</p>
+        <div class="sdq">${G.qs.map(q => `<label class="sdi"><input type="checkbox" value="${esc(q.id)}" ${onBoard.has(q.id) ? "" : "checked"}><b>س${esc(q.l || "")}</b><span>${noOpts(q.q)}</span>${onBoard.has(q.id) ? `<em>شُرح على السبورة</em>` : ""}</label>`).join("")}</div>
+        <div class="sdm"><b>طريقة الحل:</b><label><input type="radio" name="sdm" value="e" ${st.mode !== "m" ? "checked" : ""}> ✍️ كتابةً أو بصورة الدفتر</label><label><input type="radio" name="sdm" value="m" ${st.mode === "m" ? "checked" : ""}> ☑️ اختيار من متعدد</label></div>
+        <p class="small">أسئلة «اختيار من متعدد» في الملزمة تُرسل اختياراً من متعدد دائماً.</p>
         <div class="dact"><button class="btn primary big" id="dgo">أرسل الآن</button><button class="btn" onclick="CL.dlgx()">إلغاء</button></div></div>`;
+      math(d);
       $("#dgo").onclick = async () => {
-        const nm = Math.max(0, +$("#nm").value || 0), ne = Math.max(0, +$("#ne").value || 0);
-        if (!nm && !ne) return toast("اختر سؤالاً واحداً على الأقل");
-        LS.set("cl_send", { nm, ne }); await saveBoard();
+        const list = [...d.querySelectorAll(".sdi input:checked")].map(x => x.value), mode = (d.querySelector('[name="sdm"]:checked') || {}).value || "e";
+        if (!list.length) return toast("اختر سؤالاً واحداً على الأقل");
+        LS.set("cl_send2", { mode }); await saveBoard();
         const c = classes.find(x => x.id === S.cls);
-        await setLive({ live_lesson: S.n, live_g: S.g, live_mode: "practice", live_seq: (c.live_seq || 0) + 1, live_set: { nm, ne, ex: S.board.qid || null } });
+        await setLive({ live_lesson: S.n, live_g: S.g, live_mode: "practice", live_seq: (c.live_seq || 0) + 1, live_set: { list, mode } });
         d.hidden = true; S.subs = []; drawSession(); toast("وصل التدريب إلى طلاب " + c.name + " ✓"); mon(true);
       };
     }
@@ -410,11 +411,11 @@
       if (S.mon) drawMon();
     }
     function stats() {
-      const mem = memOf(S.cls), set = (classes.find(x => x.id === S.cls) || {}).live_set || {}, core = (set.nm || 0) + (set.ne || 0);
+      const mem = memOf(S.cls), core = livePool().p.core.length;
       return mem.map(s => {
         const L = S.subs.filter(x => x.code === s.code), okOf = x => x.review && x.review.m ? x.review.m !== "wrong" : x.kind === "m" ? x.correct : x.self_ok;
         const n = L.length, good = L.filter(x => okOf(x) === true).length, last2 = L.slice(-2);
-        const help = last2.length === 2 && last2.every(x => okOf(x) === false), ch = L.some(x => x.lvl === 3);
+        const help = last2.length === 2 && last2.every(x => okOf(x) === false), ch = L.some(x => !/^mz:/.test(x.qid || ""));
         const pend = L.filter(x => x.kind === "e" && !x.reviewed_at).length;
         const mastered = n >= core && core > 0 && good / n >= .66;
         const tr = trace(s.code, L);
@@ -422,7 +423,7 @@
       });
     }
     /* ما أمام الطالب الآن: نعيد تشغيل محرّك التدريب بإجاباته نفسها */
-    function livePool() { const c = classes.find(x => x.id === S.cls) || {}, set = c.live_set || {}; if (!S._lp || S._lpk !== S.g + "|" + c.live_seq) { S._lp = pool(S.L, S.g, set.ex); S._lpk = S.g + "|" + c.live_seq } return { p: S._lp, set, seq: c.live_seq } }
+    function livePool() { const c = classes.find(x => x.id === S.cls) || {}, set = c.live_set || {}; if (!S._lp || S._lpk !== S.g + "|" + c.live_seq) { S._lp = pool(S.L, S.g, set); S._lpk = S.g + "|" + c.live_seq } return { p: S._lp, set, seq: c.live_seq } }
     function trace(code, L) {
       const { p, set, seq } = livePool(), done = [], hist = [];
       for (const x of L) {
@@ -434,7 +435,7 @@
       return { W, cur: W.cur, checking, hist, seed: code + "|" + S.n + "|" + S.g + "|" + seq };
     }
     const itemOf = id => { const { p } = livePool(); return p.M.concat(p.E).find(x => x.id === id) || pool(S.L, S.g, null).M.concat(pool(S.L, S.g, null).E).find(x => x.id === id) };
-    const qLabel = it => it ? (it.kind === "m" ? "☑️ اختياري" : "✍️ مقالي") + (it.lvl === 3 ? " ⭐" : "") + (it.src ? " · من الملزمة" : "") : "";
+    const qLabel = it => it ? (it.kind === "m" ? "☑️ اختياري" : "✍️ مقالي") + (it.src ? " · الملزمة س" + (it.l || "") : " · من تدريبات المنصة") : "";
     function qBlock(it, seed, opt) {
       if (!it) return "";
       opt = opt || {};
@@ -463,7 +464,7 @@
       let body = "";
       if (mtab === "st") body = `<div class="sgrid">${ST.sort((a, b) => (b.help - a.help) || (a.n - b.n)).map(x => `<button class="sc ${x.help ? "help" : x.mastered ? "mas" : x.n ? "act" : "wait"}" onclick="CL.stu('${x.s.code}')">
           <b>${esc(x.s.name)}</b><span class="now">${x.tr.cur ? "الآن: " + qLabel(itemOf(x.tr.cur)) + (x.tr.checking ? " · يقارن الحل" : "") : x.n ? "أنهى الأسئلة 🎉" : ""}</span><span class="sn2">${x.n ? `✔ ${x.good} من ${x.n}` : "⏳ لم يبدأ"}</span>
-          <span class="tags">${x.help ? `<i class="t-help">يحتاج مساعدة</i>` : ""}${x.ch ? `<i class="t-ch">⭐ تحدٍّ</i>` : ""}${x.mastered && !x.ch ? `<i class="t-ok">أتقن</i>` : ""}${x.pend ? `<i class="t-pe">✍️ ${x.pend}</i>` : ""}</span></button>`).join("") || `<p class="empty">لا يوجد طلاب في هذا الفصل. أضفهم من «إدارة الفصول والطلاب».</p>`}</div>`;
+          <span class="tags">${x.help ? `<i class="t-help">يحتاج مساعدة</i>` : ""}${x.ch ? `<i class="t-ch">➕ يزيد من المنصة</i>` : ""}${x.mastered && !x.ch ? `<i class="t-ok">أتقن</i>` : ""}${x.pend ? `<i class="t-pe">✍️ ${x.pend}</i>` : ""}</span></button>`).join("") || `<p class="empty">لا يوجد طلاب في هذا الفصل. أضفهم من «إدارة الفصول والطلاب».</p>`}</div>`;
       else if (mtab === "q") body = Q.length || R.length ? `<div class="qlist">${Q.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${esc(sname(s.code))}</b><span>${fmtT(s.created_at).split("،").pop()}</span><small>${byId[s.qid] && byId[s.qid].lvl === 3 ? "⭐ تحدٍّ · " : ""}${s.self_ok === true ? "قيّم حله: صحيح" : s.self_ok === false ? "قيّم حله: خطأ" : ""}</small></button>`).join("")}</div>
           ${R.length ? `<h4>تم تصحيحها (${R.length})</h4><div class="qlist done">${R.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${esc(sname(s.code))}</b><span>${{ ok: "✔", minor: "⚠", wrong: "✖" }[s.review && s.review.m] || ""}</span></button>`).join("")}</div>` : ""}` : `<p class="empty">لم تصل حلول مقالية بعد.</p>`;
       else if (mtab === "all") { const rows = {}, ord = [];
@@ -535,7 +536,17 @@
       cpick: id => pickDlg(id),
       cout: async code => { await setCls([code], null); manage(); toast("أُخرج من الفصل") },
       side: () => document.body.classList.toggle(innerWidth > 700 ? "gside-closed" : "gside-open"),
-      pickQ: async id => { S.board.qid = id || null; S.dirty = true; await saveBoard(); drawSession() },
+      done: async () => { /* «انتهيت»: حفظ فوري عند الطلاب، ثم: أكمل على نفس الصفحة أو صفحة جديدة */
+        S.dirty = true; await saveBoard(); const ok = $("#savest") && /✓/.test($("#savest").textContent), d = $("#dlg"), c = classes.find(x => x.id === S.cls) || {};
+        d.hidden = false;
+        d.innerHTML = `<div class="dbox"><h3>${ok ? "✅ حُفظ الشرح عند طلاب " + esc(c.name || "") : "⚠️ لم يُحفظ بعد — تأكد من الإنترنت"}</h3>
+          <p class="small">${ok ? "يرى الطلاب الشرح الآن في «فصلي» تحت هذا الدرس." : "سيُعاد الحفظ تلقائياً عند عودة الاتصال."}</p>
+          <div class="dact" style="flex-direction:column;align-items:stretch">
+            <button class="btn big" onclick="CL.dlgx()">✍️ أكمل على نفس الصفحة</button>
+            <button class="btn primary big" onclick="CL.dlgx();CL.page(-1)">📄 ابدأ صفحة جديدة</button>
+            <button class="btn" onclick="CL.dlgx();location.hash='#/c/${S.cls}'">🚪 خروج من السبورة</button></div></div>`;
+      },
+      pickQ: async id => { S.board.qid = id || null; S.dirty = true; await saveBoard(); drawSession(); if (id) insertQ(id) },
       page: async i => { await saveBoard(); if (i < 0) { S.board.pages.push({ h: 1300, s: [] }); i = S.board.pages.length - 1; S.dirty = true } S.page = i; drawSession(); if (S.dirty) saveBoard() },
       sendDlg, dlgx, mon, rev, stu,
       mtab: t => { mtab = t; drawMon() },
@@ -596,7 +607,7 @@
     /* ---------- التدريب أثناء الحصة ---------- */
     async function practice() {
       const lv = S.live; const L = await lesson(lv.lesson); const set = lv.set || {};
-      const p = pool(L, lv.g, set.ex), k = "cl_pr_" + code(), seed = code() + "|" + lv.lesson + "|" + lv.g + "|" + lv.seq;
+      const p = pool(L, lv.g, set), k = "cl_pr_" + code(), seed = code() + "|" + lv.lesson + "|" + lv.g + "|" + lv.seq;
       let st = LS.get(k, null);
       if (!st || st.seed !== seed || !Array.isArray(st.done)) { st = { seed, done: [] }; LS.set(k, st) }
       S.st = st; S.p = p; S.L = L; S.G = groups(L)[lv.g]; S.set = set;
@@ -605,14 +616,20 @@
     const save = () => LS.set("cl_pr_" + code(), S.st);
     const byId = id => S.p.M.concat(S.p.E).find(x => x.id === id);
     function showItem() {
-      const st = S.st, G = S.G, W = walk(S.p, S.set, st.seed, st.done), id = W.cur; S.W = W;
+      const st = S.st, G = S.G, W = walk(S.p, S.set, st.seed, st.done, st.more), id = W.cur; S.W = W;
       S.page = "pr"; S.photo = null; S.hints = 0; S.t0 = Date.now();
       bar("تدريب الحصة — " + (G ? G.t : ""), "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       const good = st.done.filter(x => x.ok).length;
-      const prog = `<div class="prg"><span>${st.done.length < W.core ? `السؤال ${st.done.length + 1} من ${W.core}` : W.phase === "ch" ? "⭐ أسئلة التحدي" : "تدريب إضافي"}</span><span>✔ ${good} / ${st.done.length}</span></div>`;
-      if (!id) { view().innerHTML = prog + `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت كل أسئلة هذه الفكرة. انتظر الفكرة التالية من الأستاذ.</p></div>`; return }
+      const prog = `<div class="prg"><span>${st.done.length < W.core ? `أسئلة الملزمة: ${st.done.length + 1} من ${W.core}` : W.phase === "done" ? "✅ أنهيت أسئلة الملزمة" : "➕ تدريب إضافي من المنصة"}</span><span>✔ ${good} / ${st.done.length}</span></div>`;
+      if (!id) {
+        view().innerHTML = prog + (W.phase === "done" ? `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت أسئلة الملزمة المطلوبة.</p>
+            ${S.p.extra.length ? `<p class="small">تريد تدريباً أكثر؟ هذه أسئلة إضافية من <b>تدريبات المنصة</b> (ليست من الملزمة).</p><button class="btn primary big" id="more">➕ أريد تدريبات إضافية</button>` : ""}<p class="small">أو انتظر الفكرة التالية من الأستاذ.</p></div>`
+          : `<div class="card center"><h2>🎉 أحسنت!</h2><p>أنهيت كل الأسئلة المتاحة لهذه الفكرة. انتظر الفكرة التالية من الأستاذ.</p></div>`);
+        const mb = $("#more"); if (mb) mb.onclick = () => { S.st.more = true; save(); showItem() };
+        return;
+      }
       const it = byId(id); S.it = it;
-      const tag = it.lvl === 3 ? `<span class="lv ch">⭐ تحدٍّ</span>` : W.rem[id] ? `<span class="lv rm">سؤال مشابه</span>` : "";
+      const tag = it.plat ? `<span class="lv plat">➕ من تدريبات المنصة — ليس من الملزمة</span>` : `<span class="lv mz">📘 الملزمة — س${esc(it.l || "")}</span>`;
       if (it.kind === "m") {
         const O = mcqView(it, st.seed);
         view().innerHTML = prog + `<div class="card qcard">${tag}<div class="qq">${it.q}</div>
@@ -678,9 +695,9 @@
       if (!rows.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
       view().innerHTML = rows.map(b => { const Gx = G[b.g], q = Gx && Gx.qs.find(x => x.id === b.qid);
         return `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
-          ${q ? `<div class="qhead">${q.q}</div>` : ""}<div class="pgs" data-g="${b.g}"></div></div>` }).join("");
+          ${q && !(b.pages || []).some(p => p.q && p.q.length) ? `<div class="qhead">${q.q}</div>` : ""}<div class="pgs" data-g="${b.g}"></div></div>` }).join("");
       math(view());
-      rows.forEach(b => { const host = view().querySelector(`.pgs[data-g="${b.g}"]`); (b.pages || []).filter(p => p.s && p.s.length).forEach(p => { const d = document.createElement("div"); d.className = "pgv"; host.appendChild(d); Ink.view(d, p, { bg: p.bg || "grid", crop: true }) }) });
+      rows.forEach(b => { const host = view().querySelector(`.pgs[data-g="${b.g}"]`); (b.pages || []).filter(p => (p.s && p.s.length) || (p.q && p.q.length)).forEach(p => { const d = document.createElement("div"); d.className = "pgv"; host.appendChild(d); Ink.view(d, p, { bg: p.bg || "grid", crop: true, bhtml: x => qBlkS(L, x.id), bmath: math }) }) });
     }
     /* ---------- تصحيحاتي ---------- */
     async function mine() {
@@ -707,7 +724,7 @@
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: n => Student.boards(n), smine: () => Student.mine(), sout: () => Student.out()

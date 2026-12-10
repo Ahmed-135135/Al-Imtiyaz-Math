@@ -175,3 +175,23 @@ details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-de
 
 .ptxt{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;resize:vertical;margin-bottom:8px}
 .post{border-top:1px solid var(--line);padding:8px 0;position:relative}.post small{color:var(--mute)}.post p{margin:4px 0;line-height:1.8}.post .btn{position:absolute;left:0;top:8px}
+/* v165 — أزرار الصعود والنزول على السبورة */
+.scrl{position:fixed;left:10px;bottom:90px;z-index:40;display:flex;flex-direction:column;gap:8px}
+.scrl button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(15,118,110,.92);color:#fff;font-size:1.35rem;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+.scrl button:active{transform:scale(.94)}
+@media print{.scrl{display:none}}
+/* v166 — السؤال مُدرج داخل صفحة الشرح */
+.ink-wrap{position:relative;overflow:hidden}
+.ink-q{position:absolute;right:0;width:1000px;box-sizing:border-box;transform-origin:top right;pointer-events:none;padding:16px 28px 18px 70px;font-size:40px;line-height:1.65;color:#111827;background:rgba(255,247,214,.72);border-right:10px solid #d4a017;border-bottom:2px dashed #e8c766;direction:rtl;text-align:right}
+.ink-q .qn{display:inline-block;background:#d4a017;color:#fff;border-radius:12px;padding:0 16px;margin-left:12px;font-size:34px}
+.ink-q .katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
+.ink-q .qx{pointer-events:auto;position:absolute;left:14px;top:12px;width:46px;height:46px;border-radius:50%;border:2px solid #e5b4b4;background:#fff;color:#b91c1c;font-size:26px;cursor:pointer}
+.ink-q .qsp{pointer-events:auto;position:absolute;left:14px;bottom:-30px;height:52px;padding:0 22px;border-radius:26px;border:2px solid #0f766e;background:#fff;color:#0f766e;font:inherit;font-size:26px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+/* v168 — تدريب الحصة: أسئلة الملزمة بالترتيب ثم المنصة */
+.sdq{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px;margin:8px 0}
+.sdi{display:flex;align-items:flex-start;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.sdi:last-child{border-bottom:0}
+.sdi input{margin-top:5px;flex:none;width:18px;height:18px}.sdi b{flex:none;background:#d4a017;color:#fff;border-radius:8px;padding:0 8px}
+.sdi span{flex:1;font-size:.92rem;overflow-x:auto;overflow-y:hidden;padding:6px 0 4px;line-height:1.9}.sdi em{flex:none;font-style:normal;font-size:.75rem;color:#0f766e;background:#ccfbf1;border-radius:8px;padding:2px 6px}
+.sdi .katex{direction:ltr;unicode-bidi:isolate}
+.sdm{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0}
+.lv.mz{background:#fef3c7;color:#92400e}.lv.plat{background:#e0e7ff;color:#3730a3}

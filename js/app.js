@@ -355,6 +355,11 @@ function bnav() {
   const nv = $("#bnav"); if (!nv) return;
   if (!B.student || !P) { nv.hidden = true; document.body.classList.remove("hasbnav"); return }
   const r = location.hash || "#/", hc = homeContinue(), it = [["#/", "🏠", "الرئيسية", r === "#/" || r === "#"]];
+  if (TMODE()) { /* المعلم: لوحته والفصل الذكي بدل أزرار الطالب */
+    it.push(["teacher.html", "👨‍🏫", "لوحة المعلم", false], ["class.html", "🏫", "الفصل الذكي", false]);
+    nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
+    nv.hidden = false; document.body.classList.add("hasbnav"); return;
+  }
   it.push([hc ? hc.h : "#/", "▶️", "تابع", /^#\/(t|r|b|m)\//.test(r)]);
   if (asgOK()) { it.push(["class.html", "🏫", "فصلي", false]); it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]) }
   it.push(["#/me", "📊", "تقريري", /^#\/me/.test(r)]);
@@ -611,21 +616,21 @@ function renderHome() {
   if (SEM === 1 && reviewList().length) return renderSem1Home();
   const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
-  const hc = homeContinue(), w = weekStats();
+  const TM = TMODE(), hc = TM ? null : homeContinue(), w = weekStats(); /* المعلم: لا «تابع التدريب» ولا إحصاءات */
   setTimeout(() => { asgCard(); mycCard() }, 0);
   view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass"></div><div id="asgCard"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero">
       <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
-        <div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div></div>
-      <div class="lprog"><i style="width:${pct}%"></i></div>
+        ${TM ? "" : `<div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div>`}</div>
+      ${TM ? "" : `<div class="lprog"><i style="width:${pct}%"></i></div>`}
       ${hc ? `<a class="contbig" href="${hc.h}"><span class="cbi">▶</span><span><b>تابع التدريب</b><small>${esc(hc.label)}</small></span></a>` : ""}
     </div>
-    <div class="wstats">
+    ${TM ? "" : `<div class="wstats">
       <div><b>${w.days}</b><small>${w.days === 1 ? "يوم تدريب" : "أيام تدريب"} هذا الأسبوع</small></div>
       <div><b>${w.min}</b><small>دقيقة تدريب هذا الأسبوع</small></div>
       <div><b>${w.ideas}</b><small>سؤالاً حللته صحيحاً</small></div>
-    </div>
-    <button class="mecard" onclick="location.hash='#/me'"><span class="ico3d">📊</span><span class="ln"><b>تقريري ودفتر أخطائي</b><small>${errList().length ? (errList().length === 1 ? "خطأ واحد ينتظر" : errList().length === 2 ? "خطآن ينتظران" : errList().length + (errList().length > 10 ? " خطأً تنتظر" : " أخطاء تنتظر")) + " إعادة التدريب" : "مستواك في كل فكرة ونتائج اختباراتك"}</small></span>${errList().length ? `<span class="errb lg">${errList().length}</span>` : ""}<span class="go">‹</span></button>
+    </div>`}
+    ${TM ? "" : `<button class="mecard" onclick="location.hash='#/me'"><span class="ico3d">📊</span><span class="ln"><b>تقريري ودفتر أخطائي</b><small>${errList().length ? (errList().length === 1 ? "خطأ واحد ينتظر" : errList().length === 2 ? "خطآن ينتظران" : errList().length + (errList().length > 10 ? " خطأً تنتظر" : " أخطاء تنتظر")) + " إعادة التدريب" : "مستواك في كل فكرة ونتائج اختباراتك"}</small></span>${errList().length ? `<span class="errb lg">${errList().length}</span>` : ""}<span class="go">‹</span></button>`}
     ${installHtml()}
     <div class="units">${C.units.map(cu => {
       const U = UNITS[cu.u], ic = { 4: "📘", 5: "📗", 6: "📙", 7: "📕", 8: "📒" }[cu.u] || "📘";
