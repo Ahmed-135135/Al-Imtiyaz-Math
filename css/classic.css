@@ -1433,5 +1433,24 @@ body.sidecol .sd-theme .st{display:none}
 .iwd{width:32px;height:28px;border:0;background:transparent;border-radius:8px;cursor:pointer;display:grid;place-items:center}.iwd i{display:block;width:20px;background:#333;border-radius:3px}.iwd.on{background:#fde8ec}
 .ink-sep{width:1px;height:26px;background:#d1d5db;margin:0 3px}
 @media (max-width:700px){.itb span{display:none}.itb{min-width:32px}}
+/* v163 — تنقّل أقصر */
+.bar-home{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.2rem;cursor:pointer;flex:none}
+.bar-home[hidden]{display:none}
+.contbig{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;text-decoration:none;box-shadow:0 6px 16px rgba(21,128,61,.28)}
+.contbig .cbi{width:42px;height:42px;flex:none;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:1.2rem}
+.contbig b{display:block;font-size:1.1rem}.contbig small{display:block;opacity:.92;font-size:.82rem;line-height:1.4}
+.lshort{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.lshort a{flex:1;min-width:120px;text-align:center;padding:9px 10px;border-radius:12px;background:#fff;border:1.5px solid #e9dfe3;color:#6b2140;font-weight:800;text-decoration:none;font-size:.9rem}
+.bnav{display:none}
+@media (max-width:900px){
+  .bnav:not([hidden]){display:flex;position:fixed;bottom:0;left:0;right:0;z-index:55;background:var(--card,#fff);border-top:1px solid var(--line,#eadfe3);box-shadow:0 -4px 14px rgba(60,20,35,.08);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:12px;text-decoration:none;color:#6b5a60}
+  .bnav a span{font-size:1.25rem;line-height:1.2}.bnav a small{font-size:.68rem;font-weight:800}
+  .bnav a.on{background:#fbe9ef;color:#8a1538}
+  body.hasbnav main{padding-bottom:84px}
+  body.hasbnav .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  body.hasbnav .sact,body.hasbnav .wbar{bottom:64px}
+}
+@media print{.bnav,.bar-home{display:none!important}}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

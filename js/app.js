@@ -344,9 +344,23 @@ let parentRoute = "#/";
 function setBar(title, parent) {
   $("#bar").hidden = false; $("#barTitle").textContent = title;
   parentRoute = parent; $("#barBack").disabled = !parent;
+  $("#barHome").hidden = !parent || parent === "#/"; /* 🏠 يعيد للرئيسية بضغطة واحدة من أي مكان */
   document.title = title + " — " + C.shortName;
+  bnav();
 }
 $("#barBack").onclick = () => { if (parentRoute) location.hash = parentRoute };
+$("#barHome").onclick = () => { location.hash = "#/" };
+/* الشريط السفلي على الجوال: الرئيسية · تابع · فصلي · اختباراتي · تقريري */
+function bnav() {
+  const nv = $("#bnav"); if (!nv) return;
+  if (!B.student || !P) { nv.hidden = true; document.body.classList.remove("hasbnav"); return }
+  const r = location.hash || "#/", hc = homeContinue(), it = [["#/", "🏠", "الرئيسية", r === "#/" || r === "#"]];
+  it.push([hc ? hc.h : "#/", "▶️", "تابع", /^#\/(t|r|b|m)\//.test(r)]);
+  if (asgOK()) { it.push(["class.html", "🏫", "فصلي", false]); it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]) }
+  it.push(["#/me", "📊", "تقريري", /^#\/me/.test(r)]);
+  nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
+  nv.hidden = false; document.body.classList.add("hasbnav");
+}
 async function logout() {
   if (B.student && B.student.teacher) { try { sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "teacher.html"; return }
   await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
@@ -604,7 +618,7 @@ function renderHome() {
         <small class="hg">${esc(C.grade)}</small></div></div>
         <div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div></div>
       <div class="lprog"><i style="width:${pct}%"></i></div>
-      ${hc ? `<div class="lastline">آخر ما توقفت عنده: <b>${esc(hc.label)}</b> · <a href="${hc.h}">متابعة ›</a></div>` : ""}
+      ${hc ? `<a class="contbig" href="${hc.h}"><span class="cbi">▶</span><span><b>تابع التدريب</b><small>${esc(hc.label)}</small></span></a>` : ""}
     </div>
     <div class="wstats">
       <div><b>${w.days}</b><small>${w.days === 1 ? "يوم تدريب" : "أيام تدريب"} هذا الأسبوع</small></div>
@@ -635,7 +649,7 @@ function renderUnit(u) {
     const L = U.lessons[n];
     if (!L) return `<div class="lesson soon"><span class="lnum">${n}</span><span class="ln"><b>${esc(t)}</b><small>⏳ قريباً</small></span></div>`;
     const parts = []; if (L.ideas) parts.push(L.ideas.length + " أفكار للتدريب"); if (L.book) parts.push(Object.keys(L.book.q).length + " تمريناً من الكتاب");
-    return `<button class="lesson ${L.ideas ? "inter" : ""}" onclick="location.hash='#/l/${n}'"><span class="lnum">${n}</span><span class="ln"><b>${esc(t)}${L.ideas ? `<span class="tag">✨ تفاعلي</span>` : ""}</b><small>${parts.join(" · ")}</small></span><span class="pc">${lessonPct(n)}%</span></button>`;
+    return `<button class="lesson ${L.ideas ? "inter" : ""}" onclick="location.hash='#/l/${n}${L.ideas ? "/ideas" : ""}'"><span class="lnum">${n}</span><span class="ln"><b>${esc(t)}${L.ideas ? `<span class="tag">✨ تفاعلي</span>` : ""}</b><small>${parts.join(" · ")}</small></span><span class="pc">${lessonPct(n)}%</span></button>`;
   }).join("")}</div>${U.exams ? examCard(u) : ""}<button class="xcard pcard" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>أنشئ اختباراً على هذه الوحدة واطبعه</b><small>اختر الدروس وعدد الأسئلة، فتُختار لك أسئلة مختلطة في كل مرة</small></span></button>`;
 }
 
@@ -644,7 +658,7 @@ function renderLesson(n, tab, pg) {
   const u = n.split(".")[0]; curLesson = n;
   if (tab !== "ideas" && tab !== "book" && tab !== "mz") tab = "";
   if (tab === "ideas" && !L.ideas) tab = "";
-  setBar("الدرس " + n, tab ? "#/l/" + n : "#/u/" + u);
+  setBar("الدرس " + n, tab === "ideas" || !tab ? "#/u/" + u : L.ideas ? "#/l/" + n + "/ideas" : "#/u/" + u);
   const pct = lessonPct(n);
   const bo = bookOrder(L), bRight = bo.filter(x => bookState(n, x) === "right").length;
   const mo = mzOrder(L), mRight = mo.filter(x => mzState(n, x) === "right").length;
@@ -678,16 +692,18 @@ function renderLesson(n, tab, pg) {
   if (tab === "ideas") {
     /* المراحل تظهر متتابعة: المرحلة الحالية مفتوحة والباقي مطوي (كلها متاحة بلا قيود) */
     const stages = lessonStages(L), cur = 0;
-    const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : -1; /* كل المراحل مطوية — الطالب يختار بنفسه */
+    const ci = currentIdea(n), cst = ci ? stages.findIndex(st => st.ideas.includes(ci)) : -1;
+    const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : cst; /* المرحلة التي توقف عندها الطالب مفتوحة، والباقي مطوي */
     const _unused = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : Math.max(0, stages.findIndex(st => st.ideas.includes(cur)));
-    h = `<h1 class="pt" style="margin-bottom:2px">التدريبات</h1><p class="sub">${esc(L.t)} — تدرّب مرحلة بعد مرحلة</p><div class="stlist">`;
+    h = `<h1 class="pt" style="margin-bottom:2px">${esc(L.t)}</h1><p class="sub">اضغط على الفكرة لتبدأ أسئلتها مباشرة</p>
+      <div class="lshort">${L.mz ? `<a href="#/l/${n}/mz">📘 الملزمة</a>` : ""}${L.book ? `<a href="#/l/${n}/book">📗 الكتاب المدرسي</a>` : ""}${window.IMTIYAZ_PRINT ? `<a href="#/p/${String(n).split(".")[0]}/${n}">🖨️ أنشئ اختباراً</a>` : ""}</div><div class="stlist">`;
     stages.forEach((st, si) => {
       let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } });
       const open = si === sel, p2 = t ? Math.round(100 * g / t) : 0;
       h += `<div class="stg ${open ? "open" : ""}"><button class="stgh" onclick="A.stage('${n}',${open ? -1 : si})" aria-expanded="${open}"><span class="stt"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · حللت ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><span class="stc">${open ? "⌃" : "⌄"}</span></button>`;
       if (open) {
         h += `<div class="stb">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
-          return `<div class="sti ${i === cur ? "now" : ""}"><button class="stin" onclick="location.hash='#/i/${n}/${i}'"><span class="inum">💡</span><b>${esc(d.n)}</b>${vid ? `<span class="ico3d vi">▶️</span>` : ""}</button>
+          return `<div class="sti ${i === cur ? "now" : ""}"><button class="stin" onclick="location.hash='#/t/${n}/${i}/0'"><span class="inum">💡</span><b>${esc(d.n)}</b>${vid ? `<span class="ico3d vi">▶️</span>` : ""}</button>
             <div class="ilv">${(() => { let g = 0, t = 0; for (const k in m.per) if (k !== "q") { g += m.per[k][0]; t += m.per[k][1] } return `<button class="lvb lt" onclick="location.hash='#/t/${n}/${i}/0'">🎯 التمارين <small>${g}/${t}</small></button>` })()}${m.per.q ? `<button class="lvb lq ${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">تحقّق من فهمك <small>${quizBest(n + "|i" + i) != null ? quizBest(n + "|i" + i) + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("")
           + `<div class="strev"><button class="btn" onclick="location.hash='#/r/${n}/${si + 1}'">🔀 مراجعة المرحلة ${si + 1}</button>${L.mcq ? `<button class="btn" onclick="location.hash='#/q/${n}/s/${si + 1}'">📝 اختبار المرحلة ${si + 1}${quizBest(n + "|s" + (si + 1)) != null ? " · " + quizBest(n + "|s" + (si + 1)) + "/" + QCFG.s.n : ""}</button>` : ""}</div></div>`;
       }
@@ -802,7 +818,7 @@ function renderTrain(n, i, l, review, qid) {
   const ruleB = d.r ? `<button class="tbtn rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}" title="القاعدة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : "";
   const seg = review ? `<span class="tlabel">${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"}</span>`
     : `<span class="tlabel"><b>${CUR.l === 9 ? "تدرّب أكثر — " : ""}سؤال ${CUR.ix + 1} من ${CUR.pool.length}</b> · ${esc(d.n)}</span>`;
-  const homeBtn = `<a class="lhome" href="#/l/${n}">📚 صفحة الدرس</a>`;
+  const homeBtn = `<a class="lhome" href="#/l/${n}/ideas">📚 أفكار الدرس</a>`;
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${homeBtn}${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
     <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
@@ -1764,7 +1780,7 @@ function render() {
   if (isQ !== wasQ || SIDE_USER === null) { SIDE_COLLAPSED = isQ; SIDE_USER = null }
   openDrawer(false);
   window.scrollTo(0, 0); view().className = isQ ? "wide" : ""; closeVideo();
-  if (!B.student || !P) { renderSide(); renderLogin(); return }
+  if (!B.student || !P) { renderSide(); bnav(); renderLogin(); return }
   setTimeout(renderSide, 0);
   const h = (location.hash || "#/").slice(2).split("/");
   if (GUEST() && !guestOK(h)) return renderLocked();
