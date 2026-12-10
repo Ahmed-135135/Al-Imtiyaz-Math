@@ -7,7 +7,8 @@
 <title>لوحة المعلم — الامتياز</title>
 <link rel="icon" href="icons/icon-192.png?v=3">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css" id="themecss">
+<script>try{if(localStorage.getItem("imz-theme")==="classic"){document.getElementById("themecss").href="css/classic.css";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content="#1B2A57"})}}catch(e){}</script>
 <style>
 .tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}

@@ -177,7 +177,7 @@ details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-de
 .post{border-top:1px solid var(--line);padding:8px 0;position:relative}.post small{color:var(--mute)}.post p{margin:4px 0;line-height:1.8}.post .btn{position:absolute;left:0;top:8px}
 /* v165 — أزرار الصعود والنزول على السبورة */
 .scrl{position:fixed;left:10px;bottom:90px;z-index:40;display:flex;flex-direction:column;gap:8px}
-.scrl button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(15,118,110,.92);color:#fff;font-size:1.35rem;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+.scrl button{width:48px;height:48px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:1.35rem;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
 .scrl button:active{transform:scale(.94)}
 @media print{.scrl{display:none}}
 /* v166 — السؤال مُدرج داخل صفحة الشرح */
@@ -186,12 +186,19 @@ details.mi summary{cursor:pointer;list-style:none}details.mi summary::-webkit-de
 .ink-q .qn{display:inline-block;background:#d4a017;color:#fff;border-radius:12px;padding:0 16px;margin-left:12px;font-size:34px}
 .ink-q .katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
 .ink-q .qx{pointer-events:auto;position:absolute;left:14px;top:12px;width:46px;height:46px;border-radius:50%;border:2px solid #e5b4b4;background:#fff;color:#b91c1c;font-size:26px;cursor:pointer}
-.ink-q .qsp{pointer-events:auto;position:absolute;left:14px;bottom:-30px;height:52px;padding:0 22px;border-radius:26px;border:2px solid #0f766e;background:#fff;color:#0f766e;font:inherit;font-size:26px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ink-q .qsp{pointer-events:auto;position:absolute;left:14px;bottom:-30px;height:52px;padding:0 22px;border-radius:26px;border:2px solid var(--p);background:#fff;color:var(--p);font:inherit;font-size:26px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 /* v168 — تدريب الحصة: أسئلة الملزمة بالترتيب ثم المنصة */
 .sdq{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px;margin:8px 0}
 .sdi{display:flex;align-items:flex-start;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.sdi:last-child{border-bottom:0}
 .sdi input{margin-top:5px;flex:none;width:18px;height:18px}.sdi b{flex:none;background:#d4a017;color:#fff;border-radius:8px;padding:0 8px}
-.sdi span{flex:1;font-size:.92rem;overflow-x:auto;overflow-y:hidden;padding:6px 0 4px;line-height:1.9}.sdi em{flex:none;font-style:normal;font-size:.75rem;color:#0f766e;background:#ccfbf1;border-radius:8px;padding:2px 6px}
+.sdi span{flex:1;font-size:.92rem;overflow-x:auto;overflow-y:hidden;padding:6px 0 4px;line-height:1.9}.sdi em{flex:none;font-style:normal;font-size:.75rem;color:var(--p);background:var(--ps);border-radius:8px;padding:2px 6px}
 .sdi .katex{direction:ltr;unicode-bidi:isolate}
 .sdm{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0}
 .lv.mz{background:#fef3c7;color:#92400e}.lv.plat{background:#e0e7ff;color:#3730a3}
+
+/* v169 — ألوان الفصل الذكي تتبع تصميم المنصة الذي اختاره المستخدم */
+html.th-classic{--p:#1B2A57;--p2:#2B3F7E;--ps:#E7ECF8;--bg:#F3F5FA;--ink:#0F172A;--mute:#5B6478;--line:#D9DEEA}
+html.th-new{--p:#8a1538;--p2:#a8264f;--ps:#fbe9ef;--bg:#f8f5f6;--ink:#281119;--mute:#6f6468;--line:#e6dde0}
+html.th-classic .bar{background:linear-gradient(120deg,#1E3A8A 0%,#2563EB 35%,#7C3AED 70%,#DB2777 100%);box-shadow:0 10px 26px rgba(124,58,237,.30)}
+html.th-classic .hero{background:linear-gradient(135deg,#1E3A8A,#2563EB)}
+html.th-new .hero{background:linear-gradient(135deg,#8a1538,#5e0f27)}
