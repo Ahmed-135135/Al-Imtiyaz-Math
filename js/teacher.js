@@ -97,6 +97,15 @@ function sbTeacher() {
   /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
+  /* أيقونات «زجاجي لامع»: خطوط بيضاء على مربع ملوّن بلمعة — أيقونات أصلية */
+  const IP = { pl: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
+    cls: '<rect x="2.5" y="3.5" width="19" height="12.5" rx="2"/><path d="M8 20.5l4-4.5 4 4.5"/><path d="M6.5 12.5l3-3 2 2 4-4.5"/>',
+    w: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.2 2.2 4.8-5"/>',
+    s: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M15.8 14.3c2.6.1 4.6 1.7 5.2 4.7"/>',
+    h: '<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>' };
+  const ICC = { pl: ["#be185d", "#9d174d"], cls: ["#14b8a6", "#0f766e"], w: ["#22c55e", "#15803d"], s: ["#f59e0b", "#c2410c"], h: ["#3b82f6", "#1d4ed8"], r: ["#a855f7", "#6d28d9"] };
+  const svgI = (k, c, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || IP.h}</svg>`;
+  const gic = k => `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
   /* الرئيسية: أربع أيقونات — المنصة، الفصل الذكي، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
   const TI = [["w", "📝", "الاختبارات والواجبات", "أرسل اختباراً أو واجباً، وصحّح المقالي"], ["s", "👥", "الطلاب", "طلبات التسجيل، التقدّم، تقارير أولياء الأمور"]];
   let SUB = sessionStorage.getItem("imz_tsub") || "";
@@ -116,17 +125,21 @@ function sbTeacher() {
     if (t === "f" || t === "a") { t = "s"; SUB = "prog" }
     TAB = t; sessionStorage.setItem("imz_ttab", t);
     if (t === "h") {
-      tabs.hidden = true;
+      tabs.hidden = true; $("#tnav").hidden = true; $("#btitle").textContent = "لوحة المعلم — الامتياز";
       view.innerHTML = `<div class="thome">
-        <a class="hti go2" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
-        <a class="hti go1" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
-        ${TI.map(([k, ic, n, d]) => `<button class="hti c-${k}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
+        <a class="hti gl" href="index.html?teacher=1">${gic("pl")}<b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
+        <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
+        ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
     } else {
-      tabs.hidden = false;
-      tabs.innerHTML = `<button class="ti" data-t="h"><span class="tic">🏠</span><b>الرئيسية</b></button>${TI.map(([k, ic, n]) => `<button class="ti c-${k} ${t === k || (t === "r" && k === "s") ? "on" : ""}" data-t="${k}"><span class="tic">${ic}</span><b>${n}${bdg(k)}</b></button>`).join("")}
-        <a class="ti go" href="class.html"><span class="tic">✍️</span><b>الفصل الذكي</b></a><a class="ti go" href="index.html?teacher=1"><span class="tic">📚</span><b>المنصة</b></a>`;
-      tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+      /* التنقل صار في الشريط العلوي: 🏠 + أيقونات صغيرة، بدل صف الأيقونات الكبيرة */
+      tabs.hidden = true;
+      const TT = { w: "الاختبارات والواجبات", s: "الطلاب", r: "نتائج التدريب القديمة" };
+      $("#btitle").textContent = TT[t] || "لوحة المعلم";
+      const nv = $("#tnav"); nv.hidden = false;
+      nv.innerHTML = `<button class="tn" data-t="h" title="لوحة المعلم">${svgI("h", ICC.h[1], 2)}</button>${TI.map(([k, ic, n]) => `<button class="tn ${t === k || (t === "r" && k === "s") ? "on" : ""}" data-t="${k}" title="${n}" style="--b:${ICC[k][1]}">${svgI(k, ICC[k][1], 2)}${bdg(k)}</button>`).join("")}
+        <a class="tn" href="class.html" title="الفصل الذكي">${svgI("cls", ICC.cls[1], 2)}</a><a class="tn" href="index.html?teacher=1" title="المنصة">${svgI("pl", ICC.pl[1], 2)}</a>`;
+      nv.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
       if (t === "w" && window.IMZ_ASSIGN) { IMZ_ASSIGN.mount(view, sb, TOPT); TOPT = null } else if (t === "s") studentsPage(null); else load();
     }
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = $("#pcnt"); if (e && n) { e.hidden = false; e.textContent = n } });
