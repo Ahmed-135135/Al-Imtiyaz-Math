@@ -24,7 +24,8 @@
   function bar(title, back, right) {
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
-    $("#barRight").innerHTML = (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "");
+    const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
+    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html">🏠 المنصة<\/a>/g, "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -364,7 +365,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <div class="qchips">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
           ${q ? `<div class="qhead">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div>` : ""}
           <div id="tb"></div>
-          <div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">صفحة ${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)">＋ صفحة</button></div>
+          <div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">صفحة ${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)">＋ صفحة</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑 حذف هذه الصفحة</button></div>
           <div id="board" class="board"></div>
           <div class="scrl"><button onclick="CL.scr(-1)" title="لأعلى">⬆</button><button onclick="CL.scr(1)" title="لأسفل">⬇</button></div>
         </section>
@@ -578,6 +579,13 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <button class="btn" onclick="CL.dlgx();location.hash='#/c/${S.cls}'">🚪 خروج من السبورة</button></div></div>`;
       },
       pickQ: async id => { S.board.qid = id || null; S.dirty = true; await saveBoard(); drawSession(); if (id) insertQ(id) },
+      pdel: async () => { /* حذف الصفحة المفتوحة فقط، وإعادة ترقيم الباقي — والوحيدة تُفرَّغ */
+        const P = S.board.pages, one = P.length <= 1;
+        if (!confirm(one ? "هذه الصفحة الوحيدة في شرح الفكرة — سيُمسح كل ما فيها. متابعة؟" : `حذف «صفحة ${S.page + 1}» نهائياً؟\nتُحذف عند الطلاب أيضاً، وتُعاد أرقام الصفحات الباقية.`)) return;
+        if (S.ink) S.ink.onchange = null;
+        if (one) P[0] = { h: 1300, s: [], bg: (P[0] && P[0].bg) || "grid" }; else { P.splice(S.page, 1); S.page = Math.min(S.page, P.length - 1) }
+        S.dirty = true; drawSession(); await saveBoard(); toast(one ? "مُسحت الصفحة ✓" : "حُذفت الصفحة ✓");
+      },
       page: async i => { await saveBoard(); if (i < 0) { S.board.pages.push({ h: 1300, s: [] }); i = S.board.pages.length - 1; S.dirty = true } S.page = i; drawSession(); if (S.dirty) saveBoard() },
       sendDlg, dlgx, mon, rev, stu,
       mtab: t => { mtab = t; drawMon() },
@@ -632,9 +640,9 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
         <a class="card sgo" href="#" onclick="CL.sself();return false"><span class="sci">🎯</span><span><b>تدرّب على ما شُرح</b><small>تدرّب في أي وقت على الأفكار التي شرحها الأستاذ، وتابع من حيث توقفت</small></span><span class="go">‹</span></a>
-        <div class="cards c3"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
+        <div class="cards c2"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
           <a class="ccard" href="#" onclick="CL.smine();return false"><b>✍️ تصحيحاتي <span class="nb" id="revb">${S.newRev || ""}</span></b><small>حلولك المقالية وتصحيح الأستاذ عليها</small></a>
-          <a class="ccard" href="./index.html"><b>🏠 المنصة</b><small>الدروس والتدريب والاختبارات</small></a></div>`;
+</div>`;
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
         el.innerHTML = `<div class="card"><h3 style="margin:0 0 6px">📢 رسائل الأستاذ</h3>${P0.slice(0, 5).map(p => `<div class="post"><small>${p.all ? "لكل الطلاب" : "لفصلك"} · ${fmtT(p.at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>` }, () => {});
     }
@@ -715,15 +723,18 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         view().innerHTML = prog + `<div class="card qcard">${tag}<div class="qq">${it.q}</div>
           <div class="hintb"><button class="btn sm" id="hint">💡 تلميح</button><div id="hintx"></div></div></div>
           <div class="card wcard"><div class="wh"><b>✍️ اكتب حلك هنا</b><label class="btn sm"><input type="file" accept="image/*" capture="environment" id="ph" hidden>📷 صوّر حلك من الدفتر</label></div>
-          <div id="wtb"></div><div id="wink" class="board sm"></div><div id="phv" hidden></div>
+          <div id="wtb"></div><div id="wink" class="board sm wfit"></div><button class="btn sm rvmore" id="wmore">＋ زيادة مساحة الحل</button><div id="phv" hidden></div>
           <div class="dact"><button class="btn primary big" id="wsend">${S.self ? "✔ قارن حلي بالحل النموذجي" : "📤 أرسل الحل"}</button></div></div>`;
         math(view());
-        S.ink = new Ink($("#wink"), { h: 700, bg: "lines", color: "#111827", w: 4 });
-        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
+        const ww = Math.max(260, $("#wink").clientWidth || 600), u = px => Math.round(px * 1000 / ww), h0 = Math.max(330, u(270)); /* مساحة صغيرة بالبكسل على أي شاشة */
+        S.ink = new Ink($("#wink"), { h: h0, bg: "lines", color: "#111827", w: 4 });
+        if (S.redo && S.redo.id === it.id && S.redo.ink) { S.ink.load(S.redo.ink.s || [], Math.max(h0, S.redo.ink.h || 0)) } S.redo = null;
+        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true });
+        $("#wmore").onclick = () => S.ink.more(u(220));
         $("#hint").onclick = () => { S.hints++; const s = it.s || []; $("#hintx").innerHTML = steps(s.slice(0, Math.min(S.hints, Math.max(1, s.length - 1)))); math($("#hintx")) };
         $("#ph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { S.photo = await photoData(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
-          $("#phv").hidden = false; $("#phv").innerHTML = `<img src="${S.photo}" alt="صورة الحل"><button class="btn sm" id="phx">✕ إزالة الصورة والكتابة على الشاشة</button>`; $("#wink").hidden = true; $("#wtb").hidden = true;
-          $("#phx").onclick = () => { S.photo = null; $("#phv").hidden = true; $("#wink").hidden = false; $("#wtb").hidden = false } };
+          $("#phv").hidden = false; $("#phv").innerHTML = `<img src="${S.photo}" alt="صورة الحل"><button class="btn sm" id="phx">✕ إزالة الصورة والكتابة على الشاشة</button>`; $("#wink").hidden = true; $("#wtb").hidden = true; $("#wmore").hidden = true;
+          $("#phx").onclick = () => { S.photo = null; $("#phv").hidden = true; $("#wink").hidden = false; $("#wtb").hidden = false; $("#wmore").hidden = false } };
         $("#wsend").onclick = sendE;
       }
     }
@@ -737,7 +748,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       }
       toast("تعذّر الإرسال — تأكد من الإنترنت ثم حاول مرة أخرى"); return null;
     }
-    function advance(ok) { S.st.done.push({ id: S.it.id, ok: !!ok }); save() }
+    function advance(ok, m) { S.st.done.push(Object.assign({ id: S.it.id, ok: !!ok }, m && m !== "ok" ? { m } : {})); save() }
     async function answerM(O, i) {
       const it = S.it, o = O[i], ok = !!o.ok, ci = O.findIndex(x => x.ok);
       view().querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; b.classList.toggle("good", j === ci); b.classList.toggle("bad", j === i && !ok) });
@@ -754,11 +765,30 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const id = await submit({ ink, photo: S.photo || null });
       if (!id) { b.disabled = false; b.textContent = "📤 أرسل الحل"; return }
       S.page = "sub";
-      const it = S.it, wc = view().querySelector(".wcard");
-      wc.innerHTML = `<div class="fb"><b>${S.self ? "✍️ قارن حلك بالحل النموذجي" : "✅ وصل حلك إلى الأستاذ."}</b><p>قارن حلك بنموذج الحل، ثم قيّم نفسك:</p><div class="model">${steps(it.s)}</div>
-        <div class="selfq"><button class="btn ok big" data-v="1">✔ حلي صحيح</button><button class="btn no big" data-v="0">✖ أخطأت</button></div></div>`;
-      math(wc);
-      wc.querySelectorAll(".selfq button").forEach(x => x.onclick = async () => { const v = x.dataset.v === "1"; wc.querySelectorAll(".selfq button").forEach(y => y.disabled = true); if (!S.self) rpc("class_self", { p_code: code(), p_id: id, p_ok: v }).then(() => {}, () => {}); advance(v); cont() });
+      const it = S.it, wc = view().querySelector(".wcard"), photo = S.photo;
+      const SS = (it.s || []).filter(x => { x = String(x); return !(x.charAt(0) === "%" && !x.startsWith("%GRAPH")) }); let k = Math.min(1, SS.length);
+      wc.classList.add("cmpw");
+      wc.innerHTML = `<div class="cmp"><div class="cmpa"><div class="rvlab">✍️ حلك</div><div class="pgv" id="myv"></div></div>
+          <div class="cmps"><div class="rvlab">📘 الحل النموذجي</div><div class="model" id="stp"></div>
+            <div class="cmpb"><button class="btn sm" id="rv1">👁 اكشف الخطوة التالية</button><button class="btn sm" id="rvall">اعرض الحل كاملاً</button></div></div></div>
+        <p class="cmpq"><b>${S.self ? "قارن حلك بالحل النموذجي خطوة خطوة" : "✅ وصل حلك إلى الأستاذ — قارنه بالحل النموذجي"}</b>، ثم قيّم نفسك:</p>
+        <div class="selfq s3"><button class="btn ok big" data-v="ok">✔ حلي صحيح</button><button class="btn warn big" data-v="minor">⚠ خطأ بسيط</button><button class="btn no big" data-v="wrong">✖ أخطأت</button></div>
+        ${S.self ? `<div class="cmpe"><button class="btn sm" id="redit">✍️ عدّل حلي</button></div>` : ""}`;
+      const drawSt = () => { $("#stp").innerHTML = steps(SS.slice(0, k)) + (k < SS.length ? `<p class="small cmpn">بقي ${SS.length - k} ${SS.length - k === 1 ? "خطوة" : "خطوات"}</p>` : ""); math($("#stp")); $("#rv1").hidden = $("#rvall").hidden = k >= SS.length };
+      drawSt(); $("#rv1").onclick = () => { k++; drawSt() }; $("#rvall").onclick = () => { k = SS.length; drawSt() };
+      if (photo) $("#myv").innerHTML = `<img src="${photo}" alt="حلك" style="display:block;max-width:100%">`;
+      else { const F = fit([], (ink && ink.s) || []); if (F) { const I = new Ink($("#myv"), { edit: false, h: F.h, bg: "lines" }); I.load(F.rv, F.h); I.h = F.h; I.resize() } }
+      if ($("#redit")) $("#redit").onclick = () => { S.redo = { id: it.id, ink }; S.page = "pr"; showItem() };
+      wc.querySelectorAll(".selfq button").forEach(x => x.onclick = () => {
+        const m = x.dataset.v, v = m === "ok"; wc.querySelectorAll(".selfq button").forEach(y => y.disabled = true);
+        if (!S.self) rpc("class_self", { p_code: code(), p_id: id, p_ok: v }).then(() => {}, () => {});
+        if (v) { advance(true, m); cont(); return }
+        const box = document.createElement("div"); box.className = "cmpr";
+        box.innerHTML = `<p><b>${m === "minor" ? "⚠ خطأ بسيط" : "✖ لا بأس"}</b> — راجع الخطوة التي اختلفت فيها عن الحل النموذجي.</p><div class="dact"><button class="btn primary big" id="rtry">🔁 أعد المحاولة</button><button class="btn big" id="rnxt">السؤال التالي ⬅</button></div>`;
+        wc.appendChild(box); box.scrollIntoView({ block: "center", behavior: "smooth" });
+        $("#rtry").onclick = () => { S.redo = null; S.page = "pr"; showItem() };
+        $("#rnxt").onclick = () => { advance(false, m); cont() };
+      });
     }
     function cont() { if (S.self || (S.live && S.live.mode === "practice" && S.st)) showItem(); else home() }
     /* ---------- شرح الأستاذ لفصلي ---------- */
@@ -897,7 +927,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()

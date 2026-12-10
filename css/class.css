@@ -374,3 +374,17 @@ details.cu .ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);bor
 .sgrid small{color:var(--mute);font-size:.78rem}.sbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .sgrid .slock{min-height:0}
 .cards.c3{grid-template-columns:repeat(3,1fr)}@media (max-width:560px){.cards.c3{gap:8px}.cards.c3 .ccard{padding:10px 8px;text-align:center}.cards.c3 .ccard b{font-size:.9rem}.cards.c3 .ccard small{display:none}}
+/* v191 */
+.pg.del{margin-inline-start:auto;color:#b91c1c;border-color:#fecaca;background:#fff5f5}.pg.del:hover{background:#fee2e2}
+.bbtn.bpl{display:inline-flex;align-items:center;gap:6px}.bbtn.bpl img{width:22px;height:22px;border-radius:6px;background:#fff}
+@media (max-width:560px){.bbtn.bpl{font-size:0;gap:0;padding:3px}.bbtn.bpl img{width:26px;height:26px}}
+/* v192 — مساحة الحل والمقارنة بالحل النموذجي */
+.cards.c2{grid-template-columns:repeat(2,1fr)}@media (max-width:560px){.cards.c2{gap:8px}.cards.c2 .ccard{padding:10px 8px;text-align:center}.cards.c2 .ccard b{font-size:.92rem}.cards.c2 .ccard small{display:none}}
+.wfit{max-height:none!important;overflow:visible}#wmore{margin-top:6px}
+.cmp{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}@media (min-width:760px){.cmp{grid-template-columns:1fr 1fr}}
+.cmpa .pgv{margin:0}.cmps{background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 12px}.cmps .model{margin:0}
+.cmpb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cmpn{color:var(--mute);margin:4px 0 0}
+.cmpq{margin:12px 0 6px}.selfq.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.selfq.s3 .btn{justify-content:center;padding-inline:6px}
+@media (max-width:560px){.selfq.s3 .btn{font-size:.85rem}}
+.selfq .btn.warn{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.cmpe{margin-top:8px;text-align:center}.cmpr{margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px}

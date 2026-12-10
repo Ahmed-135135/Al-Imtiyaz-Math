@@ -60,7 +60,7 @@
     const tick = () => {
       if (si >= all.length) { I.strokes = all.slice(); I.draw(); I._rp = null; done && done(); return }
       const s0 = all[si], n = s0.p.length;
-      for (let k = 0; k < 6 && si < all.length; k++) { if (pi >= n) { out.push(all[si]); si++; pi = 2; if (si >= all.length) break } else pi += 2 }
+      for (let k = 0; k < 2 && si < all.length; k++) /* أبطأ: نقطتان في كل إطار (كان 6) */ { if (pi >= n) { out.push(all[si]); si++; pi = 2; if (si >= all.length) break } else pi += 2 }
       const cur = si < all.length ? Object.assign({}, all[si], { p: all[si].p.slice(0, Math.min(pi, all[si].p.length)) }) : null;
       I.strokes = cur && cur.p.length >= 4 ? out.concat([cur]) : out.slice(); I.draw(); I._rp = requestAnimationFrame(tick);
     };
@@ -200,7 +200,7 @@
         ${o.hand !== false ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
         <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button>${o.compact && !I._tbx ? "" : `<button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>`}
         ${o.bg !== false ? `<button class="itb" data-a="bg" title="خلفية الصفحة">${I.bg === "grid" ? "▦" : I.bg === "lines" ? "☰" : "▢"}<span>الخلفية</span></button>` : ""}
-        ${o.compact && !I._tbx ? "" : `<button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>`}
+        ${o.compact && !I._tbx && !o.more ? "" : `<button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>`}
         ${o.clear !== false ? `<button class="itb" data-a="clear" title="مسح الصفحة">🗑<span>مسح</span></button>` : ""}
         ${o.extra || ""}
       </div>`;
