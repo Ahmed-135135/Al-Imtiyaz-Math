@@ -36,6 +36,7 @@
     const cu = (C.units || []).find(x => x.u === u);
     return loading[u] = new Promise((res, rej) => { if (!cu || !cu.file) return rej(new Error("nounit")); const s = document.createElement("script"); s.src = cu.file; s.onload = () => res(UNITS[u]); s.onerror = rej; document.head.appendChild(s) });
   }
+  const UCOL = { 4: "#1e40af", 5: "#6d28d9", 6: "#0f766e", 7: "#c2410c", 8: "#be185d" }, ucol = n => UCOL[+String(n).split(".")[0]] || "#334155";
   const lessonTitle = n => { const cu = (C.units || []).find(x => x.u === +String(n).split(".")[0]); const l = cu && cu.lessons.find(x => x[0] === n); return l ? l[1] : "" };
   async function lesson(n) { const U = await loadUnit(+String(n).split(".")[0]); return U.lessons[n] }
   function groups(L) { return ((L.mz && L.mz.g) || []).map((G, gi) => ({ gi, t: G.t, d: G.d, qs: G.ids.map(id => Object.assign({ id }, L.mz.q[id])).filter(q => q.q) })) }
@@ -274,7 +275,7 @@
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
         <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${gi(k)}<b>${t}</b><small ${k === "msg" ? 'id="ctmsg"' : ""}>${d}</small></button>`).join("")}</div>
         <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
-          ${UNITS_C.map(cu => `<details class="cu" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
+          ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
         <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
@@ -292,7 +293,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
         if (r.error) { el2.innerHTML = `<p class="small">لتفعيل الرسائل نفّذ ملف supabase_class_posts.sql في Supabase.</p>`; return }
         const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15); { const e = $("#ctmsg"); if (e) e.textContent = L.length ? L.length + " مُرسلة" : "للطلاب" }
-        el2.innerHTML = L.length ? L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") : `<p class="small">لا توجد رسائل بعد.</p>`;
+        el2.innerHTML = L.length ? `<div class="pgrid">` + L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") + `</div>` : `<p class="small">لا توجد رسائل بعد.</p>`;
         el2.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { if (!confirm("حذف هذه الرسالة؟")) return; await db().from("class_posts").delete().eq("id", b.dataset.pd); drawPosts() }) };
       $("#psend").onclick = async () => { const t = $("#pbody").value.trim(); if (!t) return toast("اكتب الرسالة"); const b = $("#psend"); b.disabled = true;
         const r = await db().from("class_posts").insert({ body: t, class_id: $("#pall").checked ? null : cid }); b.disabled = false;
@@ -302,8 +303,11 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const rows = BR;
       if (!rows.length) { el.innerHTML = `<p class="empty">لم تشرح لهذا الفصل بعد.</p>`; return }
       const Ls = {}; for (const r of rows) Ls[r.lesson] = Ls[r.lesson] || await lesson(r.lesson).catch(() => null);
-      el.innerHTML = `<div class="blist">${rows.map(r => { const G = Ls[r.lesson] && groups(Ls[r.lesson])[r.g];
-        return `<div class="brow"><a href="#/v/${cid}/${r.lesson}/${r.g}"><b>الدرس ${esc(r.lesson)} — ${esc(G ? G.t : "فكرة " + (r.g + 1))}</b><small>${fmtT(r.updated_at)}${r.video ? " · 🎬 فيديو" : ""}</small></a></div>` }).join("")}</div>`;
+      const R2 = rows.slice().sort((a, b) => (a.lesson === b.lesson ? a.g - b.g : String(a.lesson).localeCompare(String(b.lesson), "en", { numeric: true })));
+      const byL = {}; R2.forEach(r => (byL[r.lesson] = byL[r.lesson] || []).push(r));
+      el.innerHTML = Object.keys(byL).map(n => `<div class="bgl" style="--uc:${ucol(n)}"><b class="bgln">الدرس ${esc(n)} — ${esc(lessonTitle(n))}</b><span class="small">${byL[n].length} ${byL[n].length === 1 ? "فكرة" : "أفكار"}</span></div>
+        <div class="bgrid tgrid lv2" style="--uc:${ucol(n)}">${byL[n].map(r => { const G = Ls[r.lesson] && groups(Ls[r.lesson])[r.g];
+          return `<a class="btile tbt" href="#/v/${cid}/${r.lesson}/${r.g}"><span class="qn">الفكرة ${r.g + 1}</span><span class="bqt"><b>${esc(G ? G.t : "")}</b></span><small>🕒 ${fmtT(r.updated_at)}${r.video ? " · 🎬 فيديو" : ""}</small></a>` }).join("")}</div>`).join("");
     }
     /* ---------- عرض شرح محفوظ ---------- */
     async function boardView(cid, n, g) {
@@ -734,7 +738,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
       const has = R0.filter(x => x.k);
-      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid">` + has.map(x => `<button class="card bidea" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
+      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
         : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`;
     }
     async function boards(n, g) {
@@ -744,7 +748,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const { rows, L } = S._bd, G = groups(L);
       if (!rows.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
       if (g == null) { /* قائمة الأفكار */
-        view().innerHTML = `<h2 class="pt2">📘 اختر الفكرة</h2><div class="bgrid igrid">` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
+        view().innerHTML = `<div class="lbanner" style="--uc:${ucol(n)}"><small>الدرس ${esc(n)}</small><b>${esc(lessonTitle(n))}</b></div><h2 class="pt2">📘 اختر الفكرة</h2><div class="bgrid igrid lv2" style="--uc:${ucol(n)}">` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
           return `<button class="card bidea" onclick="CL.sboards('${n}', ${b.g})"><b>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</b><small>${nq ? nq + (nq === 1 ? " سؤال مشروح" : nq === 2 ? " سؤالان مشروحان" : " أسئلة مشروحة") : "شرح"}${b.video ? " · 🎬 فيديو" : ""}</small><span class="go">‹</span></button>` }).join("") + `</div>`;
         return;
       }
@@ -753,9 +757,9 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const sk = i => "cl_seen_" + code() + "_" + n + "_" + g + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
       const tile = (x, i) => `<button class="btile ${x.id ? "" : "wide"} ${seen(i) ? "seen" : ""}" data-i="${i}"><span class="qn">${esc(x.id ? x.t : "📖 شرح")}</span>${seen(i) ? `<i class="bok">✓</i>` : ""}
           ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ لهذه الفكرة</span>`}<span class="bgo">👁 الحل</span></button>`;
-      view().innerHTML = `<div class="card bcard"><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
+      view().innerHTML = `<div class="card bcard lv1" style="--uc:${ucol(n)}"><small class="bcl">الدرس ${esc(n)} · ${esc(lessonTitle(n))}</small><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
           ${RS.length > 1 ? `<div class="bchips">${RS.map(r => `<button class="bchip ${r.g === g ? "on" : ""}" onclick="CL.sboards('${n}', ${r.g})">الفكرة ${r.g + 1}</button>`).join("")}</div>` : ""}</div>
-        <div class="bgrid">${sg.map(tile).join("")}</div>`;
+        <div class="bgrid lv2" style="--uc:${ucol(n)}">${sg.map(tile).join("")}</div>`;
       math(view());
       const open = i => {
         const x = sg[i]; let d = $("#bov"); if (!d) { d = document.createElement("div"); d.id = "bov"; d.className = "bov"; document.body.appendChild(d) }
