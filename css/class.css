@@ -350,3 +350,4 @@ details.cu .ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);bor
 .bcard.lv1{background:linear-gradient(135deg,var(--uc),color-mix(in srgb,var(--uc) 70%,#000));color:#fff;border:0}.bcard.lv1 h3{color:#fff}.bcard.lv1 .bcl{opacity:.85}
 .bcard.lv1 .bchip{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.45);color:#fff}.bcard.lv1 .bchip.on{background:#fff;color:var(--uc);border-color:#fff}.bcard.lv1 .btn{background:#fff;color:var(--uc)}
 .lbanner{display:flex;flex-direction:column;background:linear-gradient(135deg,var(--uc),color-mix(in srgb,var(--uc) 70%,#000));color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:10px}.lbanner small{opacity:.85}.lbanner b{font-size:1.15rem}
+.bov[hidden]{display:none!important}
