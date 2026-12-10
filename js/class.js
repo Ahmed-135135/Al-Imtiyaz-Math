@@ -6,7 +6,8 @@
 (function () {
   "use strict";
   const C = window.IMTIYAZ_CONFIG || {}, B = window.IMTIYAZ_BACKEND, SBC = C.supabase || {};
-  const LESSONS = ["4.1"];               // الدروس المفعّلة في الفصل الذكي (أضف رقم الدرس هنا لتفعيله)
+  /* كل دروس الوحدات (4–8) مفعّلة في الفصل الذكي — كلها لها أسئلة ملزمة */
+  const UNITS_C = (C.units || []).filter(cu => cu.file), LESSONS = UNITS_C.flatMap(cu => cu.lessons.map(l => l[0]));
   const POLL_S = 3000, POLL_T = 3000;
   const $ = s => document.querySelector(s), view = () => $("#view");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -260,21 +261,26 @@
       bar(c.name, "#/");
       const mem = memOf(cid);
       view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${c.live_lesson ? ` · آخر حصة: الدرس ${esc(c.live_lesson)}` : ""}</p></div>
+${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
         <h3 class="sec">ابدأ الحصة — اختر الدرس</h3>
-        <div class="cards">${LESSONS.map(n => `<a class="ccard ls" href="#/s/${cid}/${n}/${c.live_lesson === n && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(lessonTitle(n))}</b><small>${c.live_lesson === n ? "تابع من حيث توقفت" : "ابدأ الشرح"}</small></a>`).join("")}</div>
-        <p class="small">باقي الدروس تُضاف إلى الفصل الذكي تباعاً.</p>
-        <h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
+        ${c.live_lesson && LESSONS.includes(c.live_lesson) ? `<div class="cards"><a class="ccard ls cont" href="#/s/${cid}/${c.live_lesson}/${c.live_g != null ? c.live_g : 0}"><span class="ln">${c.live_lesson}</span><b>${esc(lessonTitle(c.live_lesson))}</b><small>▶ تابع من حيث توقفت</small></a></div>` : ""}
+        ${UNITS_C.map(cu => `<details class="cu" ${String(c.live_lesson || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small></summary>
+          <div class="cards">${cu.lessons.map(([n, t]) => `<a class="ccard ls" href="#/s/${cid}/${n}/${c.live_lesson === n && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${c.live_lesson === n ? "تابع من حيث توقفت" : "ابدأ الشرح"}</small></a>`).join("")}</div></details>`).join("")}
+        <div class="ctabs"><button data-ct="mem">👥 الطلاب <i>${mem.length}</i></button><button data-ct="asg">📝 اختبار أو واجب</button><button data-ct="msg">📢 رسالة <i id="ctmsg" hidden></i></button><button data-ct="brd">📘 الشروحات <i id="ctbrd" hidden></i></button></div>
+        <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
-        <h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
+        </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
         <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">نتائج الاختبارات والواجبات</a></div>
-        <h3 class="sec">📢 رسائل للفصل</h3>
+        </div><div class="ctp" data-ct="msg" hidden><h3 class="sec">📢 رسائل للفصل</h3>
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
           <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>
-        <h3 class="sec">شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div>
-        ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}`;
+        </div><div class="ctp" data-ct="brd" hidden><h3 class="sec">📘 شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div></div>`;
+      view().querySelectorAll(".ctabs [data-ct]").forEach(b => b.onclick = () => { const k = b.dataset.ct, on = !b.classList.contains("on");
+        view().querySelectorAll(".ctabs [data-ct]").forEach(x => x.classList.toggle("on", on && x === b)); view().querySelectorAll(".ctp").forEach(p => p.hidden = !(on && p.dataset.ct === k)) });
+      const cnt = (id, n) => { const e = $(id); if (e) { e.hidden = !n; e.textContent = n } };
       const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
         if (r.error) { el2.innerHTML = `<p class="small">لتفعيل الرسائل نفّذ ملف supabase_class_posts.sql في Supabase.</p>`; return }
-        const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15);
+        const L = (r.data || []).filter(p => !p.class_id || p.class_id === cid).slice(0, 15); cnt("#ctmsg", L.length);
         el2.innerHTML = L.length ? L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") : `<p class="small">لا توجد رسائل بعد.</p>`;
         el2.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { if (!confirm("حذف هذه الرسالة؟")) return; await db().from("class_posts").delete().eq("id", b.dataset.pd); drawPosts() }) };
       $("#psend").onclick = async () => { const t = $("#pbody").value.trim(); if (!t) return toast("اكتب الرسالة"); const b = $("#psend"); b.disabled = true;
@@ -283,7 +289,7 @@
       drawPosts();
       const { data } = await db().from("class_boards").select("class_id,lesson,g,qid,video,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
       const el = $("#cboards"); if (!el) return;
-      const rows = data || [];
+      const rows = data || []; cnt("#ctbrd", rows.length);
       if (!rows.length) { el.innerHTML = `<p class="empty">لم تشرح لهذا الفصل بعد.</p>`; return }
       const Ls = {}; for (const r of rows) Ls[r.lesson] = Ls[r.lesson] || await lesson(r.lesson).catch(() => null);
       el.innerHTML = `<div class="blist">${rows.map(r => { const G = Ls[r.lesson] && groups(Ls[r.lesson])[r.g];
@@ -596,7 +602,7 @@
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
-        <div class="cards">${LESSONS.map(n => `<a class="ccard" href="#" onclick="CL.sboards('${n}');return false"><b>📒 شرح الأستاذ — الدرس ${n}</b><small>${esc(lessonTitle(n))} · شرح فصلك بخط الأستاذ</small></a>`).join("")}
+        <div class="cards"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
           <a class="ccard" href="#" onclick="CL.smine();return false"><b>✍️ تصحيحاتي <span class="nb" id="revb">${S.newRev || ""}</span></b><small>حلولك المقالية وتصحيح الأستاذ عليها</small></a>
           <a class="ccard" href="./index.html"><b>🏠 المنصة</b><small>الدروس والتدريب والاختبارات</small></a></div>`;
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
@@ -703,8 +709,17 @@
       });
       return out;
     }
+    /* قائمة الدروس التي شرحها الأستاذ لفصل الطالب */
+    async function slist() {
+      S.page = "slist"; bar("شرح الأستاذ", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+      const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
+      const has = R0.filter(x => x.k);
+      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2>` + has.map(x => `<button class="card bidea" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("")
+        : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`;
+    }
     async function boards(n, g) {
-      S.page = "boards"; bar("شرح الأستاذ — الدرس " + n, "", `<button class="bbtn" onclick="${g == null ? "CL.shome()" : `CL.sboards('${n}')`}">${g == null ? "الرئيسية" : "‹ الأفكار"}</button>`);
+      S.page = "boards"; bar("شرح الأستاذ — الدرس " + n, "", `<button class="bbtn" onclick="${g == null ? "CL.slist()" : `CL.sboards('${n}')`}">${g == null ? "‹ الدروس" : "‹ الأفكار"}</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       if (!S._bd || S._bd.n !== n || g == null) { const [r, L] = await Promise.all([rpc("class_boards_for", { p_code: code(), p_lesson: n }), lesson(n)]); S._bd = { n, rows: r.data || [], L } }
       const { rows, L } = S._bd, G = groups(L);
@@ -734,7 +749,8 @@
       S.page = "mine"; S.newRev = 0; bar("تصحيحاتي", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const all = [];
-      for (const n of LESSONS) { const [r, L] = await Promise.all([rpc("class_my_subs", { p_code: code(), p_lesson: n }), lesson(n)]); (r.data || []).forEach(s => all.push({ s, L, n })) }
+      const RR = await Promise.all(LESSONS.map(n => rpc("class_my_subs", { p_code: code(), p_lesson: n }).then(r => ({ n, d: r.data || [] }), () => ({ n, d: [] }))));
+      for (const x of RR) if (x.d.length) { const L = await lesson(x.n); x.d.forEach(s => all.push({ s, L, n: x.n })) }
       if (!all.length) { view().innerHTML = `<div class="card center"><p>لا توجد حلول مقالية بعد.</p></div>`; return }
       view().innerHTML = all.map(({ s, L, n }, i) => { const it = pool(L, s.g, null).E.find(x => x.id === s.qid), rv = s.review;
         return `<div class="card mcard"><div class="mh"><b>الدرس ${n} · ${esc((groups(L)[s.g] || {}).t || "")}</b><span class="rvt ${rv ? rv.m : "wait"}">${rv ? { ok: "✔ صحيح", minor: "⚠ خطأ بسيط", wrong: "✖ خطأ" }[rv.m] + (rv.sc != null ? ` · ${rv.sc}/3` : "") : "⏳ لم يُصحَّح بعد"}</span></div>
@@ -747,7 +763,7 @@
       start,
       next: () => cont(),
       home: () => { if (S.live && S.live.mode === "practice") showItem(); else home() },
-      goHome: home, boards, mine,
+      goHome: home, boards, slist, mine,
       out: async () => { if (!confirm("تسجيل الخروج من الفصل الذكي؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
     };
   })();
@@ -757,7 +773,7 @@
     side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
-    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), smine: () => Student.mine(), sout: () => Student.out()
+    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sout: () => Student.out()
   });
   /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة (إلا أثناء الكتابة على السبورة) */
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
