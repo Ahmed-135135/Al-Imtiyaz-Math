@@ -734,7 +734,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
       const has = R0.filter(x => x.k);
-      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2>` + has.map(x => `<button class="card bidea" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("")
+      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid">` + has.map(x => `<button class="card bidea" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
         : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`;
     }
     async function boards(n, g) {
@@ -744,8 +744,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const { rows, L } = S._bd, G = groups(L);
       if (!rows.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
       if (g == null) { /* قائمة الأفكار */
-        view().innerHTML = `<h2 class="pt2">📘 اختر الفكرة</h2>` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
-          return `<button class="card bidea" onclick="CL.sboards('${n}', ${b.g})"><b>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</b><small>${nq ? nq + (nq === 1 ? " سؤال مشروح" : nq === 2 ? " سؤالان مشروحان" : " أسئلة مشروحة") : "شرح"}${b.video ? " · 🎬 فيديو" : ""}</small><span class="go">‹</span></button>` }).join("");
+        view().innerHTML = `<h2 class="pt2">📘 اختر الفكرة</h2><div class="bgrid igrid">` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
+          return `<button class="card bidea" onclick="CL.sboards('${n}', ${b.g})"><b>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</b><small>${nq ? nq + (nq === 1 ? " سؤال مشروح" : nq === 2 ? " سؤالان مشروحان" : " أسئلة مشروحة") : "شرح"}${b.video ? " · 🎬 فيديو" : ""}</small><span class="go">‹</span></button>` }).join("") + `</div>`;
         return;
       }
       const b = rows.find(x => x.g === g); if (!b) return boards(n);

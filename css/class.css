@@ -322,3 +322,6 @@ main.wide{max-width:1300px}
 .bovh>b{background:#d4a017;color:#fff;border-radius:10px;padding:2px 12px}.bovc{color:var(--mute);font-weight:700}.bovn{display:flex;gap:6px;margin-inline-start:auto}.bovx{font-weight:900}
 .bovb{width:100%;max-width:1100px;background:#fff;border-radius:0 0 14px 14px;padding:10px}.bovb .pgv{margin:0}
 @media (max-width:560px){.btile .bqt{-webkit-line-clamp:4;font-size:.82rem;line-height:1.75}}
+/* v185 — الأفكار والدروس شبكة بجوار بعضها */
+.igrid .bidea{margin:0;min-height:96px;justify-content:center;border-radius:14px;transition:transform .12s,border-color .12s}.igrid .bidea:hover{transform:translateY(-2px);border-color:var(--p)}
+.igrid .bidea b{line-height:1.6}@media (max-width:560px){.igrid{grid-template-columns:1fr 1fr}.igrid .bidea{padding:10px 30px 10px 10px;padding-inline-end:28px}.igrid .bidea b{font-size:.9rem}.igrid .bidea small{font-size:.78rem}.igrid .bidea .go{inset-inline-end:8px}}
