@@ -93,7 +93,7 @@ function sbTeacher() {
   }
   /* تبويبان: متابعة الطلاب (جديد) + نتائج الاختبارات */
   /* الصفحة الرئيسية للمعلم: أيقونات فقط، وكل أيقونة تفتح صفحتها مباشرة */
-  let TAB = sessionStorage.getItem("imz_ttab") || "h", TOPT = null;
+  let TAB = "h", TOPT = null; /* لوحة المعلم تفتح دائماً على الأيقونات الأربع */
   /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
