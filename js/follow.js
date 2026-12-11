@@ -40,7 +40,9 @@
     (S.reg || []).forEach(s => add(s.code, s.name));
     S.rows.forEach(r => { const o = add(r.code, r.name); if (r.name) o.name = r.name; o.rows.push(r); o.days.add(new Date(r.created_at).toLocaleDateString("en-CA")); o.secs += Math.min(r.secs || 0, 900) });
     Object.values(S.info).forEach(i => { const o = add(i.code, i.name); if (!o.name || o.name === o.code) o.name = i.name || o.code });
-    return Object.values(by).map(o => {
+    /* فقط الطلاب المقبولون حالياً — المحذوف أو الموقوف أو المرفوض لا يظهر في المتابعة */
+    const okC = new Set((S.reg || []).map(s => s.code).concat((C.students || []).map(s => String(s.code).toUpperCase())));
+    return Object.values(by).filter(o => !(S.reg || []).length || okC.has(o.code)).map(o => {
       const A = o.rows.filter(isAuto), Sf = o.rows.filter(r => r.grading === "self");
       const last = (S.lastSeen || {})[o.code] || (o.rows[0] && o.rows[0].created_at) || null;
       return Object.assign(o, { auto: A.length, autoP: pc(A.filter(r => r.correct).length, A.length), self: Sf.length, selfP: pc(Sf.filter(r => r.correct).length, Sf.length),
@@ -61,54 +63,64 @@
     if (miss) R.push(miss === 1 ? "لم يسلّم اختباراً/واجباً" : "لم يسلّم " + miss); if (avg != null && avg < 55) R.push("متوسطه " + avg + "%");
     return { R, L, avg, miss };
   }
+  /* الطلاب المسجّلون أولاً، ثم الهدايا 🎁، ثم الضيوف 👤 في النهاية */
+  const kOrd = s => S.noParent[s.code] === "👤" ? 2 : S.noParent[s.code] === "🎁" ? 1 : 0;
+  /* الطلاب المخفيون من المتابعة (على هذا الجهاز) */
+  const HID = () => { try { return JSON.parse(localStorage.getItem("imz_fhide") || "[]") } catch (e) { return [] } };
+  const setHID = L => localStorage.setItem("imz_fhide", JSON.stringify(L));
   function draw() {
-    const ST0 = students(), A = S.rows.filter(isAuto), classP = pc(A.filter(r => r.correct).length, A.length);
-    const ST = ST0.filter(s => !S.cls || (S.cls === "_none" ? !S.M[s.code] : S.M[s.code] === S.cls)).map(s => Object.assign(s, { nd: needs(s) }))
-      .sort((a, b) => (b.nd.R.length > 0) - (a.nd.R.length > 0) || (a.name || "").localeCompare(b.name || "", "ar"));
-    const NEED = ST.filter(s => s.nd.R.length), active = ST.filter(s => s.rows.length);
-    const lessons = [...new Set(S.rows.map(r => r.lesson).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    const lt = {}; S.rows.forEach(r => { if (r.meta && r.meta.lt) lt[r.lesson] = r.meta.lt });
-    const sq = x => `<i class="aq ${x.st}" title="${esc(x.a.title)}: ${x.st === "x" ? "لم يسلّم" : x.st === "o" ? "مفتوح — لم يسلّم بعد" : x.st === "p" ? "ينتظر تصحيح المقالي" : x.sub.score + "%"}">${x.st === "x" ? "✗" : x.st === "p" ? "✍" : x.st === "o" ? "" : x.sub.score}</i>`;
-    const card = s => { const c = clsOf(s.code), np = S.noParent[s.code], L = s.nd.L.slice(-6);
-      return `<div class="fcard ${s.nd.R.length ? "need" : ""}"><div class="fch"><a href="#" data-st="${esc(s.code)}"><b>${np ? np + " " : ""}${esc(s.name)}</b></a>${c ? `<span class="fcl" style="--cc:${ccol(c)}">${esc(c.name)}</span>` : ""}</div>
-        <div class="fst">${s.idle == null ? "⚪ لم يبدأ التدريب" : s.idle === 0 ? "🟢 نشط اليوم" : s.idle < 5 ? `🟡 آخر دخول منذ ${s.idle === 1 ? "يوم" : s.idle === 2 ? "يومين" : s.idle + " أيام"}` : `🔴 متوقف منذ ${s.idle} يوماً`}</div>
-        <div class="fas"><span class="small">الاختبارات والواجبات:</span>${L.length ? L.map(sq).join("") : `<span class="small">لا يوجد بعد</span>`}${s.nd.avg != null ? `<b class="sc ${cls(s.nd.avg)}">${s.nd.avg}%</b>` : ""}</div>
-        <div class="small fpr">تدرّب ${s.days.size} ${s.days.size === 1 ? "يوم" : "أيام"} · ${s.rows.length} إجابة${s.autoP != null ? ` · دقّته ${s.autoP}%` : ""} <span class="fper">(${S.days ? "آخر " + (S.days === 7 ? "أسبوع" : S.days === 14 ? "أسبوعين" : "شهر") : "منذ البداية"})</span></div>
-        ${s.nd.R.length ? `<div class="fwhy">⚠️ ${s.nd.R.map(esc).join(" · ")}</div>` : ""}
-        <div class="fact">${np ? `<span class="small">${np} بدون تواصل مع ولي الأمر</span>` : `<button class="btn wa sm" data-wa="${esc(s.code)}">📲 تقرير ولي الأمر</button>`}<button class="btn sm" data-st="${esc(s.code)}">صفحته ‹</button></div></div>` };
+    if (!S.cls || !(S.CL.some(c => c.id === S.cls) || S.cls === "_none")) S.cls = S.CL.length ? S.CL[0].id : "_none";
+    const hid = new Set(HID()), ST0 = students().filter(s => !S.noParent[s.code]); /* الضيوف والهدايا لا يظهرون: لا تقارير لأولياء أمورهم */
+    const inCls = s => S.cls === "_none" ? !S.M[s.code] : S.M[s.code] === S.cls;
+    const ALL = ST0.filter(inCls).map(s => Object.assign(s, { nd: needs(s) })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "ar"));
+    const HIDDEN = ALL.filter(s => hid.has(s.code)), VIS = ALL.filter(s => !hid.has(s.code)), NEED = VIS.filter(s => s.nd.R.length);
+    const ST = S.onlyNeed ? NEED : VIS; S.sel = S.sel || {};
+    const solved = VIS.filter(s => s.nd.L.some(x => x.sub)).length, noCls = ST0.some(s => !S.M[s.code]);
+    const sq = x => `<i class="aq ${x.st}" title="${esc(x.a.title)}: ${x.st === "x" ? "لم يسلّم" : x.st === "o" ? "مفتوح — لم يسلّم بعد" : x.st === "p" ? "ينتظر تصحيح المقالي" : x.sub.score + "%"}">${x.st === "x" ? "✗" : x.st === "o" ? "" : x.st === "p" ? "✍" : x.sub.score}</i>`;
+    const nSel = () => ST.filter(s => S.sel[s.code]).length;
     el.innerHTML = `<div class="fhead"><h1 class="pt" style="margin:0">📈 التقدّم وتقارير أولياء الأمور</h1><div class="trow" style="flex-wrap:wrap;gap:6px">
-        <select class="inp sm" id="fcls"><option value="">كل الفصول</option>${S.CL.map(c => `<option value="${c.id}" ${S.cls === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="_none" ${S.cls === "_none" ? "selected" : ""}>بدون فصل</option></select>
         <select class="inp sm" id="fdays">${[[7, "آخر أسبوع"], [14, "آخر أسبوعين"], [30, "آخر شهر"], [0, "منذ البداية"]].map(([v, t]) => `<option value="${v}" ${S.days === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-        <button class="btn sm" id="frf">↻ تحديث</button><button class="btn wa sm" id="fall">📲 أرسل لكل أولياء الأمور</button></div></div>
-      <div class="kpis k4"><div><b>${ST.length}</b><span>طالباً</span></div><div><b>${active.length}</b><span>تدرّبوا في الفترة</span></div><div><b>${classP == null ? "—" : classP + "%"}</b><span>دقّة التدريب</span></div><div class="${NEED.length ? "warn" : ""}"><b>${NEED.length}</b><span>يحتاجون متابعة</span></div></div>
-      ${NEED.length ? `<div class="card fneed"><h3>⚠️ يحتاجون متابعة (${NEED.length})</h3>${NEED.map(s => `<a href="#" data-st="${esc(s.code)}" class="fni"><b>${esc(s.name)}</b><span>${s.nd.R.map(esc).join(" · ")}</span></a>`).join("")}</div>` : `<div class="card fok">✅ لا يوجد طالب يحتاج متابعة الآن.</div>`}
-      <div class="fleg small"><span><i class="aq g">80</i> ممتاز</span><span><i class="aq y">60</i> متوسط</span><span><i class="aq r">40</i> ضعيف</span><span><i class="aq p">✍</i> ينتظر تصحيحك</span><span><i class="aq x">✗</i> لم يسلّم</span><span><i class="aq o"></i> مفتوح</span></div>
-      <div class="fgrid">${ST.map(card).join("") || `<div class="card"><p class="empty">لا يوجد طلاب.</p></div>`}</div>
-      <div class="card" id="sdet" hidden></div>
-      <details class="card fdt"><summary><b>🗺️ خريطة المستوى حسب الدروس</b></summary>
-        <div class="trow" style="margin:8px 0;gap:6px"><select class="inp sm" id="flsn"><option value="">كل الدروس</option>${lessons.map(l => `<option value="${esc(l)}" ${S.lesson === l ? "selected" : ""}>الدرس ${esc(l)} ${esc(lt[l] || "")}</option>`).join("")}</select>
-        <select class="inp sm" id="fgr"><option value="auto" ${S.grading === "auto" ? "selected" : ""}>تصحيح آلي فقط</option><option value="all" ${S.grading === "all" ? "selected" : ""}>آلي + ذاتي</option></select></div>
-        <p class="small">كل خانة = نسبة الإجابات الصحيحة في تدريب المنصة (وتحتها عدد الأسئلة).</p>${heat(ST.filter(s => s.rows.length), lessons)}</details>
-      <details class="card fdt"><summary><b>❌ أكثر أسئلة التدريب خطأً ${S.lesson ? "— الدرس " + esc(S.lesson) : ""}</b></summary>${topWrong()}</details>`;
-    if (S.openDt) el.querySelectorAll("details.fdt").forEach((d, k) => d.open = !!S.openDt[k]);
-    el.querySelectorAll("details.fdt").forEach((d, k) => d.ontoggle = () => { S.openDt = S.openDt || {}; S.openDt[k] = d.open });
+        <button class="btn sm" id="frf">↻ تحديث</button></div></div>
+      <div class="ftabs">${S.CL.map(c => `<button class="ftab ${S.cls === c.id ? "on" : ""}" data-fc="${c.id}" style="--cc:${ccol(c)}">${esc(c.name)}</button>`).join("")}${noCls ? `<button class="ftab ${S.cls === "_none" ? "on" : ""}" data-fc="_none" style="--cc:#64748b">بلا فصل</button>` : ""}</div>
+      <div class="kpis"><div><b>${VIS.length}</b><span>طالباً في الفصل</span></div><div><b>${solved}</b><span>حلّوا اختبارات الفترة</span></div><div class="${NEED.length ? "kneed" : ""}"><b>${NEED.length}</b><span>يحتاجون متابعة</span></div></div>
+      <div class="card ftbl"><div class="ftop"><label class="fchk"><input type="checkbox" id="fsall" ${ST.length && nSel() === ST.length ? "checked" : ""}> تحديد الكل</label>
+          ${NEED.length ? `<button class="fneedb ${S.onlyNeed ? "on" : ""}" id="fneed">⚠️ يحتاجون متابعة (${NEED.length})</button>` : ""}<span class="tsp"></span>
+          <button class="btn wa" id="fsend" ${nSel() ? "" : "disabled"}>📲 أرسل للمحددين (${nSel()})</button></div>
+        ${ST.length ? `<div style="overflow-x:auto"><table class="tbl frow"><thead><tr><th></th><th>الطالب</th><th>الاختبارات والواجبات</th><th>المتوسط</th><th></th></tr></thead><tbody>
+          ${ST.map(s => `<tr class="${s.nd.R.length ? "need" : ""}"><td><input type="checkbox" class="fsel" data-c="${esc(s.code)}" ${S.sel[s.code] ? "checked" : ""}></td>
+            <td><a href="#" data-st="${esc(s.code)}"><b>${esc(s.name)}</b></a>${s.nd.R.length ? `<div class="fwhy2">⚠️ ${s.nd.R.map(esc).join(" · ")}</div>` : ""}</td>
+            <td><div class="fas2">${s.nd.L.length ? s.nd.L.slice(-6).map(sq).join("") : `<span class="small">لا يوجد</span>`}</div></td>
+            <td>${s.nd.avg != null ? `<b class="sc ${cls(s.nd.avg)}">${s.nd.avg}%</b>` : "—"}</td>
+            <td class="fact2"><button class="btn wa sm" data-wa="${esc(s.code)}" title="تقرير ولي الأمر">📲</button><button class="btn sm" data-hide="${esc(s.code)}" title="إخفاء من المتابعة">🙈</button></td></tr>`).join("")}</tbody></table></div>`
+          : `<p class="empty">${S.onlyNeed ? "لا يوجد من يحتاج متابعة." : "لا يوجد طلاب في هذا الفصل."}</p>`}
+        <div class="fleg small"><span><i class="aq g">80</i> ممتاز</span><span><i class="aq y">60</i> متوسط</span><span><i class="aq r">40</i> ضعيف</span><span><i class="aq p">✍</i> ينتظر تصحيحك</span><span><i class="aq x">✗</i> لم يسلّم</span></div>
+        ${HIDDEN.length ? `<details class="fhid"><summary>🙈 مخفيون من المتابعة (${HIDDEN.length})</summary>${HIDDEN.map(s => `<span class="fhc">${esc(s.name)} <button class="lnk" data-show="${esc(s.code)}">إظهار</button></span>`).join("")}</details>` : ""}</div>
+      <div class="card" id="sdet" hidden></div>`;
     $("#fdays").onchange = e => { S.days = +e.target.value; localStorage.setItem("imz_fdays", S.days); load() };
-    $("#fcls").onchange = e => { S.cls = e.target.value; draw() };
     $("#frf").onclick = load;
-    $("#fall").onclick = () => bulk(ST.filter(s => !S.noParent[s.code]));
-    $("#flsn").onchange = e => { S.lesson = e.target.value; draw() };
-    $("#fgr").onchange = e => { S.grading = e.target.value; draw() };
+    el.querySelectorAll("[data-fc]").forEach(b => b.onclick = () => { S.cls = b.dataset.fc; S.sel = {}; S.onlyNeed = false; draw() });
+    const fn = $("#fneed"); if (fn) fn.onclick = () => { S.onlyNeed = !S.onlyNeed; draw() };
+    const upd = () => { const n = nSel(), b = $("#fsend"); b.disabled = !n; b.textContent = "📲 أرسل للمحددين (" + n + ")"; $("#fsall").checked = ST.length > 0 && n === ST.length };
+    el.querySelectorAll(".fsel").forEach(c => c.onchange = () => { S.sel[c.dataset.c] = c.checked; upd() });
+    $("#fsall").onchange = e => { ST.forEach(s => S.sel[s.code] = e.target.checked); el.querySelectorAll(".fsel").forEach(c => c.checked = e.target.checked); upd() };
+    $("#fsend").onclick = () => bulk(ST.filter(s => S.sel[s.code]));
+    el.querySelectorAll("[data-hide]").forEach(b => b.onclick = () => { const L = HID(); if (!L.includes(b.dataset.hide)) L.push(b.dataset.hide); setHID(L); delete S.sel[b.dataset.hide]; draw() });
+    el.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { setHID(HID().filter(c => c !== b.dataset.show)); draw() });
     el.querySelectorAll("[data-wa]").forEach(b => b.onclick = () => waModal(ST.find(s => s.code === b.dataset.wa)));
     el.querySelectorAll("[data-st]").forEach(a => a.onclick = e => { e.preventDefault(); detail(ST.find(s => s.code === a.dataset.st)) });
-    el.querySelectorAll("[data-hl]").forEach(a => a.onclick = () => { S.lesson = a.dataset.hl; draw() });
   }
+  /* محتوى التقرير — يختاره المعلم في كل مرة (لا يُحفظ اختيار افتراضي) */
+  const SECS = [["g", "📝 الدرجات"], ["w", "❌ الأسئلة الخاطئة"], ["l", "📚 مستوى الدروس"], ["p", "💻 التدريب في المنصة"], ["n", "💬 ملاحظتك"]];
+  const secBox = (id, pre) => `<div class="secs" id="${id}"><b class="small">ما الذي يصل لولي الأمر؟ (اختر)</b><div>${SECS.map(([k, t]) => `<label class="secx"><input type="checkbox" value="${k}" ${pre && pre[k] ? "checked" : ""}> ${t}</label>`).join("")}</div></div>`;
+  const secRead = box => { const o = {}; box.querySelectorAll("input:checked").forEach(i => o[i.value] = 1); return o };
   function bulk(L) { /* المرور على أولياء الأمور واحداً واحداً */
-    const done = S.sent = S.sent || {}, m = document.createElement("div"); m.className = "vmodal";
-    const paint = () => { m.innerHTML = `<div class="ibox wabox"><div class="vhead"><b>📲 تقارير أولياء الأمور (${L.length})</b><button data-x>✕</button></div>
+    const done = S.sent = S.sent || {}, m = document.createElement("div"); m.className = "vmodal"; let SEC = {};
+    const paint = () => { m.innerHTML = `<div class="ibox wabox"><div class="vhead"><b>📲 تقارير أولياء الأمور (${L.length})</b><button data-x>✕</button></div>${secBox("bsec", SEC)}
       <p class="small">اضغط «فتح» أمام كل طالب: تُفتح رسالته جاهزة، ثم أرسلها من الواتساب وارجع للتالي. (الواتساب لا يسمح بالإرسال التلقائي.)</p>
       <div class="blk">${L.map(s => { const ph = (S.info[s.code] || {}).parent_phone; return `<div class="blr ${done[s.code] ? "ok" : ""}"><b>${done[s.code] ? "✓ " : ""}${esc(s.name)}</b><span class="small">${ph ? esc(ph) : "لا يوجد رقم"}</span><button class="btn sm ${done[s.code] ? "" : "primary"}" data-o="${esc(s.code)}">${done[s.code] ? "أعد الفتح" : "فتح"}</button></div>` }).join("")}</div></div>`;
       m.querySelector("[data-x]").onclick = () => m.remove();
-      m.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { done[b.dataset.o] = 1; const s = L.find(x => x.code === b.dataset.o); m.remove(); waModal(s, () => { document.body.appendChild(m); paint() }) }) };
+      m.querySelector("#bsec").onchange = () => SEC = secRead(m.querySelector("#bsec"));
+      m.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { SEC = secRead(m.querySelector("#bsec")); if (!Object.keys(SEC).length) { alert("اختر أولاً ما الذي يصل لولي الأمر."); return } done[b.dataset.o] = 1; const s = L.find(x => x.code === b.dataset.o); m.remove(); waModal(s, () => { document.body.appendChild(m); paint() }, SEC) }) };
     document.body.appendChild(m); paint(); m.onclick = e => { if (e.target === m) m.remove() };
   }
   const pick = rows => S.grading === "auto" ? rows.filter(isAuto) : rows.filter(r => !r.saw_first);
@@ -180,23 +192,34 @@
       .map(x => ({ kind: x.kind, title: x.title, t: x.due_at, subs: (u.data || []).filter(y => y.assignment_id === x.id && y.submitted_at).sort((p, q) => p.attempt - q.attempt) }));
   }
   const mark = p => p >= 85 ? "🌟" : p >= 65 ? "✅" : p >= 50 ? "⚠️" : "❗";
-  function message(s, token, days, all, AS) {
+  function message(s, token, days, all, AS, SEC) {
+    SEC = SEC || { g: 1, w: 1, l: 1, p: 1, n: 1 };
     const R = window.IMZ_REPORT, rows = all.filter(isAuto).map(r => ({ l: r.lesson, i: r.idea, k: r.kind, c: r.correct, m: r.meta }));
-    const X = R.calc(rows), url = new URL("report.html?t=" + token + "&d=" + days, location.href).href, note = (S.info[s.code] || {}).note;
+    const X = R.calc(rows), url = new URL("report.html?t=" + token + "&d=" + days + "&s=" + Object.keys(SEC).join(""), location.href).href, note = SEC.n ? (S.info[s.code] || {}).note : null;
     const T = (AS || []).filter(x => x.kind === "test"), H = (AS || []).filter(x => x.kind === "hw"), took = T.filter(x => x.subs.length && x.subs[0].score != null);
     const avg = took.length ? Math.round(took.reduce((a, x) => a + (x.subs[0].score || 0), 0) / took.length) : null;
     const tl = T.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u && u.score == null ? "⏳ سلّم — قيد التصحيح" : u ? u.correct + " من " + u.total + " (" + u.score + "%) " + mark(u.score) + (x.subs[1] ? " ← بعد الإعادة " + x.subs[1].score + "%" : "") : "❌ لم يختبر") });
     const hd = H.filter(x => x.subs.length).length;
+    /* مستوى الدروس من أسئلة الاختبارات والواجبات (يحتاج بيانات الدروس المحمّلة) */
+    let LV = []; try { const U = window.IMTIYAZ_PRINT && window.IMTIYAZ_PRINT.units; if (U) LV = R.lessons([].concat(...(AS || []).map(x => { const u = x.subs[0]; if (!u || u.pending) return [];
+      const rv = {}; Object.keys(u.review || {}).forEach(q => rv[q] = u.review[q] && u.review[q].sc); return R.qres({ qids: u.qids || [], ans: u.answers || {}, rv, pend: u.pending }, U) }))) } catch (e) {}
+    const weakL = LV.filter(l => l.pct < 55), allAvg = (() => { const G = (AS || []).map(x => x.subs[0]).filter(u => u && u.score != null && !u.pending); return G.length ? Math.round(G.reduce((t, u) => t + u.score, 0) / G.length) : null })();
     const hl = H.slice(-8).map(x => { const u = x.subs[0]; return "• " + x.title + ": " + (u ? (u.late ? "⏰ سلّم متأخراً" : "✅ سلّم") + (u.score == null ? " (قيد التصحيح)" : " (" + u.score + "%)") : "❌ لم يسلّم") });
+    /* أخطاء كل اختبار (رقم السؤال ودرسه) */
+    const wrongL = []; if (SEC.w) { try { const U = window.IMTIYAZ_PRINT && window.IMTIYAZ_PRINT.units; if (U) (AS || []).forEach(x => { const u = x.subs[0]; if (!u || u.pending) return;
+      const rv = {}; Object.keys(u.review || {}).forEach(q => rv[q] = u.review[q] && u.review[q].sc); const W = R.qres({ qids: u.qids || [], ans: u.answers || {}, rv }, U).filter(r => r.p != null && !r.ok);
+      if (W.length) wrongL.push("• " + x.title + ": أخطأ في " + W.map(r => "س" + (r.k + 1) + " (الدرس " + r.n + ")").join("، ")) }) } catch (e) {} }
+    const prac = X.n ? "💻 *التدريب في المنصة:* " + X.n + " سؤالاً" + (X.pct != null ? " · صحيح " + X.pct + "%" : "") : "💻 *التدريب في المنصة:* لم يتدرّب في هذه الفترة.";
     return ["السلام عليكم ورحمة الله وبركاته،", "ولي أمر الطالب/ـة: *" + s.name + "*", "نتائج مادة الرياضيات — " + R.period(days), "",
-      "📝 *الاختبارات*" + (avg != null ? " — المتوسط " + avg + "%" : ""), ...(tl.length ? tl : ["• لا توجد اختبارات في هذه الفترة."]), "",
-      ...(H.length ? ["📚 *الواجبات* — سلّم " + hd + " من " + H.length, ...hl, ""] : []),
-      X.strong.length ? "✅ *أتقن:* " + X.strong.slice(0, 3).map(x => x.name).join("، ") : "",
-      X.weak.length ? "⚠️ *يحتاج تدريباً:* " + X.weak.slice(0, 3).map(x => x.name).join("، ") : "",
+      ...((SEC.g || SEC.l) && (allAvg != null || weakL.length) ? ["📌 *الخلاصة:* " + [SEC.g && allAvg != null ? "المتوسط " + allAvg + "% " + mark(allAvg) : "", SEC.l ? (weakL.length ? "يحتاج متابعة في " + weakL.map(l => "الدرس " + l.n).join(" و") : LV.length ? "مستواه جيد في كل الدروس" : "") : ""].filter(Boolean).join(" · "), ""] : []),
+      ...(SEC.g ? ["📝 *الاختبارات*" + (avg != null ? " — المتوسط " + avg + "%" : ""), ...(tl.length ? tl : ["• لا توجد اختبارات في هذه الفترة."]), "", ...(H.length ? ["📚 *الواجبات* — سلّم " + hd + " من " + H.length, ...hl, ""] : [])] : []),
+      ...(SEC.w ? ["❌ *الأسئلة الخاطئة:*", ...(wrongL.length ? wrongL : ["• لا توجد أخطاء في هذه الفترة."]), ""] : []),
+      ...(SEC.l && LV.length ? ["📚 *مستوى الدروس:*", ...LV.map(l => "• الدرس " + l.n + ": " + l.pct + "% " + mark(l.pct)), ""] : []),
+      ...(SEC.p ? [prac, ""] : []),
       note ? "💬 *ملاحظة الأستاذ:* " + note : "", "", "التقرير الكامل: " + url, "", "مع تحيات " + (C.teacher || "المعلم")]
       .filter((x, k, a) => x !== "" || (k > 0 && a[k - 1] !== "")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  function waModal(s, after) {
+  function waModal(s, after, PRE) {
     if (S.noParent[s.code]) return; /* طلاب الهدية والضيوف: لا تواصل مع ولي الأمر */
     const inf = S.info[s.code] || {}, m = document.createElement("div"); m.className = "vmodal"; m.id = "wam";
     m.innerHTML = `<div class="ibox wabox"><div class="vhead"><b>🟢 تقرير ولي أمر: ${esc(s.name)}</b><button data-x>✕</button></div>
@@ -204,6 +227,7 @@
         <span class="small">رمز الدولة</span><input class="inp ltr" id="wcc" style="width:70px" value="${esc(localStorage.getItem("imz_cc") || C.phoneCC || "974")}"></div>
       <label class="small" style="margin-top:8px;display:block">فترة التقرير</label><select class="inp" id="wdays">${[[7, "آخر أسبوع"], [14, "آخر أسبوعين"], [30, "آخر شهر"], [0, "منذ البداية"]].map(([v, t]) => `<option value="${v}" ${(S.days || 0) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label class="small" style="margin-top:8px;display:block">ملاحظة المعلم (تظهر في الرسالة والتقرير)</label><textarea class="inp" id="wnote" rows="2" placeholder="اختياري">${esc(inf.note || "")}</textarea>
+      ${secBox("wsec", PRE)}
       <label class="small" style="margin-top:10px;display:block"><b>📱 هذا بالضبط ما سيصل لولي الأمر:</b></label><textarea class="inp wapreview" id="wmsg" rows="12" readonly></textarea>
       <div class="err" id="werr"></div>
       <div class="trow" style="margin-top:8px"><button class="btn primary" id="wgo">🟢 فتح واتساب وإرسال</button><button class="btn" id="wcp">📋 نسخ</button><button class="btn" id="wopen">👁 معاينة التقرير</button></div></div>`;
@@ -215,15 +239,17 @@
       const { data, error } = await sb.from("students_info").upsert(row, { onConflict: "code" }).select().single();
       if (error) throw error; S.info[s.code] = data; token = data.token; return data;
     };
-    const upd = async () => { if (!token) return; const d = +$("#wdays").value; $("#wmsg").value = "…"; try { const [rw, ts] = await Promise.all([rowsFor(s, d), assignFor(s, d).catch(() => [])]); $("#wmsg").value = message(s, token, d, rw, ts) } catch (e) { $("#werr").textContent = e.message || e } };
+    const SECv = () => secRead($("#wsec"));
+    const upd = async () => { if (!token) return; const d = +$("#wdays").value; if (!Object.keys(SECv()).length) { $("#wmsg").value = "⬆️ اختر أولاً ما الذي يصل لولي الأمر."; return } $("#wmsg").value = "…"; try { try { if (window.IMTIYAZ_PRINT) await window.IMTIYAZ_PRINT.loadUnits() } catch (e) {} const [rw, ts] = await Promise.all([rowsFor(s, d), assignFor(s, d).catch(() => [])]); $("#wmsg").value = message(s, token, d, rw, ts, SECv()) } catch (e) { $("#werr").textContent = e.message || e } };
     (async () => { try { if (!token) await save(); await upd() } catch (e) { $("#werr").textContent = "تعذّر الحفظ: " + (e.message || e) + " — هل نفّذت ملف SQL الجديد؟" } })();
-    $("#wdays").onchange = upd; $("#wnote").onchange = async () => { try { await save(); await upd() } catch (e) { $("#werr").textContent = e.message } };
+    $("#wdays").onchange = upd; $("#wsec").onchange = upd; $("#wnote").onchange = async () => { try { await save(); await upd() } catch (e) { $("#werr").textContent = e.message } };
     $("#wcc").onchange = e => localStorage.setItem("imz_cc", e.target.value.replace(/\D/g, ""));
-    $("#wcp").onclick = async () => { try { await save(); await upd(); await navigator.clipboard.writeText($("#wmsg").value); $("#wcp").textContent = "✓ نُسخت" } catch (e) { $("#werr").textContent = e.message } };
-    $("#wopen").onclick = async () => { try { await save(); window.open($("#wmsg").value.match(/https?:\/\/\S+/)[0], "_blank") } catch (e) { $("#werr").textContent = e.message } };
+    const need = () => { if (Object.keys(SECv()).length) return true; $("#werr").textContent = "اختر أولاً ما الذي يصل لولي الأمر."; return false };
+    $("#wcp").onclick = async () => { if (!need()) return; try { await save(); await upd(); await navigator.clipboard.writeText($("#wmsg").value); $("#wcp").textContent = "✓ نُسخت" } catch (e) { $("#werr").textContent = e.message } };
+    $("#wopen").onclick = async () => { if (!need()) return; try { await save(); window.open($("#wmsg").value.match(/https?:\/\/\S+/)[0], "_blank") } catch (e) { $("#werr").textContent = e.message } };
     $("#wgo").onclick = async () => {
       localStorage.setItem("imz_cc", $("#wcc").value.replace(/\D/g, ""));
-      const ph = normPhone($("#wph").value); if (!ph) { $("#werr").textContent = "أدخل رقم ولي الأمر أولاً."; return }
+      if (!need()) return; const ph = normPhone($("#wph").value); if (!ph) { $("#werr").textContent = "أدخل رقم ولي الأمر أولاً."; return }
       try { await save(); await upd(); window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent($("#wmsg").value), "_blank"); if (after) close(); else draw() } catch (e) { $("#werr").textContent = e.message }
     };
   }

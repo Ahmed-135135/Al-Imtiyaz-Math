@@ -7,6 +7,7 @@
 <title>تقرير الطالب — الامتياز في الرياضيات</title>
 <link rel="icon" href="icons/icon-192.png?v=3">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
 <style>
 body{background:#faf8f9}
 @media (prefers-color-scheme:dark){body{background:#251b20}}
@@ -74,12 +75,31 @@ body{background:#fff}
 @media print{.rbt i,.rg circle,.rln .pt{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 .rmiss{margin-top:8px;background:#fee2e2;color:#991b1b;border-radius:10px;padding:6px 10px;font-weight:700;font-size:.88rem}
 .rhw{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.rhw li{display:grid;grid-template-columns:24px 1fr;gap:0 6px}.rhw li small{grid-column:2;color:#6b7280}
+/* v201 — تقرير ولي الأمر المبسّط */
+.rverd p{margin:0;font-size:1.05rem;line-height:1.9}
+.ral{display:flex;flex-direction:column;gap:8px}
+.ra{border:1.5px solid #e5e7eb;border-radius:14px;background:#fff;overflow:hidden}.ra[open]{border-color:#c7d2fe}
+.ra>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}.ra>summary::-webkit-details-marker{display:none}
+.rak{font-size:1.3rem}.rat{flex:1;min-width:0;display:flex;flex-direction:column}.rat small{color:#6b7280;font-size:.78rem}
+.ra>*:not(summary){margin-inline:12px}.ra>:last-child{margin-bottom:12px}
+.rqm{display:flex;flex-wrap:wrap;gap:4px}.qm{display:inline-flex;flex-direction:column;align-items:center;min-width:34px;border-radius:8px;padding:2px 5px;font-weight:900;font-size:.85rem;line-height:1.2}
+.qm small{font-size:.62rem;font-weight:700;opacity:.8}.qm.ok{background:#dcfce7;color:#166534}.qm.no{background:#fee2e2;color:#991b1b}.qm.half{background:#fef3c7;color:#92400e}.qm.pe{background:#f1f5f9;color:#64748b}
+.rwr{margin:8px 0 4px;font-weight:700;color:#991b1b}.rwr small{color:#6b7280;font-weight:600}.rok{margin:8px 0 0;color:#166534;font-weight:700}
+.rshow{margin-top:6px}.rshow>summary{cursor:pointer;font-weight:800;color:#4338ca;background:#eef2ff;border-radius:10px;padding:6px 10px;display:inline-block}
+.rqs{display:flex;flex-direction:column;gap:8px;margin-top:8px}.rq{border:1px dashed #c7d2fe;border-radius:12px;padding:8px 10px}
+.rqh{display:flex;align-items:center;gap:8px}.rqh b{background:#4338ca;color:#fff;border-radius:8px;padding:0 8px}.rqh small{color:#6b7280}
+.rqq{margin:6px 0;line-height:1.9}.rqx{color:#991b1b;font-weight:700}.rqa{color:#166534;font-weight:700;background:#f0fdf4;border-radius:8px;padding:4px 8px;margin-top:4px}
+.rlv2{display:flex;flex-direction:column;gap:12px}.rlh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.rlh small{flex:1;color:#6b7280}
+.radv{margin:4px 0 0;font-size:.85rem;color:#991b1b}
+@media print{.ra{break-inside:avoid}.qm,.rbt i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body class="rpage">
 <main id="view"><p class="empty">جارٍ تحميل التقرير…</p></main>
 <script src="vendor/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
 <script src="js/report.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   "use strict";
   const C = window.IMTIYAZ_CONFIG || {}, SBC = C.supabase || {}, $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const view = $("#view"), qs = new URLSearchParams(location.search), tok = qs.get("t"), days = Math.max(0, parseInt(qs.get("d") || "7", 10) || 0);
+  const view = $("#view"), qs = new URLSearchParams(location.search), SECQ = qs.get("s"), SEC = k => SECQ == null || SECQ.includes(k), tok = qs.get("t"), days = Math.max(0, parseInt(qs.get("d") || "7", 10) || 0);
   const fmt = d => new Date(d).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
   const R = window.IMZ_REPORT = {
     /* حساب الملخص من صفوف التصحيح الآلي — يُستعمل هنا وفي لوحة المعلم (رسالة واتساب) */
@@ -25,53 +25,77 @@
       if (n < 5 || pct == null) return ["بيانات غير كافية بعد", "na"];
       return pct >= 85 ? ["ممتاز", "g"] : pct >= 70 ? ["جيد جداً", "g"] : pct >= 55 ? ["جيد", "y"] : ["يحتاج متابعة", "r"];
     },
+    /* سؤال من بنك المنصة بمعرّفه (نفس صيغة الاختبارات) — U: خريطة الوحدات */
+    item(qid, U) {
+      const [n, k, id] = String(qid).split("|"), u = U && U[+String(n).split(".")[0]], L = u && u.lessons && u.lessons[n]; if (!L) return null;
+      const P = String(id).split(":"), px = i => u.exams && (u.exams.q || []).find(x => String(x.id) === i);
+      if (k === "M") { if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.ck && q.ck.o ? { q: String(q.q).replace(/<div class="opts[^"]*">(?:<div>[\s\S]*?<\/div>)*<\/div>/, ""), o: q.ck.o, s: q.s } : null }
+        if (P[0] === "px") { const x = px(P[1]); return x && x.o ? { q: x.q, o: x.o.map((t, i) => ({ t, ok: i === x.a })), s: x.s } : null } return null }
+      if (k !== "E") return L.mcq && (L.mcq[k] || []).find(x => String(x.id) === id) || null;
+      if (P[0] === "mz") { const q = L.mz && L.mz.q && L.mz.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s } : null }
+      if (P[0] === "ex") { const I = L.ideas && L.ideas[P[1] - 1], x = I && (I.ex || []).find(y => String(y.id) === P[2]); return x ? { essay: true, q: x.q, s: x.s } : null }
+      if (P[0] === "bk") { const q = L.book && L.book.q && L.book.q[P[1]]; return q && q.q ? { essay: true, q: q.q, s: q.s } : null }
+      if (P[0] === "px") { const x = px(P[1]); return x ? { essay: true, q: x.q, s: x.s } : null }
+      return null;
+    },
+    lessonTitle(n, U) { const u = U && U[+String(n).split(".")[0]], L = u && u.lessons && u.lessons[n]; return L ? L.t || "" : "" },
+    /* نتيجة كل سؤال في محاولة: صح/خطأ للاختياري، والدرجة من 3 للمقالي */
+    qres(sub, U) {
+      return (sub.qids || []).map((q, k) => { const n = String(q).split("|")[0], e = String(q).split("|")[1] === "E", it = R.item(q, U);
+        if (e) { const sc = sub.rv && sub.rv[q] != null ? +sub.rv[q] : sub.pend ? null : 0; return { k, q, n, e, it, sc, p: sc == null ? null : sc / 3, ok: sc === 3 } }
+        const v = sub.ans ? sub.ans[q] : null, ok = !!(it && v != null && it.o && it.o[v] && it.o[v].ok); return { k, q, n, e, it, v, p: it ? (ok ? 1 : 0) : null, ok } });
+    },
+    /* مستوى كل درس من أسئلة الاختبارات والواجبات */
+    lessons(list) { const L = {}; list.forEach(r => { if (r.p == null) return; const x = L[r.n] || (L[r.n] = { n: r.n, s: 0, c: 0 }); x.s += r.p; x.c++ });
+      return Object.values(L).map(x => ({ n: x.n, pct: Math.round(100 * x.s / x.c), c: x.c })).sort((a, b) => String(a.n).localeCompare(String(b.n), "en", { numeric: true })) },
     period(d) { return d > 0 ? (d === 7 ? "آخر أسبوع" : d === 14 ? "آخر أسبوعين" : d === 30 ? "آخر شهر" : "آخر " + d + " يوماً") : "منذ البداية" }
   };
   if (!view || !document.body.classList.contains("rpage")) return; /* مُحمَّل داخل لوحة المعلم للحسابات فقط */
   if (!tok || !SBC.url || !window.supabase) { view.innerHTML = `<div class="card"><h1 class="pt">الرابط غير صحيح</h1><p>اطلب من المعلم إرسال رابط التقرير مرة أخرى.</p></div>`; return }
   const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } });
-  sb.rpc("parent_report", { tok, days }).then(({ data, error }) => {
+  /* بيانات الدروس (لنص السؤال والإجابة الصحيحة) */
+  const UN = {}; if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { UN[u.u] = u } };
+  const loadU = u => UN[u] ? Promise.resolve() : new Promise(res => { const cu = (C.units || []).find(x => x.u == u); if (!cu || !cu.file) return res();
+    const sc = document.createElement("script"); sc.src = cu.file; sc.onload = res; sc.onerror = res; document.head.appendChild(sc) });
+  const math = el => { try { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} };
+  const col = p => p >= 80 ? "g" : p >= 55 ? "y" : "r", ico = p => p >= 80 ? "✅" : p >= 55 ? "⚠️" : "❗";
+  sb.rpc("parent_report", { tok, days }).then(async ({ data, error }) => {
     if (error || !data) { view.innerHTML = `<div class="card"><h1 class="pt">تعذّر فتح التقرير</h1><p>${error ? "تحقق من الاتصال بالإنترنت ثم أعد فتح الرابط." : "هذا الرابط لم يعد صالحاً — اطلب من المعلم رابطاً جديداً."}</p></div>`; return }
-    const S = R.calc(data.rows || []), AS = data.assign || null;
-    /* الاختبارات التي أرسلها المعلم (أول محاولة هي الدرجة، والإعادة تظهر بجانبها) */
-    const T = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length && x.subs[0].score != null).map(x => ({ t: x.t, title: x.title, score: x.subs[0].score, c: x.subs[0].c, n: x.subs[0].n, re: x.subs[1] ? x.subs[1].score : null }))
-      : (data.tests || []).slice().sort((a, b) => new Date(a.t) - new Date(b.t));
-    const MISS = AS ? AS.filter(x => x.kind === "test" && !(x.subs && x.subs.length)) : [], PEND = AS ? AS.filter(x => x.kind === "test" && x.subs && x.subs.length && x.subs[0].score == null) : [], HW = AS ? AS.filter(x => x.kind === "hw") : [];
-    const avg = T.length ? Math.round(T.reduce((a, x) => a + (+x.score || 0), 0) / T.length) : null;
-    const [lvT, lvC] = avg != null ? (avg >= 85 ? ["ممتاز", "g"] : avg >= 70 ? ["جيد جداً", "g"] : avg >= 55 ? ["جيد", "y"] : ["يحتاج متابعة", "r"]) : R.level(S.pct, S.n);
+    const AS = (data.assign || []).slice().sort((a, b) => new Date(b.t) - new Date(a.t));
+    const qs0 = new Set(); AS.forEach(x => (x.subs || []).forEach(u => (u.qids || []).forEach(q => qs0.add(+String(q).split(".")[0]))));
+    await Promise.all([...qs0].map(loadU));
     const from = days > 0 ? new Date(new Date(data.now).getTime() - days * 864e5) : null;
     document.title = "تقرير " + data.name + " — الامتياز في الرياضيات";
-    /* الحالة: لون + أيقونة + كلمة، فلا يعتمد المعنى على اللون وحده */
-    const st = p => p >= 80 ? { c: "#0aac23", i: "✅", w: "ممتاز" } : p >= 55 ? { c: "#fbb315", i: "⚠️", w: "متوسط" } : { c: "#dc3c3d", i: "❗", w: "يحتاج تدريباً" };
-    const gauge = p => { const r = 52, L = 2 * Math.PI * r, k = st(p);
-      return `<svg class="rg" viewBox="0 0 130 130" role="img" aria-label="المتوسط ${p}%"><circle cx="65" cy="65" r="${r}" fill="none" stroke="#ececec" stroke-width="14"/>
-        <circle cx="65" cy="65" r="${r}" fill="none" stroke="${k.c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(L * p / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 65 65)"/>
-        <text x="65" y="66" text-anchor="middle" class="rgv">${p}%</text><text x="65" y="88" text-anchor="middle" class="rgl">${k.i} ${k.w}</text></svg>` };
-    const bars = (items, lab) => `<div class="rbars">${items.map(x => { const p = Math.max(0, Math.min(100, Math.round(x.p))), k = st(p);
-        return `<div class="rb" title="${esc(x.tip || x.name)} — ${p}% (${k.w})"><div class="rbl"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</div>
-          <div class="rbt"><i style="width:${Math.max(p, 2)}%;background:${k.c}"></i></div><div class="rbv">${p}% <span aria-hidden="true">${k.i}</span></div></div>` }).join("")}
-        <div class="rbx"><span></span><span class="rbax"><em>0%</em><em>50%</em><em>100%</em></span><span></span></div></div>`;
-    const trend = pts => { if (pts.length < 3) return ""; const W = 320, H = 150, pl = 34, pr = 12, pt = 12, pb = 26, X = k => pl + (W - pl - pr) * k / (pts.length - 1), Y = v => pt + (H - pt - pb) * (1 - v / 100);
-      const line = pts.map((x, k) => (k ? "L" : "M") + X(k).toFixed(1) + " " + Y(x.score).toFixed(1)).join(" "), h = Math.floor(pts.length / 2), mean = A => Math.round(A.reduce((t, x) => t + x.score, 0) / A.length), first = mean(pts.slice(0, h)), last = mean(pts.slice(pts.length - h)), d = last - first;
-      return `<div class="card"><h3>📈 تطوّر الدرجات</h3><p class="rtr ${d >= 5 ? "up" : d <= -5 ? "dn" : ""}">${d >= 5 ? "⬆️ في تحسّن: متوسط اختباراته الأخيرة " + last + "% بعد " + first + "%" : d <= -5 ? "⬇️ في تراجع: متوسط اختباراته الأخيرة " + last + "% بعد " + first + "%" : "↔️ مستواه ثابت تقريباً (حوالي " + last + "%)"}</p>
-        <svg class="rln" viewBox="0 0 ${W} ${H}" role="img" aria-label="تطور درجات الاختبارات">${[0, 50, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}%</text>`).join("")}
-          <path d="${line}" class="ln"/>${pts.map((x, k) => `<g><circle cx="${X(k)}" cy="${Y(x.score)}" r="14" fill="transparent"><title>${esc(x.title)} — ${fmt(x.t)}: ${x.score}%</title></circle><circle cx="${X(k)}" cy="${Y(x.score)}" r="5" class="pt" style="fill:${st(x.score).c}"/></g>`).join("")}
-          <text x="${X(0)}" y="${H - 6}" text-anchor="start" class="ax">${fmt(pts[0].t)}</text><text x="${X(pts.length - 1)}" y="${H - 6}" text-anchor="end" class="ax">${fmt(pts[pts.length - 1].t)}</text></svg></div>` };
-    const ideas = S.strong.concat(S.weak).sort((a, b) => b.p - a.p);
-    view.innerHTML = `<div class="rhead"><div><small>الامتياز في الرياضيات — ${esc(C.grade || "")}</small><h1>نتائج الطالب</h1><h2>${esc(data.name)}</h2>
-        <p>${R.period(days)}${from ? " (" + fmt(from) + " — " + fmt(data.now) + ")" : " — حتى " + fmt(data.now)}</p></div><span class="rlv ${lvC}">${lvT}</span></div>
-      ${avg != null ? `<div class="card rsum">${gauge(avg)}<div><h3>متوسط درجات الاختبارات</h3><p>حلّ <b>${T.length}</b> ${T.length === 1 ? "اختباراً" : "اختبارات"} في هذه الفترة.</p>
-        <p class="rkey"><span>✅ ممتاز 80% فأكثر</span><span>⚠️ متوسط 55–79%</span><span>❗ يحتاج تدريباً أقل من 55%</span></p></div></div>` : ""}
-      ${data.note ? `<div class="card rnote"><b>💬 ملاحظة الأستاذ</b><p>${esc(data.note)}</p></div>` : ""}
-      <div class="card"><h3>📝 درجات الاختبارات</h3>
-        ${T.length ? bars(T.map(x => ({ name: x.title, sub: fmt(x.t) + (x.n != null && x.c != null ? " · " + x.c + " من " + x.n : "") + (x.re != null ? " · بعد الإعادة: " + x.re + "%" : ""), p: +x.score || 0, tip: x.title + " — " + fmt(x.t) }))) + `<p class="sub" style="font-size:.82rem">من الأقدم إلى الأحدث · الدرجة من أول محاولة في كل اختبار.</p>` : `<p class="sub">لا توجد اختبارات في هذه الفترة.</p>`}
-        ${PEND.length ? `<div class="rmiss" style="background:#fef9c3;color:#854d0e">⏳ قيد التصحيح: ${PEND.map(x => esc(x.title)).join("، ")}</div>` : ""}
-        ${MISS.length ? `<div class="rmiss">❌ لم يختبر: ${MISS.map(x => esc(x.title) + " <small>(" + fmt(x.t) + ")</small>").join("، ")}</div>` : ""}</div>
-      ${HW.length ? (() => { const done = HW.filter(x => x.subs && x.subs.length).length, p = Math.round(100 * done / HW.length);
-        return `<div class="card"><h3>📚 الواجبات</h3><div class="rsum">${gauge(p).replace(/>[^<]*<\/text><\/svg>$/, ">سلّم " + done + " من " + HW.length + "</text></svg>")}<div><ul class="rhw">${HW.map(x => { const u = x.subs && x.subs[0];
-          return `<li><span>${u ? (u.late ? "⏰" : "✅") : "❌"}</span><b>${esc(x.title)}</b><small>${fmt(x.t)} · ${u ? (u.late ? "سلّم متأخراً" : "سلّم في الموعد") + " · " + (u.score == null ? "قيد التصحيح" : u.score + "%") : "لم يسلّم"}</small></li>` }).join("")}</ul></div></div></div>` })() : ""}
-      ${trend(T)}
-      ${ideas.length ? `<div class="card"><h3>🎯 إتقان الأفكار</h3>${bars(ideas.map(x => ({ name: x.name, sub: "الدرس " + x.l, p: 100 * x.p })))}</div>` : ""}
+    const IT = AS.map(x => { const u = x.subs && x.subs[0], Q = u ? R.qres(u, UN) : []; return { x, u, Q, sc: u && u.score != null && !u.pend ? +u.score : null } });
+    const done = IT.filter(z => z.u), graded = IT.filter(z => z.sc != null), avg = graded.length ? Math.round(graded.reduce((t, z) => t + z.sc, 0) / graded.length) : null;
+    const miss = IT.filter(z => !z.u), LV = R.lessons([].concat(...IT.map(z => z.Q))), weak = LV.filter(l => l.pct < 55);
+    const verdict = !IT.length ? "لا توجد اختبارات أو واجبات في هذه الفترة." : `حلّ <b>${done.length} من ${IT.length}</b>${SEC("g") && avg != null ? ` · المتوسط <b>${avg}%</b> ${ico(avg)}` : ""}${SEC("l") && weak.length ? ` · يحتاج متابعة في ${weak.map(l => "الدرس " + l.n).join(" و")}` : SEC("g") && avg != null && avg >= 80 ? " · مستواه ممتاز" : ""}`;
+    const PR0 = R.calc(data.rows || []);
+    const row = (z, i) => { const { x, u, Q, sc } = z, W = Q.filter(r => r.p != null && !r.ok);
+      const st = !u ? `<span class="rsc r">❌ لم يسلّم</span>` : u.pend ? `<span class="rsc y">⏳ قيد التصحيح</span>` : !SEC("g") ? `<span class="rsc g">✅ سلّم</span>` : sc != null ? `<span class="rsc ${col(sc)}">${u.c != null ? u.c + " من " + u.n + " · " : ""}${sc}%</span>` : `<span class="rsc y">سلّم</span>`;
+      return `<details class="ra"${i === 0 && SEC("w") ? " open" : ""}><summary><span class="rak">${x.kind === "test" ? "📝" : "📚"}</span><span class="rat"><b>${esc(x.title)}</b><small>${x.kind === "test" ? "اختبار" : "واجب"} · ${fmt(u ? u.at || x.t : x.t)}${u && u.late ? " · ⏰ متأخر" : ""}</small></span>${st}</summary>
+        ${u && SEC("w") ? `<div class="rqm">${Q.map(r => `<span class="qm ${r.p == null ? "pe" : r.ok ? "ok" : r.e && r.sc ? "half" : "no"}"><small>س${r.k + 1}</small>${r.e ? (r.sc == null ? "⏳" : r.sc + "/3") : r.ok ? "✓" : "✗"}</span>`).join("")}</div>
+          ${W.length ? `<p class="rwr">أخطأ في: ${W.map(r => `س${r.k + 1} <small>(الدرس ${esc(r.n)})</small>`).join(" · ")}</p>
+            <details class="rshow" data-i="${i}"><summary>👁 اعرض الأسئلة الخاطئة والإجابة الصحيحة</summary><div class="rqs"></div></details>` : Q.length ? `<p class="rok">✅ أجاب عن كل الأسئلة إجابة صحيحة.</p>` : ""}` : u ? "" : `<p class="rwr">لم يسلّم ${x.kind === "test" ? "هذا الاختبار" : "هذا الواجب"}.</p>`}</details>` };
+    const steps = s => (Array.isArray(s) ? s : [s]).map(x => { x = String(x || ""); return !x || x.charAt(0) === "%" ? "" : x.charAt(0) === "@" ? `<p class="rstp">${x.slice(1)}</p>` : `<div class="rstp">\\[${x}\\]</div>` }).join("");
+    view.innerHTML = `<div class="rhead"><div><small>الامتياز في الرياضيات${data.cls ? " — " + esc(data.cls) : ""}</small><h1>تقرير ولي الأمر</h1><h2>${esc(data.name)}</h2>
+        <p>${R.period(days)}${from ? " (" + fmt(from) + " — " + fmt(data.now) + ")" : " — حتى " + fmt(data.now)}</p></div></div>
+      <div class="card rverd"><p>${verdict}</p></div>
+      ${data.note && SEC("n") ? `<div class="card rnote"><b>💬 ملاحظة الأستاذ</b><p>${esc(data.note)}</p></div>` : ""}
+      ${SEC("g") || SEC("w") ? `<div class="card"><h3>📝 الاختبارات والواجبات</h3>${IT.length ? `<div class="ral">${IT.map(row).join("")}</div>${SEC("w") ? `<p class="sub" style="font-size:.8rem">اضغط على أي اختبار لترى نتيجة كل سؤال.</p>` : ""}` : `<p class="sub">لا توجد اختبارات أو واجبات في هذه الفترة.</p>`}</div>` : ""}
+      ${SEC("l") && LV.length ? `<div class="card"><h3>📚 مستوى الدروس</h3><div class="rlv2">${LV.map(l => `<div class="rl"><div class="rlh"><b>الدرس ${esc(l.n)}</b><small>${esc(R.lessonTitle(l.n, UN))}</small><span class="rsc ${col(l.pct)}">${l.pct}% ${ico(l.pct)}</span></div>
+          <div class="rbt"><i style="width:${Math.max(l.pct, 2)}%;background:${l.pct >= 80 ? "#0aac23" : l.pct >= 55 ? "#fbb315" : "#dc3c3d"}"></i></div>${l.pct < 55 ? `<p class="radv">يحتاج مراجعة هذا الدرس من الملزمة، والتدريب عليه في المنصة.</p>` : ""}</div>`).join("")}</div>
+        <p class="sub" style="font-size:.8rem">من أسئلة الاختبارات والواجبات في هذه الفترة · ✅ 80% فأكثر · ⚠️ 55–79% · ❗ أقل من 55%</p></div>` : ""}
+      ${SEC("p") ? `<div class="card"><h3>💻 التدريب في المنصة</h3><p style="margin:0">${PR0.n ? `حلّ <b>${PR0.n}</b> سؤالاً في التدريب${PR0.pct != null ? ` · الإجابات الصحيحة <b>${PR0.pct}%</b> ${ico(PR0.pct)}` : ""}` : "لم يتدرّب في المنصة في هذه الفترة."}</p></div>` : ""}
       <div class="rbtns"><button class="btn" onclick="print()">🖨️ طباعة / حفظ PDF</button></div>`;
+    /* نص السؤال والإجابة الصحيحة: لا يُعرض إلا إذا فتحه ولي الأمر */
+    view.querySelectorAll(".rshow").forEach(d => d.addEventListener("toggle", () => { if (!d.open || d.dataset.done) return; d.dataset.done = 1;
+      const z = IT[+d.dataset.i], box = d.querySelector(".rqs");
+      box.innerHTML = z.Q.filter(r => r.p != null && !r.ok).map(r => { const it = r.it; if (!it) return `<div class="rq"><b>س${r.k + 1}</b><p class="sub">هذا السؤال غير متوفر الآن.</p></div>`;
+        if (r.e) return `<div class="rq"><div class="rqh"><b>س${r.k + 1}</b><small>الدرس ${esc(r.n)} · مقالي — درجته ${r.sc}/3</small></div><div class="rqq">${it.q}</div><div class="rqa"><b>✅ الحل الصحيح:</b>${steps(it.s)}</div></div>`;
+        const O = it.o || [], ci = O.findIndex(o => o.ok), v = r.v;
+        return `<div class="rq"><div class="rqh"><b>س${r.k + 1}</b><small>الدرس ${esc(r.n)}</small></div><div class="rqq">${it.q}</div>
+          <div class="rqx">✗ إجابته: ${v == null ? "لم يُجب" : O[v] ? "\\(" + O[v].t + "\\)" : "—"}</div><div class="rqa">✅ الإجابة الصحيحة: ${ci >= 0 ? "\\(" + O[ci].t + "\\)" : "—"}</div></div>` }).join("");
+      math(box) }));
   });
 })();

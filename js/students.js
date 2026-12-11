@@ -26,7 +26,7 @@
     const [t, c] = ST[s.status] || [s.status, "na"];
     const K = kindOf(s);
     if (K === "guest") { const ga = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول الضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
-        : s.status === "approved" ? `<button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
+        : s.status === "approved" ? `<button class="btn primary" data-a="tostu" data-c="${s.code}" title="يبقى تدريبه ونتائجه">🎓 حوّله إلى طالب</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
       return `<tr><td>${KIC.guest}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td><td class="small">—</td><td class="small">—</td>
         <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${ga}</div></td></tr>` }
     const acts = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="قبول كهدية: كامل المنصة بدون تواصل مع ولي الأمر">🎁 إهداء</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
@@ -39,7 +39,8 @@
   }
   function draw() {
     const pend = L.filter(s => s.status === "pending"), match = s => !q || (s.name + " " + s.phone + " " + (s.parent_phone || "") + " " + s.code).toLowerCase().includes(q);
-    const app = L.filter(s => s.status === "approved" && match(s)), other = L.filter(s => (s.status === "rejected" || s.status === "suspended") && match(s));
+    const KO = { student: 0, gift: 1, guest: 2 }; /* الطلاب المسجّلون أولاً، ثم الهدايا، ثم الضيوف في النهاية */
+    const app = L.filter(s => s.status === "approved" && match(s)).sort((a, b) => KO[kindOf(a)] - KO[kindOf(b)]), other = L.filter(s => (s.status === "rejected" || s.status === "suspended") && match(s));
     const head = `<thead><tr><th>الطالب</th><th>جواله</th><th>ولي الأمر</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>`;
     const resets = L.filter(s => s.reset_req && s.status !== "rejected");
     el.innerHTML = `${note ? `<div class="card okc">${note}</div>` : ""}
@@ -82,10 +83,27 @@
     if (a === "mkgift" || a === "ungift") { const { error } = await sb.from("students").update({ kind: a === "mkgift" ? "gift" : "student" }).eq("code", s.code); if (error) { alert(/kind/i.test(error.message) ? "نفّذ ملف supabase_guest.sql في Supabase مرة واحدة أولاً." : error.message); btn.disabled = false; return }
       if (a === "mkgift") await sb.from("students_info").update({ parent_phone: null }).eq("code", s.code);
       note = a === "mkgift" ? "🎁 أصبح " + esc(s.name) + " هدية (بدون تواصل مع ولي الأمر)." : "🎓 أصبح " + esc(s.name) + " طالباً مسجّلاً."; return load() }
+    if (a === "tostu") { /* تحويل الضيف إلى طالب مسجّل: نفس الحساب، فيبقى تدريبه ونتائجه */
+      const norm = p => { let d = String(p || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[^\d]/g, "").replace(/^00/, "").replace(/^0+/, ""); const cc = String(C.phoneCC || "974"); if (d && d.length <= 9 && !d.startsWith(cc)) d = cc + d; return d };
+      const ph = prompt("🎓 تحويل «" + s.name + "» إلى طالب مسجّل\n\nرقم جوال الطالب (سيدخل به المنصة):", ""); if (ph == null) { btn.disabled = false; return }
+      const phone = norm(ph); if (phone.length < 8) { alert("رقم الجوال غير صحيح."); btn.disabled = false; return }
+      const pp = prompt("رقم جوال ولي الأمر (للتقارير — اتركه فارغاً إن لم يتوفر):", ""); if (pp == null) { btn.disabled = false; return }
+      const parent = norm(pp) || null; if (parent && parent === phone) { alert("رقم ولي الأمر يجب أن يختلف عن رقم الطالب."); btn.disabled = false; return }
+      const pin = String(Math.floor(1000 + Math.random() * 9000));
+      const r1 = await sb.from("students").update({ phone, parent_phone: parent, kind: "student" }).eq("code", s.code);
+      if (r1.error) { alert(/duplicate|unique/i.test(r1.error.message) ? "هذا الرقم مسجّل لطالب آخر في المنصة." : "تعذّر التحويل: " + r1.error.message); btn.disabled = false; return }
+      const r2 = await sb.rpc("teacher_set_pin", { p_code: s.code, p_pin: pin }); if (r2.error) { alert("تم التحويل، لكن تعذّر إنشاء الرمز السري: " + r2.error.message + " — استعمل «🔑 رمز جديد»."); return load() }
+      try { await sb.from("students_info").upsert({ code: s.code, name: s.name, parent_phone: parent, updated_at: new Date().toISOString() }, { onConflict: "code" }) } catch (e) {}
+      const s2 = Object.assign({}, s, { phone }), msg = welcome(s2).replace("\n\nمع تحيات", "\nرقم جوالك: " + phone + "\nرمزك السري: " + pin + "\n\nمع تحيات");
+      note = `🎓 أصبح <b>${esc(s.name)}</b> طالباً مسجّلاً — بقي كل تدريبه ونتائجه.<br>رقمه: <b class="ltr">${esc(phone)}</b> · رمزه السري: <b>${pin}</b> <a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(phone, msg))}">🟢 أرسل له الرقم والرمز على واتساب</a>`;
+      return load() }
     if (a === "no") { if (!confirm("رفض طلب " + s.name + "؟")) { btn.disabled = false; return } return upd({ status: "rejected" }, "تم رفض طلب " + esc(s.name) + ".") }
     if (a === "stop") { if (!confirm("إيقاف " + s.name + "؟ لن يستطيع الدخول للمنصة.")) { btn.disabled = false; return } return upd({ status: "suspended" }, "⛔ تم إيقاف " + esc(s.name) + ".") }
-    if (a === "del") { if (!confirm("حذف " + s.name + " نهائياً من قائمة التسجيل؟ (نتائجه السابقة تبقى)")) { btn.disabled = false; return }
-      const { error } = await sb.from("students").delete().eq("code", s.code); if (error) alert(error.message); else note = "تم الحذف."; return load() }
+    if (a === "del") { /* حذف نهائي للطالب وكل نتائجه */
+      if (!confirm("🗑 حذف «" + s.name + "» نهائياً؟\n\nسيُحذف هو وكل نتائجه: التدريب، الاختبارات والواجبات، حلول الفصل الذكي، وتقارير ولي الأمر.\nلا يمكن استرجاعها بعد الحذف.")) { btn.disabled = false; return }
+      const { error } = await sb.rpc("teacher_delete_student", { p_code: s.code });
+      if (error) { alert(/function|teacher_delete_student/i.test(error.message) ? "لتفعيل الحذف مع النتائج نفّذ ملف supabase_delete_student.sql في Supabase مرة واحدة." : "تعذّر الحذف: " + error.message); btn.disabled = false; return }
+      note = "🗑 حُذف <b>" + esc(s.name) + "</b> وكل نتائجه نهائياً."; return load() }
     if (a === "ed") {
       const name = prompt("اسم الطالب:", s.name); if (name == null) { btn.disabled = false; return }
       const par = kindOf(s) === "gift" ? "" : prompt("رقم جوال ولي الأمر (بمفتاح الدولة):", s.parent_phone || ""); if (par == null) { btn.disabled = false; return }

@@ -115,12 +115,10 @@ function sbTeacher() {
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
   function studentsPage(sub) {
     if (FCLS) sub = "prog";
-    const host = view; host.innerHTML = `<div class="ssub"><button data-ss="acc">📥 الطلبات والحسابات <span class="badge" id="pcnt2" hidden></span></button><button data-ss="prog">📈 التقدّم وتقارير أولياء الأمور</button></div><div id="ssv"></div>
-      <p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="oldres">📊 نتائج التدريب القديمة</button></p>`;
+    const host = view; host.innerHTML = `<div class="ssub"><button data-ss="acc">📥 الطلبات والحسابات <span class="badge" id="pcnt2" hidden></span></button><button data-ss="prog">📈 التقدّم وتقارير أولياء الأمور</button></div><div id="ssv"></div>`;
     const go = k => { SUB = k; sessionStorage.setItem("imz_tsub", k); host.querySelectorAll("[data-ss]").forEach(b => b.classList.toggle("on", b.dataset.ss === k));
       const v = host.querySelector("#ssv"); if (k === "acc" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(v, sb); else if (window.IMZ_FOLLOW) { IMZ_FOLLOW.mount(v, sb, FCLS); FCLS = null } };
     host.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => go(b.dataset.ss));
-    host.querySelector("#oldres").onclick = () => showTab("r");
     if (sub) return go(sub);
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = host.querySelector("#pcnt2"); if (e && n) { e.hidden = false; e.textContent = n } go(n ? "acc" : SUB || "prog") }).catch(() => go(SUB || "prog")); else go(SUB || "prog");
   }
