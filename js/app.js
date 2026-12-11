@@ -10,6 +10,10 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const UC = { 4: "#8a1538", 5: "#1e4fb8", 6: "#0f7a4f", 7: "#b4541b", 8: "#6d2f73" };
 /* لون الوحدة من الشكل المختار (الجديد/السابق) عبر متغيرات CSS */
 const UCV = u => UC[+u] ? `var(--u${+u}, ${UC[+u]})` : "#6d28d9";
+/* وحدات الفصل الأول: ألوان مستقلة في ثيم «الامتياز» (وإلا ألوان الوحدات 4–6) */
+const S1V = n => `var(--s1u${+n}, ${UCV(+n + 3)})`;
+/* رسومات الوحدات */
+const UIMG = u => u !== "cap" && themeNow() === "pastel" ? `icons/p/${u}.webp` : `icons/u/${u}.webp`;
 const LVLN = { 1: "أساسي", 2: "متوسط", 3: "تفكير عليا" };
 const LVLE = { 1: "🟢", 2: "🟡", 3: "🔴" };
 /* فكرة «مسطّحة» (flat): تمارين بترتيب واحد بلا تصنيف مستويات */
@@ -404,13 +408,13 @@ function renderSide() {
   const routeLesson = ((location.hash.match(/^#\/[lirtbq]\/(\d+\.\d+)/) || [])[1]) || null, cur = routeLesson || lastLesson();
   if (!SIDE_OPEN_UNITS) { SIDE_OPEN_UNITS = {}; const u0 = cur ? cur.split(".")[0] : (C.units.find(x => UNITS[x.u]) || {}).u; if (u0) SIDE_OPEN_UNITS[u0] = true }
   if (routeLesson) SIDE_OPEN_UNITS[routeLesson.split(".")[0]] = true;
-  const sp = semesterPct(), ic = { 4: "📘", 5: "📗", 6: "📙", 7: "📕", 8: "📒" };
+  const sp = semesterPct(), ic = { 4: "u4", 5: "u5", 6: "u6", 7: "u7", 8: "u8" }; for (const k in ic) ic[k] = `<img class="sdui" src="${UIMG(ic[k])}" alt="">`;
   el.innerHTML = `<div class="sd-top">
       <button class="sd-av" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("lg")}<span class="pen">✎</span></button>
       <div class="sd-who"><b>${esc(B.student.name)}</b><small>الفصل الثاني · ${sp}%</small><div class="sd-prog"><i style="width:${sp}%"></i></div></div>
       <button class="sd-col" onclick="A.sideToggle()" title="${SIDE_COLLAPSED && DESK.matches ? "فتح القائمة" : "طيّ القائمة"}">${SIDE_COLLAPSED && DESK.matches ? "»" : "«"}</button>
     </div>
-    <div class="sd-theme"><span class="si">🎨</span><span class="st">ألوان المنصة<span class="thsw"><button class="${themeNow() === "new" ? "on" : ""}" onclick="A.theme('new')" title="الألوان العنابية">دافئ</button><button class="${themeNow() === "classic" ? "on" : ""}" onclick="A.theme('classic')" title="الألوان الزرقاء">هادئ</button></span></span></div>
+    <div class="sd-theme"><span class="si">🎨</span><span class="st">ألوان المنصة<span class="thc">${[["imz", "الامتياز", ["#4F6BDB", "#8E4FD0", "#2E9C7E", "#E0961F", "#D2588A"]], ["pastel", "باستيل", ["#9fb2f2", "#c9a3ee", "#9ed3bf", "#f6c27e", "#f2a7c6"]], ["new", "دافئ", ["#8a1538", "#1e4fb8", "#0f7a4f", "#b4541b", "#6d2f73"]], ["classic", "هادئ", ["#1E40AF", "#6D28D9", "#0F766E", "#EA580C", "#7C3AED"]]].map(([k, t, cs]) => `<button class="${themeNow() === k ? "on" : ""}" onclick="A.theme('${k}')"><b>${t}</b><span class="thsw2">${cs.map(c => `<i style="background:${c}"></i>`).join("")}</span></button>`).join("")}</span></span></div>
     <nav class="sd-nav">
       <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
       ${C.units.map(cu => {
@@ -641,6 +645,10 @@ function weekStats() {
   let ideas = 0; for (const k in P.att) if (P.att[k].r === 1) ideas++; /* عدد الأسئلة المحلولة صحيحاً */
   return { days, min: Math.round(sec / 60), ideas };
 }
+/* بطاقة وحدة: رسمة + شارة الوحدة + العنوان + التقدّم */
+function uCard(cls, href, img, badge, title, meta, pc, done) {
+  return `<button class="unit uim ${cls} ${done ? "udone" : ""}" onclick="location.hash='${href}'">${img ? `<img class="uimg" src="${img}" alt="">` : ""}<span class="ubx"><span class="un">${badge}${done ? ' <em class="uok">✓</em>' : ""}</span><b>${title}</b><small>${meta}</small></span><div class="prog"><i style="width:${pc}%"></i></div></button>`;
+}
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
   if (SEM === 1 && reviewList().length) return renderSem1Home();
@@ -648,7 +656,7 @@ function renderHome() {
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const TM = TMODE(), hc = TM ? null : homeContinue(), w = weekStats(); /* المعلم: لا «تابع التدريب» ولا إحصاءات */
   setTimeout(() => { asgCard(); mycCard() }, 0);
-  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero">
+  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero"><img class="hcap" src="${UIMG("cap")}" alt="">
       <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
         <small class="hg">${esc(C.grade)}</small></div></div>
         ${TM ? "" : `<div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div>`}</div>
@@ -658,16 +666,13 @@ function renderHome() {
     <!-- الإحصاءات ودفتر الأخطاء انتقلت إلى «تقريري» (الشريط السفلي والقائمة) -->
     ${installHtml()}
     <div class="units">${C.units.map(cu => {
-      const U = UNITS[cu.u], ic = { 4: "📘", 5: "📗", 6: "📙", 7: "📕", 8: "📒" }[cu.u] || "📘";
+      const U = UNITS[cu.u];
       if (!U) return "";
       const ns = Object.keys(U.lessons);
-      if (!ns.length) { const xp = examPct(cu.u); return `<button class="unit u${cu.u}" onclick="location.hash='#/u/${cu.u}'"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b>
-        <small>⏳ الدروس قريباً · 📝 ${U.exams ? U.exams.q.length : 0} سؤالاً من الاختبارات</small><div class="prog"><i style="width:${xp}%"></i></div></button>` }
+      if (!ns.length) { const xp = examPct(cu.u); return uCard(`u${cu.u}`, `#/u/${cu.u}`, UIMG("u" + cu.u), esc(cu.name), esc(cu.title), `⏳ الدروس قريباً · ${U.exams ? U.exams.q.length : 0} سؤالاً من الاختبارات`, xp) }
       const up = Math.round(ns.reduce((a, n) => a + lessonPct(n), 0) / ns.length);
-      return `<button class="unit u${cu.u}" onclick="location.hash='#/u/${cu.u}'"><span class="un"><span class="ico3d">${ic}</span> ${esc(cu.name)}</span><b>${esc(cu.title)}</b>
-        <small>${ns.length} دروس · أنجزت ${up}%</small><div class="prog"><i style="width:${up}%"></i></div></button>`;
-    }).join("")}${C.units.some(cu => !UNITS[cu.u]) ? `<div class="soonline">⏳ قريباً: ${C.units.filter(cu => !UNITS[cu.u]).map(cu => esc(cu.name)).join(" · ")}</div>` : ""}${finalsList().length ? `<button class="unit ufin" onclick="location.hash='#/fe'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الثاني</b>
-        <small>${finalsList().length} اختبارات · ${finalsList()[0].u} – ${finalsList()[finalsList().length - 1].u}</small><div class="prog"><i style="width:${Math.round(finalsList().reduce((a, U) => a + examPct(U.u), 0) / finalsList().length)}%"></i></div></button>` : ""}</div>`;
+      return uCard(`u${cu.u}`, `#/u/${cu.u}`, UIMG("u" + cu.u), esc(cu.name), esc(cu.title), `${ns.length} دروس · أنجزت ${up}%`, up, up >= 100);
+    }).join("")}${C.units.some(cu => !UNITS[cu.u]) ? `<div class="soonline">⏳ قريباً: ${C.units.filter(cu => !UNITS[cu.u]).map(cu => esc(cu.name)).join(" · ")}</div>` : ""}${finalsList().length ? uCard("ufin", "#/fe", UIMG("fin"), "نهاية الفصل", "اختبارات نهاية الفصل الدراسي الثاني", `${finalsList().length} اختبارات · <span class="ltr nw">${Math.min(...finalsList().map(U => +U.u || 0))} – ${Math.max(...finalsList().map(U => +U.u || 0))}</span>`, Math.round(finalsList().reduce((a, U) => a + examPct(U.u), 0) / finalsList().length)) : ""}</div>`;
 }
 
 function renderUnit(u) {
@@ -680,7 +685,7 @@ function renderUnit(u) {
   let ln = null, lt = 0; for (const [n] of av) { const t = (P.pos && P.pos[n] && P.pos[n].t) || 0; if (t > lt) { lt = t; ln = n } }
   if (!ln) { const f = av.find(([n]) => lessonPct(n) < 100); ln = f ? f[0] : null }
   const cont = ln && lessonOf(ln);
-  view().innerHTML = `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>${esc(cu.name)}</small><b>${esc(cu.title)}</b></div>
+  view().innerHTML = `<div class="ustrip" style="--uc:${col}"><img class="usimg" src="${UIMG("u" + u)}" alt=""><div class="ust"><small>${esc(cu.name)}</small><b>${esc(cu.title)}</b></div>
       <div class="usp"><small>تقدّمك في الوحدة</small><b>${up}%</b><span class="ltp"><i style="width:${up}%"></i></span></div>
       ${cont ? `<button class="usc" onclick="location.hash='#/l/${ln}${cont.ideas ? "/ideas" : ""}'"><small>${lt ? "تابع من حيث توقفت" : "ابدأ من هنا"}</small><b>الدرس ${ln} ‹</b></button>` : ""}</div>
     <div class="ugrid" style="--uc:${col}">${cu.lessons.map(([n, t]) => {
@@ -1131,7 +1136,7 @@ document.addEventListener("click", e => { if (!e.target.closest("#lvmenu") && !e
 window.addEventListener("scroll", () => { if (!HOVER) return; lvClose() }, { passive: true });
 window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
-function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
+function themeNow() { try { const t = localStorage.getItem("imz-theme"); return t === "classic" || t === "new" || t === "pastel" ? t : "imz" } catch (e) { return "imz" } }
 window.A = {
   /* بدء الاختبار/الواجب بضغطة: الواجب مباشرة، والاختبار المؤقَّت بنافذة تأكيد صغيرة */
   asgGo(id) {
@@ -1159,7 +1164,9 @@ window.A = {
   agPick(oi) { const Z = ASG.cur; if (!Z) return; Z.ans[Z.items[Z.idx].qid] = oi; try { localStorage.setItem(Z.key, JSON.stringify(Z.ans)) } catch (e) {} const y = window.scrollY; asgDraw(); window.scrollTo(0, y) },
   agSend() { asgSend(false) },
   theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : i ? "#5e0f27" : "#8a1538"); renderSide(); toast(k === "classic" ? "تم التحويل إلى التصميم السابق" : "تم التحويل إلى التصميم الجديد") },
+    const PX = k === "imz" || k === "pastel"; let x = document.getElementById("themex"); if (PX && !x) { x = document.createElement("link"); x.rel = "stylesheet"; x.id = "themex"; x.href = "css/imz.css"; document.head.appendChild(x) } if (!PX && x) x.remove();
+    let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove();
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : k === "imz" || k === "pastel" ? (i ? "#4a1f86" : "#7b3fc4") : i ? "#5e0f27" : "#8a1538"); renderSide(); render(); toast("تم التحويل إلى ألوان «" + { imz: "الامتياز", pastel: "باستيل", new: "دافئ", classic: "هادئ" }[k] + "»") },
   sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderHome() },
   s1t() { window.S1T_draw && S1T_draw() },
   s1gen() { const PR = window.IMTIYAZ_PRINT, st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
@@ -1463,7 +1470,7 @@ function renderSem1Home() {
   setTimeout(() => { asgCard(); mycCard() }, 0);
   view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
     <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
-    <div class="units">${R.map((U, k) => `<button class="unit u${4 + k}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
+    <div class="units">${R.map((U, k) => `<button class="unit u${4 + k} s1u s1u${U.unitNo}" style="--s1c:${S1V(U.unitNo)}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
     ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
     <button class="unit u8" onclick="location.hash='#/s1t'"><span class="un"><span class="ico3d">🖨️</span> أنشئ اختباراً</span><b>اختبار مختلط للطباعة</b><small>اختر الوحدات وعدد الأسئلة · مع نموذج الإجابة</small></button></div>`;
 }
@@ -1543,8 +1550,8 @@ function renderExams(u) {
   curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, RV ? "#/" : fin ? (UNITS[u].sem === 1 ? "#/fe1" : "#/fe") : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
   view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${RV ? "راجع قواعد الوحدة، ثم حلّ الأسئلة: كل سؤال يُصحَّح فوراً ومعه الحل. اضغط على أي رقم." : fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
-    ${RV ? (() => { const col = UCV(UNITS[u].unitNo + 3), pc = examPct(u); return `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>الفصل الأول · الوحدة ${UNITS[u].unitNo}</small><b>${esc(UNITS[u].title)}</b></div><div class="usp"><small>حللت من الأسئلة</small><b>${pc}%</b><span class="ltp"><i style="width:${pc}%"></i></span></div></div>` })() : ""}
-    ${RV ? `<div class="card s1rules" style="--uc:${UCV(UNITS[u].unitNo + 3)}"><h3>📐 قواعد الوحدة</h3><div class="s1rg">${UNITS[u].rules.map(r => `<div class="s1r">${(() => { try { return katex.renderToString(r, { displayMode: true, throwOnError: false, strict: false }) } catch (e) { return esc(r) } })()}</div>`).join("")}</div></div>` : ""}
+    ${RV ? (() => { const col = S1V(UNITS[u].unitNo), pc = examPct(u); return `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>الفصل الأول · الوحدة ${UNITS[u].unitNo}</small><b>${esc(UNITS[u].title)}</b></div><div class="usp"><small>حللت من الأسئلة</small><b>${pc}%</b><span class="ltp"><i style="width:${pc}%"></i></span></div></div>` })() : ""}
+    ${RV ? `<div class="card s1rules" style="--uc:${S1V(UNITS[u].unitNo)}"><h3>📐 قواعد الوحدة</h3><div class="s1rg">${UNITS[u].rules.map(r => `<div class="s1r">${(() => { try { return katex.renderToString(r, { displayMode: true, throwOnError: false, strict: false }) } catch (e) { return esc(r) } })()}</div>`).join("")}</div></div>` : ""}
     ${fin && !RV && window.IMTIYAZ_PRINT ? `<button class="xcard pcard" onclick="location.hash='#/xp/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>حوّل الاختبار إلى ورقة للطباعة</b><small>بأسلوب ورقة اختبار الثانوية العامة · مع نموذج الإجابة</small></span><span class="go">‹</span></button>` : ""}
     ${RV ? "" : examTabs(u, type, "list")}
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}
@@ -1987,6 +1994,8 @@ function render() {
   if (!B.student || !P) { renderSide(); bnav(); renderLogin(); return }
   setTimeout(renderSide, 0);
   const h = (location.hash || "#/").slice(2).split("/");
+  { const cu0 = /^(u|l|i|t|q|b|m|mz|lt)$/.test(h[0]) && h[1] ? String(h[1]).split(".")[0] : h[0] === "x" || h[0] === "p" ? h[1] : null;
+    if (cu0 && UC[+cu0]) document.body.style.setProperty("--cu", UCV(cu0)); else document.body.style.removeProperty("--cu") }
   if (GUEST() && !guestOK(h)) return renderLocked();
   try {
     switch (h[0]) {

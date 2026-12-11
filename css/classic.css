@@ -1667,5 +1667,27 @@ body.sidecol .sd-theme .st{display:none}
 .peye{width:36px!important;height:36px!important;padding:0!important;background:none!important;border:0!important}
 .login .lxfeat .fimg{width:26px!important;height:26px!important;border-radius:6px!important;box-shadow:none!important;margin:0!important}
 .login.lx .lxfeat span{flex-direction:row}
+/* ===== v225: رسومات الوحدات + اختيار الثيم (كل الثيمات) ===== */
+.unit.uim{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;row-gap:8px}
+.unit.uim .ubx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.unit.uim .prog{grid-column:1/-1}
+.unit.uim .uimg{width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.22));transition:transform .2s}
+.unit.uim:not(.soon):hover .uimg{transform:translateY(-3px) rotate(-4deg) scale(1.05)}
+.unit.uim .uok{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#e3b04b;color:#fff;font-size:.7rem;margin-inline-start:4px}
+.hero{position:relative}.hcap{display:none}
+.ustrip .usimg{width:70px;height:70px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.sdui{width:24px;height:24px;object-fit:contain;vertical-align:middle}
+.thc{display:flex;gap:5px;flex-wrap:wrap}
+.thc button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:5px 8px;font:inherit;font-size:.75rem;cursor:pointer;min-width:62px}
+.thc button b{font-weight:800}
+.thc button.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.thsw2{display:flex;height:6px;width:100%;border-radius:9px;overflow:hidden}.thsw2 i{flex:1}
+.sd-theme .st{flex-wrap:wrap}
+@media(max-width:560px){.unit.uim{grid-template-columns:1fr;justify-items:start}.unit.uim .uimg{width:58px;height:58px}.unit.uim b{font-size:.95rem}.unit.uim .ubx small{font-size:.75rem}.ustrip .usimg{width:54px;height:54px}}
+@media(max-width:560px){.units{grid-template-columns:1fr 1fr;gap:10px}.unit.uim{padding:12px}}
+.nw{white-space:nowrap}
+.thc{display:grid!important;grid-template-columns:1fr 1fr;width:100%;margin-top:4px}
+.thc button{min-width:0}
+.sd-theme .st{flex-direction:column;align-items:stretch}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

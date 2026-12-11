@@ -1,0 +1,16 @@
+/* ===== ثيم «باستيل»: يُحمَّل بعد imz.css — ألوان أنعم وبطاقات مسطّحة بفاصل ===== */
+:root{--u4:#4f79e0;--u5:#9b59d6;--u6:#2fa57f;--u7:#f08a24;--u8:#e0609a;--ufin:#6e6585;
+  --s1u1:#ef7d62;--s1u2:#3fa6d8;--s1u3:#d4a72a;--bg:#fdf8f3}
+@media (prefers-color-scheme:dark){:root{--u4:#7f9df0;--u5:#b98ae6;--u6:#5cc4a2;--u7:#f4a65a;--u8:#ee8ab6;--ufin:#a39bb8;--bg:#15111c}}
+.unit{background:color-mix(in srgb,var(--uc) 11%,var(--card,#fff))!important;border:1.5px solid color-mix(in srgb,var(--uc) 32%,var(--card,#fff))!important;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--uc) 14%,transparent),0 8px 18px color-mix(in srgb,var(--uc) 12%,transparent)!important}
+.unit::before,.unit::after{display:none!important}
+.unit .un{box-shadow:none!important}
+.unit .prog{background:color-mix(in srgb,var(--uc) 14%,var(--card,#fff))!important;height:10px}
+.unit .prog>i{background:var(--uc)!important}
+@media(min-width:561px){.unit.uim{column-gap:0}
+  .unit.uim .uimg{width:76px;height:76px;padding-inline-end:12px;margin-inline-end:12px;box-sizing:content-box;border-inline-end:1.5px solid color-mix(in srgb,var(--uc) 22%,var(--card,#fff))}}
+.unit.uim .uimg{filter:drop-shadow(0 4px 5px rgba(60,30,90,.18))}
+.hero{background:linear-gradient(110deg,#7d3fc9 0%,#a066e0 60%,#c9a0ef 100%)!important}
+.utile{background:color-mix(in srgb,var(--uc) 12%,var(--card,#fff))!important}
+.ustrip{background:linear-gradient(120deg,var(--uc),color-mix(in srgb,var(--uc) 60%,#fff))!important}
