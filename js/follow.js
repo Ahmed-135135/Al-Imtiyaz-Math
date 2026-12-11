@@ -22,7 +22,7 @@
     const { data: inf, error: e2 } = await sb.from("students_info").select("*"); if (e2) throw e2;
     S.info = {}; (inf || []).forEach(r => S.info[r.code] = r);
     /* الطلاب المسجّلون برقم الجوال والمقبولون */
-    try { let r = await sb.from("students").select("code,name,parent_phone,status,kind,phone").eq("status", "approved"); if (r.error) r = await sb.from("students").select("code,name,parent_phone,status").eq("status", "approved"); S.reg = r.data || [] } catch (e) { S.reg = [] }
+    try { let r = await sb.from("students").select("code,name,parent_phone,status,kind,phone,avatar").eq("status", "approved"); if (r.error) r = await sb.from("students").select("code,name,parent_phone,status,kind,phone").eq("status", "approved"); if (r.error) r = await sb.from("students").select("code,name,parent_phone,status").eq("status", "approved"); S.reg = r.data || [] } catch (e) { S.reg = [] }
     S.noParent = {}; S.reg.forEach(r => { if (r.kind === "gift" || r.kind === "guest" || /^guest-/.test(r.phone || "")) { S.noParent[r.code] = r.kind === "gift" ? "🎁" : "👤"; r.parent_phone = null } });
     S.reg.forEach(r => { if (!S.info[r.code]) S.info[r.code] = { code: r.code, name: r.name, parent_phone: r.parent_phone }; else if (!S.info[r.code].parent_phone) S.info[r.code].parent_phone = r.parent_phone });
     /* آخر نشاط لكل طالب حتى خارج الفترة */
@@ -37,7 +37,7 @@
     const by = {};
     const add = (code, name) => by[code] || (by[code] = { code, name: name || code, rows: [], days: new Set(), secs: 0 });
     (C.students || []).forEach(s => add(String(s.code).toUpperCase(), s.name));
-    (S.reg || []).forEach(s => add(s.code, s.name));
+    (S.reg || []).forEach(s => { const o = add(s.code, s.name); if (s.avatar) o.avatar = s.avatar });
     S.rows.forEach(r => { const o = add(r.code, r.name); if (r.name) o.name = r.name; o.rows.push(r); o.days.add(new Date(r.created_at).toLocaleDateString("en-CA")); o.secs += Math.min(r.secs || 0, 900) });
     Object.values(S.info).forEach(i => { const o = add(i.code, i.name); if (!o.name || o.name === o.code) o.name = i.name || o.code });
     /* فقط الطلاب المقبولون حالياً — المحذوف أو الموقوف أو المرفوض لا يظهر في المتابعة */
@@ -88,7 +88,7 @@
           <button class="btn wa" id="fsend" ${nSel() ? "" : "disabled"}>📲 أرسل للمحددين (${nSel()})</button></div>
         ${ST.length ? `<div style="overflow-x:auto"><table class="tbl frow"><thead><tr><th></th><th>الطالب</th><th>الاختبارات والواجبات</th><th>المتوسط</th><th></th></tr></thead><tbody>
           ${ST.map(s => `<tr class="${s.nd.R.length ? "need" : ""}"><td><input type="checkbox" class="fsel" data-c="${esc(s.code)}" ${S.sel[s.code] ? "checked" : ""}></td>
-            <td><a href="#" data-st="${esc(s.code)}"><b>${esc(s.name)}</b></a>${s.nd.R.length ? `<div class="fwhy2">⚠️ ${s.nd.R.map(esc).join(" · ")}</div>` : ""}</td>
+            <td><a href="#" data-st="${esc(s.code)}">${/^p[1-9]$/.test(s.avatar || "") ? `<img class="stav" src="icons/av/${s.avatar.slice(1)}.webp" alt="">` : ""}<b>${esc(s.name)}</b></a>${s.nd.R.length ? `<div class="fwhy2">⚠️ ${s.nd.R.map(esc).join(" · ")}</div>` : ""}</td>
             <td><div class="fas2">${s.nd.L.length ? s.nd.L.slice(-6).map(sq).join("") : `<span class="small">لا يوجد</span>`}</div></td>
             <td>${s.nd.avg != null ? `<b class="sc ${cls(s.nd.avg)}">${s.nd.avg}%</b>` : "—"}</td>
             <td class="fact2"><button class="btn wa sm" data-wa="${esc(s.code)}" title="تقرير ولي الأمر">📲</button><button class="btn sm" data-hide="${esc(s.code)}" title="إخفاء من المتابعة">🙈</button></td></tr>`).join("")}</tbody></table></div>`

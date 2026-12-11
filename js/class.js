@@ -25,7 +25,7 @@
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
-    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم">🚪 خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
+    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم">🚪 خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -168,6 +168,8 @@
     const memAll = id => members.filter(m => m.class_id === id).map(m => students.find(s => s.code === m.code)).filter(Boolean);
     const memOf = (id, all) => memAll(id).filter(s => all || !HU || isReg(s));
     const sname = code => (students.find(s => s.code === code) || {}).name || "طالب";
+    const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
+    const avC = code => avI(students.find(s => s.code === code));
     async function start() {
       try { const { data } = await db().rpc("is_teacher"); ok = !!data } catch (e) { ok = false }
       if (!ok) { await db().auth.signOut(); return teacherLogin("هذا الحساب ليس حساب المعلم.") }
@@ -243,7 +245,7 @@
           return `<div class="ccls ${op ? "op" : ""}" style="--cc:${ccol(c)}"><div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل">
             <button class="btn sm" onclick="CL.crename('${c.id}')">حفظ الاسم</button><button class="btn sm danger" onclick="CL.cdel('${c.id}')">حذف الفصل</button></div>
             <div class="crow"><button class="btn sm ${op ? "primary" : ""}" onclick="CL.copen('${c.id}')">👥 طلاب الفصل (${M.length}) ${op ? "▲" : "▼"}</button><button class="btn sm primary" onclick="CL.cpick('${c.id}')">＋ أضف طلاباً</button></div>
-            ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${kIc(st)}${esc(st.name)}</span>${isReg(st) ? "" : `<button class="btn sm primary" onclick="CL.tostu('${st.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
+            ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${avI(st) || kIc(st)}${esc(st.name)}</span>${isReg(st) ? "" : `<button class="btn sm primary" onclick="CL.tostu('${st.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
         <div class="crow add"><input id="ncn" placeholder="اسم الفصل أو المجموعة، مثال: 12 علمي 1"><button class="btn primary" onclick="CL.cadd()">＋ أنشئ فصلاً</button></div></div>
         <div class="card"><h2>الطلاب <small>(${students.length})</small></h2>
         <div class="filt"><select id="mf">${[["all", "كل الطلاب"], ["none", `بلا فصل (${noCls.length})`]].concat(classes.map(c => [c.id, c.name])).map(([v, t]) => `<option value="${v}" ${mf === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
@@ -294,7 +296,7 @@
           const cells = AA.map(a => { const x = SB.filter(y => y.assignment_id === a.id && y.code === st.code && y.submitted_at).sort((p, q) => (q.attempt || 0) - (p.attempt || 0))[0], over = new Date(a.due_at).getTime() < now;
             const t = esc(a.title); return x ? (x.pending ? `<i class="sq p" title="${t}: ينتظر تصحيحك">✍</i>` : `<i class="sq ${cl(x.score)}" title="${t}: ${x.score}%">${x.score}</i>`) : over ? `<i class="sq x" title="${t}: لم يسلّم">✗</i>` : `<i class="sq o" title="${t}: مفتوح"></i>` });
           const sc = AA.map(a => SB.filter(y => y.assignment_id === a.id && y.code === st.code && y.submitted_at && !y.pending && y.score != null)[0]).filter(Boolean).map(x => x.score), avg = sc.length ? Math.round(sc.reduce((t, v) => t + v, 0) / sc.length) : null;
-          return `<tr><td>${kIc(st)}<b>${esc(st.name)}</b></td><td><span class="sqs">${cells.join("") || `<span class="small">لا يوجد</span>`}</span></td><td>${avg != null ? `<b class="sq2 ${cl(avg)}">${avg}%</b>` : "—"}</td></tr>` }).join("")}</tbody></table></div>`;
+          return `<tr><td>${avI(st) || kIc(st)}<b>${esc(st.name)}</b></td><td><span class="sqs">${cells.join("") || `<span class="small">لا يوجد</span>`}</span></td><td>${avg != null ? `<b class="sq2 ${cl(avg)}">${avg}%</b>` : "—"}</td></tr>` }).join("")}</tbody></table></div>`;
     }
     /* ---------- صفحة الفصل ---------- */
     async function classPage(cid) {
@@ -313,7 +315,7 @@
         return `<a class="ccard ls ${isC ? "lcur" : isD ? "ldone" : ""}" href="#/s/${cid}/${n}/${isC && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${isC ? "▶ نبدأ من هنا" + (c.live_g != null ? " — الفكرة " + (c.live_g + 1) : "") : isD ? "✓ تم شرحه" : "ابدأ الشرح"}</small></a>` };
       view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${cur ? ` · آخر حصة: الدرس ${esc(cur)}` : ""}</p></div>
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
-        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
+        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${k === "mem" ? `<span class="gicimg"><img src="icons/students.webp" alt=""></span>` : gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
         <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
@@ -535,8 +537,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (mtab === "st") body = `<div class="sgrid">${ST.sort((a, b) => (b.help - a.help) || (a.n - b.n)).map(x => `<button class="sc ${x.help ? "help" : x.mastered ? "mas" : x.n ? "act" : "wait"}" onclick="CL.stu('${x.s.code}')">
           <b>${esc(x.s.name)}</b><span class="now">${x.tr.cur ? "الآن: " + qLabel(itemOf(x.tr.cur)) + (x.tr.checking ? " · يقارن الحل" : "") : x.n ? "أنهى الأسئلة 🎉" : ""}</span><span class="sn2">${x.n ? `✔ ${x.good} من ${x.n}` : "⏳ لم يبدأ"}</span>
           <span class="tags">${x.help ? `<i class="t-help">يحتاج مساعدة</i>` : ""}${x.ch ? `<i class="t-ch">➕ يزيد من المنصة</i>` : ""}${x.mastered && !x.ch ? `<i class="t-ok">أتقن</i>` : ""}${x.pend ? `<i class="t-pe">✍️ ${x.pend}</i>` : ""}</span></button>`).join("") || `<p class="empty">لا يوجد طلاب في هذا الفصل. أضفهم من «إدارة الفصول والطلاب».</p>`}</div>`;
-      else if (mtab === "q") body = Q.length || R.length ? `<div class="qlist">${Q.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${esc(sname(s.code))}</b><span>${fmtT(s.created_at).split("،").pop()}</span><small>${byId[s.qid] && byId[s.qid].lvl === 3 ? "⭐ تحدٍّ · " : ""}${s.self_ok === true ? "قيّم حله: صحيح" : s.self_ok === false ? "قيّم حله: خطأ" : ""}</small></button>`).join("")}</div>
-          ${R.length ? `<h4>تم تصحيحها (${R.length})</h4><div class="qlist done">${R.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${esc(sname(s.code))}</b><span>${{ ok: "✔", minor: "⚠", wrong: "✖" }[s.review && s.review.m] || ""}</span></button>`).join("")}</div>` : ""}` : `<p class="empty">لم تصل حلول مقالية بعد.</p>`;
+      else if (mtab === "q") body = Q.length || R.length ? `<div class="qlist">${Q.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${avC(s.code)}${esc(sname(s.code))}</b><span>${fmtT(s.created_at).split("،").pop()}</span><small>${byId[s.qid] && byId[s.qid].lvl === 3 ? "⭐ تحدٍّ · " : ""}${s.self_ok === true ? "قيّم حله: صحيح" : s.self_ok === false ? "قيّم حله: خطأ" : ""}</small></button>`).join("")}</div>
+          ${R.length ? `<h4>تم تصحيحها (${R.length})</h4><div class="qlist done">${R.map(s => `<button class="qi" onclick="CL.rev('${s.id}')"><b>${avC(s.code)}${esc(sname(s.code))}</b><span>${{ ok: "✔", minor: "⚠", wrong: "✖" }[s.review && s.review.m] || ""}</span></button>`).join("")}</div>` : ""}` : `<p class="empty">لم تصل حلول مقالية بعد.</p>`;
       else if (mtab === "all") { const rows = {}, ord = [];
         const add = (id, code, st) => { if (!rows[id]) { rows[id] = { now: [], ok: [], no: [] }; ord.push(id) } rows[id][st].push(code) };
         ST.forEach(x => { x.tr.hist.forEach(h => add(h.qid, x.s.code, (h.kind === "m" ? h.correct : h.self_ok) ? "ok" : "no")); if (x.tr.cur) add(x.tr.cur, x.s.code, "now") });
@@ -560,7 +562,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const p = pool(S.L, S.g, null), it = p.M.concat(p.E).find(x => x.id === s.qid);
       const d = $("#dlg"); d.hidden = false; d.classList.add("full");
       const rv = s.review || {};
-      d.innerHTML = `<div class="dbox rv"><div class="rvh"><b class="rvn">${esc(sname(s.code))}</b><span class="small">${fmtT(s.created_at)}</span>
+      d.innerHTML = `<div class="dbox rv"><div class="rvh"><b class="rvn">${avC(s.code)}${esc(sname(s.code))}</b><span class="small">${fmtT(s.created_at)}</span>
           <button class="btn sm" id="anon">📺 اعرض دون اسم</button><button class="btn sm" onclick="CL.dlgx()">✕</button></div>
         <div class="rvq">${it ? it.q : ""}</div>
         <div class="rvcols"><div class="rvans"><div class="rvlab">✍️ حل الطالب</div><div id="rtb"></div><div id="rink" class="board"></div><button class="btn sm rvmore" id="rmore">＋ زيادة مساحة الحل</button></div>

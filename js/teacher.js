@@ -108,7 +108,8 @@ function sbTeacher() {
     h: '<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>' };
   const ICC = { pl: ["#be185d", "#9d174d"], cls: ["#14b8a6", "#0f766e"], w: ["#22c55e", "#15803d"], s: ["#f59e0b", "#c2410c"], h: ["#3b82f6", "#1d4ed8"], r: ["#a855f7", "#6d28d9"] };
   const svgI = (k, c, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || IP.h}</svg>`;
-  const gic = k => `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
+  const IMGIC = { cls: "icons/smart.webp", s: "icons/students.webp" };
+  const gic = k => IMGIC[k] ? `<span class="gic pimg"><img src="${IMGIC[k]}" alt=""></span>` : `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
   /* الرئيسية: أربع أيقونات — المنصة، الفصل الذكي، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
   const TI = [["s", "👥", "الطلاب", "طلبات التسجيل والحسابات وتقارير أولياء الأمور"]]; /* التصحيح: الشريط الأصفر أعلى اللوحة، والنتائج داخل كل فصل */
   let SUB = sessionStorage.getItem("imz_tsub") || "";
@@ -128,7 +129,7 @@ function sbTeacher() {
     TAB = t; sessionStorage.setItem("imz_ttab", t);
     if (t === "h") {
       tabs.hidden = true; $("#tnav").hidden = true; $("#btitle").textContent = "لوحة المعلم — الامتياز";
-      view.innerHTML = `<div class="thome">
+      view.innerHTML = `<div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>لوحة المعلم</small></div></div><div class="thome">
         <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
         <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;

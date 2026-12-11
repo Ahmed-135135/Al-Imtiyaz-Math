@@ -361,12 +361,12 @@ function bnav() {
   if (!B.student || !P) { nv.hidden = true; document.body.classList.remove("hasbnav"); return }
   const r = location.hash || "#/", hc = homeContinue(), it = [["#/", "🏠", "الرئيسية", r === "#/" || r === "#"]];
   if (TMODE()) { /* المعلم: لوحته والفصل الذكي بدل أزرار الطالب */
-    it.push(["teacher.html", "👨‍🏫", "لوحة المعلم", false], ["class.html", "🏫", "الفصل الذكي", false]);
+    it.push(["teacher.html", '<img class="icimg" src="icons/teacher.webp" alt="">', "لوحة المعلم", false], ["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "الفصل الذكي", false]);
     nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
     nv.hidden = false; document.body.classList.add("hasbnav"); return;
   }
   it.push([hc ? hc.h : "#/", "▶️", "تابع", /^#\/(t|r|b|m)\//.test(r)]);
-  if (asgOK()) { it.push(["class.html", "🏫", "فصلي", false]); it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]) }
+  if (asgOK()) { it.push(["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "فصلي", false]); it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]) }
   it.push(["#/me", "📊", "تقريري", /^#\/me/.test(r)]);
   nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
   nv.hidden = false; document.body.classList.add("hasbnav");
@@ -380,13 +380,19 @@ function setLast(label) { P.last = { h: location.hash, label, t: Date.now() }; s
 
 
 /* ---------- القائمة الجانبية ---------- */
-const AVATARS = [["🦉", "#4F46E5"], ["🦊", "#EA580C"], ["🐼", "#0F766E"], ["🦁", "#D97706"], ["🐬", "#2563EB"], ["🚀", "#7C3AED"],
-  ["⭐", "#CA8A04"], ["🧠", "#DB2777"], ["📐", "#0891B2"], ["🏆", "#B45309"], ["🎯", "#DC2626"], ["🌙", "#4338CA"]];
+/* الصور الرمزية: صور الطلاب والطالبات (p1..p9) */
+const AVATARS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => "p" + i);
+/* حفظ الصورة في حساب الطالب ليراها الأستاذ */
+function avPush() { try { if (B.sb && B.student && B.student.reg && !B.student.teacher && avSrc(P.avatar)) B.sb.rpc("student_set_avatar", { p_code: B.student.code, p_av: P.avatar }).then(() => {}, () => {}) } catch (e) {} }
+/* آخر طالب دخل من هذا الجهاز: رقمه واسمه وصورته */
+const lastStu = () => { try { const o = JSON.parse(localStorage.getItem("imz_last") || "null"); return o && o.phone ? o : null } catch (e) { return null } };
+function lastAv() { try { const o = lastStu(); if (o && B.student && B.student.reg) { o.av = P && P.avatar || o.av; o.name = B.student.name || o.name; localStorage.setItem("imz_last", JSON.stringify(o)) } } catch (e) {} }
+const avSrc = k => /^p[1-9]$/.test(k || "") ? "icons/av/" + k.slice(1) + ".webp" : null;
 const DESK = matchMedia("(min-width:1000px)");
 let SIDE_COLLAPSED = false, SIDE_USER = null, SIDE_OPEN_UNITS = null;
 function avatarHtml(cls) {
-  const a = P && P.avatar != null && AVATARS[P.avatar];
-  return a ? `<span class="av ${cls || ""}" style="--ac:${a[1]}">${a[0]}</span>`
+  const a = P && avSrc(P.avatar);
+  return a ? `<span class="av img ${cls || ""}"><img src="${a}" alt=""></span>`
     : `<span class="av letter ${cls || ""}">${esc((B.student.name || "؟").trim().charAt(0))}</span>`;
 }
 function semesterPct() { const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons)); return ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0 }
@@ -416,7 +422,7 @@ function renderSide() {
             return `<a class="sd-l ${n === routeLesson ? "on" : ""} ${n === cur && n !== routeLesson ? "cur" : ""}" href="#/l/${n}"><span class="ln">${pc >= 100 ? "✓" : n}</span><span class="lt">${esc(t)}<span class="lp"><i style="width:${pc}%"></i></span></span></a>` }).join("")}${U.exams ? `<a class="sd-l sd-x ${location.hash.indexOf("#/x/" + cu.u) === 0 ? "on" : ""}" href="#/x/${cu.u}"><span class="ln">📝</span><span class="lt">أسئلة اختبارات سابقة<span class="lp"><i style="width:${examPct(cu.u)}%"></i></span></span></a>` : ""}</div>` : ""}</div>`;
       }).join("")}
       <a class="sd-item dup sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
-      ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si">🏫</span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
+      ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
     </nav>
     <button class="sd-out" onclick="A.logout()"><span class="si">🚪</span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
@@ -443,11 +449,13 @@ function renderLogin(err) {
     <div class="t3">${esc(C.grade)}</div>
     <div class="lstats" id="lstats" hidden></div>
     <form id="lf" autocomplete="off">
-      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
-      <div id="lstu">${B.hasSB ? `<div id="sph"><label for="sphone">رقم جوالك</label>
-        <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456">
-        <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
-        <div class="pwrap"><input id="spin" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="current-password" placeholder="اكتب 4 أرقام"><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
+      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab"><img class="roleimg" src="icons/students.webp" alt=""> طالب</button><button type="button" data-role="t" role="tab"><img class="roleimg" src="icons/teacher.webp" alt=""> معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
+      <div id="lstu">${B.hasSB ? `<div id="sph">${(() => { const lb = lastStu(); return lb ? `<div class="lxback" id="lxback">${avSrc(lb.av) ? `<img src="${avSrc(lb.av)}" alt="">` : `<span class="lxl">${esc((lb.name || "؟").trim().charAt(0))}</span>`}<div><b>مرحباً بعودتك${lb.name ? "، " + esc(lb.name.split(" ")[0]) : ""} 👋</b><small dir="ltr">${esc(lb.phone)}</small></div><button type="button" class="lnk" id="notme">ليس أنا؟</button></div>` : "" })()}
+        <div id="sphw" ${lastStu() ? "hidden" : ""}><label for="sphone">رقم جوالك</label>
+        <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456" value="${esc((lastStu() || {}).phone || "")}"></div>
+        <label style="margin-top:8px">رمزك السري (4 أرقام)</label>
+        <div class="pinrow"><div class="pinb" dir="ltr">${[0, 1, 2, 3].map(i => `<input class="pinc" type="password" inputmode="numeric" maxlength="1" autocomplete="${i ? "off" : "one-time-code"}" aria-label="الرقم ${i + 1}">`).join("")}</div><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
+        <input id="spin" type="hidden">
         <input type="checkbox" id="srem" checked hidden><div class="lrow lrow1"><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
         <div id="scode" ${B.hasSB ? "hidden" : ""}><label for="code">رمز الدخول الخاص بك</label>
         <input id="code" class="codein" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="الرمز"></div></div>
@@ -476,7 +484,19 @@ function renderLogin(err) {
     try { await B.forgotPin(ph); B.LS.set(k, Date.now()); $("#lerr").innerHTML = `<span class="okmsg">✅ وصل طلبك للأستاذ. سيرسل لك رمزاً سرياً جديداً على واتساب.</span>` }
     catch (x) { $("#lerr").textContent = x.message === "offline" ? "لا يوجد اتصال بالإنترنت." : "تعذّر إرسال الطلب. تواصل مع الأستاذ." }
   };
-  if ($("#seye")) $("#seye").onclick = () => { const i = $("#spin"); i.type = i.type === "password" ? "text" : "password"; $("#seye").textContent = i.type === "password" ? "👁" : "🙈" };
+  if ($("#seye")) $("#seye").onclick = () => { const bx = [...document.querySelectorAll(".pinc")], show = bx[0].type === "password"; bx.forEach(x => x.type = show ? "text" : "password"); $("#seye").textContent = show ? "🙈" : "👁" };
+  /* خانات الرمز السري الأربع: انتقال تلقائي، ولصق، ودخول تلقائي بعد الرقم الرابع */
+  { const bx = [...document.querySelectorAll(".pinc")]; const sync = () => { $("#spin").value = bx.map(x => x.value).join("") };
+    const digit = v => String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+    bx.forEach((x, i) => {
+      x.addEventListener("input", () => { const d = digit(x.value); if (d.length > 1) { d.slice(0, 4 - i).split("").forEach((c, j) => bx[i + j].value = c); } else x.value = d; sync();
+        const nx = bx.findIndex(y => !y.value); if (nx >= 0 && x.value) bx[nx].focus(); else if (nx < 0) { x.blur(); if (B.normPhone($("#sphone").value)) $("#lf").requestSubmit() } });
+      x.addEventListener("keydown", e => { if (e.key === "Backspace" && !x.value && i) { bx[i - 1].value = ""; bx[i - 1].focus(); sync(); e.preventDefault() } });
+      x.addEventListener("paste", e => { const d = digit((e.clipboardData || window.clipboardData).getData("text")); if (d) { e.preventDefault(); d.slice(0, 4).split("").forEach((c, j) => { if (bx[j]) bx[j].value = c }); sync(); (bx[Math.min(d.length, 4) - 1] || bx[0]).focus(); if (d.length >= 4 && B.normPhone($("#sphone").value)) $("#lf").requestSubmit() } });
+      x.addEventListener("focus", () => x.select());
+    });
+    if ($("#notme")) $("#notme").onclick = () => { try { localStorage.removeItem("imz_last") } catch (e) {} $("#lxback").remove(); $("#sphw").hidden = false; $("#sphone").value = ""; $("#sphone").focus() };
+    if (lastStu() && bx[0]) setTimeout(() => bx[0].focus(), 50) }
   if ($("#tocode")) $("#tocode").onclick = () => { smode = smode === "code" ? "phone" : "code"; $("#sph").hidden = smode === "code"; $("#scode").hidden = smode !== "code"; $("#tocode").textContent = smode === "code" ? "الدخول برقم الجوال" : "لديّ رمز دخول من الأستاذ"; $("#lerr").textContent = "" };
   if ($("#peye")) $("#peye").onclick = () => { const i = $("#tpass"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
   document.querySelectorAll(".roles [data-role]").forEach(r => r.onclick = () => {
@@ -502,11 +522,12 @@ function renderLogin(err) {
     if (smode === "phone") {
       const ph = $("#sphone").value, pin = $("#spin").value;
       if (!B.normPhone(ph) || !pin) { $("#lerr").textContent = "اكتب رقم جوالك ورمزك السري."; b.disabled = false; b.textContent = "دخول"; return }
-      try { await B.phoneLogin(ph, pin, $("#srem").checked); await startSession(); location.hash = "#/"; render() }
+      try { await B.phoneLogin(ph, pin, $("#srem").checked); try { const o = lastStu() || {}; localStorage.setItem("imz_last", JSON.stringify({ phone: B.normPhone(ph), name: B.student.name, av: o.phone === B.normPhone(ph) ? o.av : null })) } catch (e) {} await startSession(); location.hash = "#/"; render() }
       catch (x) {
         const m = { none: "هذا الرقم غير مسجّل. اضغط «سجّل الآن» أولاً.", wrong: "الرمز السري غير صحيح.", pending: "⏳ طلبك قيد المراجعة. ستتمكن من الدخول بعد موافقة الأستاذ.", rejected: "لم يُقبل طلب تسجيلك. تواصل مع الأستاذ.",
           suspended: "حسابك موقوف. تواصل مع الأستاذ.", locked: "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة.", offline: "لا يوجد اتصال بالإنترنت.", server: "تعذّر الاتصال بالخادم. حاول بعد قليل." }[x.message] || "تعذّر الدخول.";
         $("#lerr").textContent = m; b.disabled = false; b.textContent = "دخول";
+        if (x && x.message === "wrong") { const pb = document.querySelector(".pinb"); if (pb) { pb.classList.remove("shake"); void pb.offsetWidth; pb.classList.add("shake"); document.querySelectorAll(".pinc").forEach(y => y.value = ""); $("#spin").value = ""; const f = document.querySelector(".pinc"); if (f) f.focus() } }
       }
       return;
     }
@@ -596,7 +617,7 @@ function renderRegister() {
   };
 }
 window.renderRegister = renderRegister; window.renderLogin = () => renderLogin();
-async function startSession() {
+async function startSession() { setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
   const local = B.loadLocal(); const remote = await B.loadRemote();
   P = mergeP(local, remote); B.saveLocal(P);
   if (asgOK()) mycFetch(true).then(() => { renderSideClass(); mycCard() }), mycLoop();
@@ -1179,8 +1200,8 @@ window.A = {
     try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS[u] = true; renderSide(); return } SIDE_OPEN_UNITS[u] = !SIDE_OPEN_UNITS[u]; renderSide() },
-  avatar() { $("#agrid").innerHTML = AVATARS.map((a, k) => `<button class="${P.avatar === k ? "on" : ""}" style="--ac:${a[1]}" onclick="A.setAvatar(${k})">${a[0]}</button>`).join(""); $("#amodal").hidden = false },
-  setAvatar(k) { P.avatar = k; saveP(); $("#amodal").hidden = true; renderSide(); if (!location.hash || location.hash === "#/") render() },
+  avatar() { $("#agrid").innerHTML = AVATARS.map(k => `<button class="avb ${P.avatar === k ? "on" : ""}" onclick="A.setAvatar('${k}')" aria-label="صورة ${k.slice(1)}"><img src="${avSrc(k)}" alt=""></button>`).join(""); $("#amodal").hidden = false },
+  setAvatar(k) { P.avatar = k; P.t = Date.now(); saveP(); avPush(); lastAv(); $("#amodal").hidden = true; renderSide(); if (!location.hash || location.hash === "#/") render() },
   stmenu(ev, n, si) { ev.stopPropagation(); const one = stDirect(n, si); if (one) { lvClose(); location.hash = one; return } const k = n + "|" + si; if (lvKey === k && !$("#lvmenu").hidden && !HOVER) { lvClose(); return } stBuild(ev.currentTarget, n, si) },
   sthover(ev, n, si) { if (stDirect(n, si)) return; clearTimeout(lvTimer); const b = ev.currentTarget; lvTimer = setTimeout(() => stBuild(b, n, si), 150) },
   lvleave() { clearTimeout(lvTimer); lvTimer = setTimeout(() => { if (!$("#lvmenu").matches(":hover")) lvClose() }, 250) },
@@ -1689,7 +1710,7 @@ async function mycCard() {
   const left = t => { const h = (t - asgNow()) / 36e5; return h < 1 ? "ينتهي خلال أقل من ساعة" : h < 24 ? "ينتهي اليوم" : h < 48 ? "ينتهي غداً" : "ينتهي بعد " + Math.round(h / 24) + " أيام" };
   el.innerHTML = `${lv ? `<a class="stlive" href="class.html"><span class="dot"></span><span><b>الأستاذ بدأ الحصة${c.live.mode === "practice" ? " — تدريب الحصة مفتوح" : ""}</b><small>${esc(c.name)}</small></span><b class="go">ادخل الآن ←</b></a>` : ""}
     <div class="sttiles">
-      <a class="sttile cls ${lv ? "live" : ""}" href="${c ? "class.html" : "#/"}">${gicS("cls", "#14b8a6", "#0f766e")}<span class="stt"><b>فصلي</b><small>${c ? esc(c.name) : "لم يُضفك الأستاذ إلى فصل بعد"}</small>
+      <a class="sttile cls ${lv ? "live" : ""}" href="${c ? "class.html" : "#/"}"><span class="sgic pimg"><img src="icons/smart.webp" alt=""></span><span class="stt"><b>فصلي</b><small>${c ? esc(c.name) : "لم يُضفك الأستاذ إلى فصل بعد"}</small>
         <em class="${lv ? "on" : ""}">${lv ? "🔴 الحصة الآن" : "لا توجد حصة الآن"}</em></span></a>
       <a class="sttile asg ${todo.length ? "hot" : ""}" href="#/as">${gicS("w", "#f59e0b", "#c2410c")}<span class="stt"><b>اختباراتي وواجباتي</b>
         <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>

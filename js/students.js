@@ -25,6 +25,7 @@
   /* تبديل الصفة: 🎓 طالب مسجّل · 🎁 هدية · 👤 ضيف — الحالية مضاءة */
   const KN = { student: "🎓 طالب", gift: "🎁 هدية", guest: "👤 ضيف" };
   const kseg = (s, K) => `<span class="kseg" title="غيّر الصفة">${["student", "gift", "guest"].map(k => `<button class="${k === K ? "on k-" + k : ""}" data-a="k:${k}" data-c="${s.code}" ${k === K ? "disabled" : ""}>${KN[k]}</button>`).join("")}</span>`;
+  const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
   function row(s) {
     const [t, c] = ST[s.status] || [s.status, "na"];
     const K = kindOf(s);
@@ -35,7 +36,7 @@
     const acts = s.status === "pending" ? `<span class="kacc"><button class="btn primary" data-a="ok" data-c="${s.code}" title="المنصة كاملة + تقارير ولي الأمر">🎓 طالب مسجّل</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="المنصة كاملة بدون تواصل مع ولي الأمر">🎁 هدية</button><button class="btn kgu" data-a="asguest" data-c="${s.code}" title="ثلث المحتوى واختبار نهائي واحد من كل فصل">👤 ضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button></span>`
       : s.status === "approved" ? `${kseg(s, K)}<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
       : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
-    return `<tr><td>${KIC[K]}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
+    return `<tr><td>${avI(s)}${KIC[K]}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
       <td class="ltr"><a href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">${esc(s.phone)}</a></td>
       <td class="ltr">${K === "gift" ? `<span class="small">— لا تواصل (هدية)</span>` : `<a href="https://wa.me/${esc(s.parent_phone || "")}" target="_blank" rel="noopener">${esc(s.parent_phone || "—")}</a>`}</td>
       <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${acts}</div></td></tr>`;
