@@ -1243,7 +1243,7 @@ async function meAsg() {
     .sort((p, q) => String(q.x.submitted_at).localeCompare(String(p.x.submitted_at)));
   if (!D.length) { el.innerHTML = `<p class="small">لم تحلّ أي اختبار أو واجب بعد.</p>`; return }
   const cl = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
-  el.innerHTML = `<div class="mea">${D.map(({ a, x, n }) => { const sc = x.score, wait = x.pending ? "✍️ ينتظر تصحيح الأستاذ" : sc == null ? (a.kind === "test" ? "⏳ تظهر الدرجة بعد انتهاء الموعد" : "⏳ تظهر بعد التصحيح") : "";
+  el.innerHTML = `<div class="mea">${D.map(({ a, x, n }) => { const sc = x.score, wait = x.pending ? (asgMc(a, x) ? `☑️ الاختيارات ${asgMc(a, x)} · ✍️ ينتظر المقالي` : "✍️ ينتظر تصحيح الأستاذ") : sc == null ? (a.kind === "test" ? "⏳ تظهر الدرجة بعد انتهاء الموعد" : "⏳ تظهر بعد التصحيح") : "";
     return `<a class="mear" href="#/as"><span class="meak">${a.kind === "test" ? "📝" : "📚"}</span><span class="meat"><b>${esc(a.title)}</b><small>${a.kind === "test" ? "اختبار" : "واجب"} · ${fmtDT(x.submitted_at)}${n > 1 ? " · المحاولة " + n : ""}${x.late ? " · متأخر" : ""}</small></span>
       ${wait ? `<span class="meas w">${wait}</span>` : `<span class="meas ${cl(sc)}">${sc}%</span>`}</a>` }).join("")}</div>`;
 }
@@ -1598,6 +1598,8 @@ async function asgFetch(force) {
   return ASG.list;
 }
 const asgNow = () => Date.now() + (ASG.off || 0);
+/* درجة الاختيارات في واجب ينتظر تصحيح المقالي */
+const asgMc = (a, x) => { const n = (a.qids || []).filter(q => !asgIsE(q)).length; return x && x.pending && x.auto_c != null && n ? `${x.auto_c} من ${n}` : "" };
 function asgState(a) {
   const subs = a.subs || [], last = subs[subs.length - 1], due = new Date(a.due_at).getTime(), past = asgNow() > due;
   if (last && !last.submitted_at) return "doing";
@@ -1612,7 +1614,7 @@ async function renderAsgList() {
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const L = await asgFetch(true);
   const K = { open: ["🟢 متاح الآن", "ابدأ"], doing: ["⏳ بدأته ولم تسلّمه", "أكمل"], late: ["⏰ انتهى الموعد — تستطيع التسليم متأخراً", "ابدأ"], retake: ["🔁 سمح لك الأستاذ بإعادته", "أعد الاختبار"], sent: ["✅ سلّمته — النتيجة بعد الموعد", ""], result: ["📊 النتيجة متاحة", "اعرض النتيجة"], missed: ["❌ فاتك هذا الاختبار", ""] };
-  const card = a => { const st = asgState(a), hw = a.kind !== "test", lastS = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0], k = st === "sent" && hw ? (lastS && lastS.pending ? ["✍️ سلّمته — ينتظر تصحيح الأستاذ", ""] : lastS && lastS.score != null ? ["✅ صُحّح واجبك — الحل يظهر بعد الموعد", ""] : K[st]) : K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
+  const card = a => { const st = asgState(a), hw = a.kind !== "test", lastS = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0], k = st === "sent" && hw ? (lastS && lastS.pending ? [asgMc(a, lastS) ? `☑️ درجة الاختيارات: <b>${asgMc(a, lastS)}</b> — ✍️ الدرجة الكاملة بعد تصحيح المقالي` : "✍️ سلّمته — ينتظر تصحيح الأستاذ", ""] : lastS && lastS.score != null ? ["✅ صُحّح واجبك — الحل يظهر بعد الموعد", ""] : K[st]) : K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
     return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
       <div class="small">${a.nq} أسئلة${a.minutes ? " · المدة " + a.minutes + " دقيقة" : ""} · ${st === "open" || st === "doing" ? "آخر موعد" : "الموعد"}: ${fmtDT(a.due_at)}</div>
       <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="location.hash='#/as/${a.id}'">${k[1]}</button>` : ""}</div>` };
@@ -1745,7 +1747,7 @@ async function asgSend(auto) {
   for (let k = 0; k < 4; k++) {
     try { const { data, error } = await B.sb.rpc("assign_submit", { p_code: B.student.code, p_id: Z.a.id, p_answers: Z.ans, p_correct: correct, p_total: M.length + ASG_EP * nE });
       if (!error && data && data.ok) { try { localStorage.removeItem(Z.key); localStorage.removeItem(Z.key + "_e") } catch (e) {} ASG.cur = null; ASG.list = null;
-        view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>${Z.a.kind === "test" ? `النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.` : nE ? "درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية، والحل بعد انتهاء الموعد." : `درجتك: <b>${M.length ? Math.round(100 * correct / M.length) : 0}%</b> (${correct} من ${M.length}) — والحل يظهر بعد انتهاء الموعد.`}</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
+        view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>${Z.a.kind === "test" ? `النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.` : nE ? (M.length ? `درجة الاختيارات: <b>${correct} من ${M.length}</b><br>✍️ الدرجة الكاملة تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية، والحل بعد انتهاء الموعد.` : "درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية، والحل بعد انتهاء الموعد.") : `درجتك: <b>${M.length ? Math.round(100 * correct / M.length) : 0}%</b> (${correct} من ${M.length}) — والحل يظهر بعد انتهاء الموعد.`}</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
       if (data && data.err === "nosub") break } catch (e) {}
     await new Promise(r => setTimeout(r, 1500));
   }
@@ -1757,7 +1759,7 @@ async function asgResult(a) {
   let r; try { r = await B.sb.rpc("assign_result", { p_code: B.student.code, p_id: a.id }) } catch (e) { r = {} }
   const d = r && r.data;
   if (!d || d.locked) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">${a.kind !== "test" && (a.subs || []).some(x => x.score != null) ? "✅" : "⏳"}</div><h1 class="pt">${esc(a.title)}</h1>${(() => { const ls = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0];
-      if (a.kind !== "test" && ls) return ls.pending ? `<p>سلّمته ✓ — درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية.</p>` : ls.score != null ? `<div class="asgscore"><div><b>${ls.score}%</b><small>درجتك في الواجب</small></div></div><p>الحل يظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p>` : `<p>سلّمته ✓</p>`;
+      if (a.kind !== "test" && ls) return ls.pending ? (asgMc(a, ls) ? `<div class="asgscore"><div><b>${asgMc(a, ls)}</b><small>درجة الاختيارات</small></div></div><p>✍️ الدرجة الكاملة تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية.</p>` : `<p>سلّمته ✓ — درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية.</p>`) : ls.score != null ? `<div class="asgscore"><div><b>${ls.score}%</b><small>درجتك في الواجب</small></div></div><p>الحل يظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p>` : `<p>سلّمته ✓</p>`;
       return `<p>${ls ? "سلّمته ✓ " : ""}النتيجة والحل تظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p>` })()}<div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
   const subs = d.subs || [];
   if (!subs.length) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">❌</div><h1 class="pt">${esc(a.title)}</h1><p>لم تحل هذا ${a.kind === "test" ? "الاختبار" : "الواجب"}.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }

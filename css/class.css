@@ -396,3 +396,6 @@ details.cu .ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);bor
 .cas{position:absolute;top:8px;inset-inline-end:10px;font-size:.72rem;font-weight:800;border-radius:99px;padding:1px 8px;background:#fff;border:1px solid var(--line)}.cas.open{color:#15803d;border-color:#86efac}.cas.wait{color:#1d4ed8;border-color:#93c5fd}.cas.end{color:var(--mute)}
 .cabar{display:block;height:6px;border-radius:99px;background:#e5e7eb;overflow:hidden}.cabar i{display:block;height:100%;background:#16a34a}
 .capd{color:#b45309;font-weight:800}.cago{font-weight:800;color:#15803d;font-size:.85rem}
+/* v199 */
+.cact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.cagr{cursor:pointer}
+#cico [data-ct]{position:relative}.cbdg{position:absolute;top:6px;inset-inline-end:8px;background:#dc2626;color:#fff;font-style:normal;font-weight:900;border-radius:99px;min-width:24px;height:24px;display:grid;place-items:center;font-size:.8rem;border:2px solid #fff}

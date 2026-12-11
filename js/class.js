@@ -262,7 +262,7 @@
     /* اختبارات وواجبات هذا الفصل — بطاقات متجاورة، والضغط يفتح التفاصيل كاملة في لوحة المعلم */
     async function casg(cid, mem) {
       const el = $("#casg"); if (!el) return;
-      const r = await db().from("assignments").select("id,title,kind,lesson,lessons,opens_at,due_at,class_id,created_at").order("created_at", { ascending: false });
+      const r = await db().from("assignments").select("id,title,kind,lessons,opens_at,due_at,class_id,created_at").order("created_at", { ascending: false });
       if (r.error) { el.innerHTML = ""; return }
       const A = (r.data || []).filter(a => a.class_id === cid); /* اختبارات هذا الفصل فقط */
       if (!A.length) { el.innerHTML = `<p class="empty">لا توجد اختبارات أو واجبات لهذا الفصل بعد.</p>`; return }
@@ -275,7 +275,9 @@
       el.innerHTML = `<div class="agrid2">${A.map(a => { const [k, lb] = stt(a), sub = SB.filter(x => x.assignment_id === a.id && x.submitted_at), done = new Set(sub.map(x => x.code)).size, pend = sub.filter(x => x.pending).length, pc = mem.length ? Math.round(100 * done / mem.length) : 0;
         return `<a class="ca ${k}" href="teacher.html#w/a/${a.id}"><span class="cak">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><span class="cas ${k}">${lb}${k === "open" ? " · يتبقى " + left(a) : ""}</span>
           <b>${esc(a.title || "")}</b><small>ينتهي ${fmt(a.due_at)}</small>
-          <span class="cabar"><i style="width:${pc}%"></i></span><small>سلّم <b>${done}</b> من ${mem.length}${pend ? ` · <span class="capd">✍️ ${pend} ينتظر تصحيحك</span>` : ""}</small><span class="cago">افتح التفاصيل ‹</span></a>` }).join("")}</div>`;
+          <span class="cabar"><i style="width:${pc}%"></i></span><small>سلّم <b>${done}</b> من ${mem.length}${pend ? ` · <span class="capd">✍️ ${pend} ينتظر تصحيحك</span>` : ""}</small><span class="cact">${pend ? `<span class="btn sm primary cagr" data-g="${a.id}">✍️ صحّح (${pend})</span>` : ""}<span class="cago">افتح التفاصيل ‹</span></span></a>` }).join("")}</div>`;
+      el.querySelectorAll(".cagr").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); location.href = "teacher.html#g/" + b.dataset.g });
+      const tp = SB.filter(x => x.pending && x.submitted_at).length, ic = document.querySelector('#cico [data-ct="asg"]'); if (ic && tp && !ic.querySelector(".cbdg")) ic.insertAdjacentHTML("beforeend", `<i class="cbdg">${tp}</i>`);
     }
     /* ---------- صفحة الفصل ---------- */
     async function classPage(cid) {
@@ -301,7 +303,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a> · <a class="small" href="teacher.html#s/f/${cid}">📈 تقدّمهم وتقارير أولياء الأمور</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
-        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">كل الاختبارات والواجبات</a></div><div id="casg" class="small">جارٍ التحميل…</div>
+        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a></div><div id="casg" class="small">جارٍ التحميل…</div>
         </div><div class="ctp" data-ct="msg" hidden><h3 class="sec">📢 رسائل للفصل</h3>
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
           <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><span class="small">تصل لطلاب هذا الفصل فقط.</span></div><div id="plist"></div></div>

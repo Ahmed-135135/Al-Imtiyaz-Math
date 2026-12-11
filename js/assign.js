@@ -25,6 +25,7 @@
     let S0 = s, essayOK = !s.error; if (s.error) S0 = await sb.from("assignment_subs").select("id,assignment_id,code,attempt,started_at,submitted_at,correct,total,score,late,answers,qids");
     D = { essayOK,  A: a.data || [], S: S0.data || [], cls: c.data || [], mem: m.data || [], st: (st.data || []).filter(x => kindOf(x) !== "guest") };
   }
+  const gtoast = m => { let t = document.getElementById("gtst"); if (!t) { t = document.createElement("div"); t.id = "gtst"; t.className = "gtst"; document.body.appendChild(t) } t.textContent = m; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 3200) };
   const cname = id => id ? ((D.cls.find(c => c.id === id) || {}).name || "فصل") : "كل الطلاب";
   const CPAL = ["#0f766e", "#1d4ed8", "#c2410c", "#7c3aed", "#15803d", "#be185d", "#b45309", "#4338ca"];
   const ccolA = id => { const c = id && D.cls.find(x => x.id === id); return c ? CPAL[(c.sort || 0) % CPAL.length] : "#64748b" };
@@ -52,11 +53,17 @@
     const per = D.cls.map(c => { const A = D.A.filter(a => a.class_id === c.id), S = A.map(a => ({ a, s: stats(a), st: status(a)[1] }));
       return { c, n: D.mem.filter(m => m.class_id === c.id).length, open: S.filter(x => x.st === "open").length, pend: S.reduce((t, x) => t + x.s.pend, 0), all: A.length } });
     const old = D.A.filter(a => !a.class_id).length;
-    el.innerHTML = `<div class="card"><h1 class="pt" style="margin:0 0 4px">📝 الاختبارات والواجبات</h1><p class="small">كل اختبار وواجب داخل فصله: اختر الفصل لترى اختباراته وطلابه فقط.</p></div>
+    const PL = pendList(null);
+    el.innerHTML = `<div class="card"><h1 class="pt" style="margin:0 0 4px">✍️ التصحيح والنتائج</h1><p class="small">صحّح ما ينتظرك بضغطة واحدة، وادخل أي فصل لترى نتائج اختباراته. إرسال الاختبارات من داخل الفصل.</p></div>
+      ${PL.length ? `<div class="card gpend"><div class="gph"><h2>✍️ ينتظر تصحيحك (${PL.length})</h2><button class="btn primary lg" id="gall">ابدأ التصحيح ←</button></div>
+        <div class="gpl">${PL.slice(0, 12).map(x => { const a = D.A.find(z => z.id === x.assignment_id), st = D.st.find(y => y.code === x.code);
+          return `<button class="gpi" data-sid="${x.id}"><b>${esc(st ? st.name : x.code)}</b><small>${esc(a.title)} · ${esc(cname(a.class_id))}</small></button>` }).join("")}</div></div>` : `<div class="card gok">✅ لا يوجد ما ينتظر التصحيح.</div>`}
       <div class="clsg">${per.map(x => `<a class="clsc" style="--cc:${ccolA(x.c.id)}" href="class.html#/c/${x.c.id}/asg"><b>${esc(x.c.name)}</b><small>${x.n} طالباً · ${x.all} اختبار وواجب</small>
           <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p">✍️ ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي.</p>`}</div>
       <div class="card"><button class="btn" id="aarch">🗂️ الأرشيف — كل الاختبارات${old ? ` (منها ${old} قديم أُرسل لكل الطلاب)` : ""}</button></div>`;
     el.querySelector("#aarch").onclick = drawAll;
+    const ga = el.querySelector("#gall"); if (ga) ga.onclick = () => startQueue(null, drawList);
+    el.querySelectorAll(".gpi").forEach(b => b.onclick = () => { const L = pendList(null).map(x => x.id); Q = { L, i: Math.max(0, L.indexOf(b.dataset.sid)), aid: null, back: drawList }; nextQ() });
   }
   function drawAll() {
     view = "list";
@@ -242,6 +249,21 @@
   /* ---------- تصحيح الأسئلة المقالية ---------- */
   let inkP = null;
   const needInk = () => window.Ink && window.Ink.toolbar ? Promise.resolve() : inkP || (inkP = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "js/ink.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc) }));
+  /* ===== التصحيح بالتتابع: كل ما ينتظر التصحيح (أو اختبار واحد)، حلاً بعد حل ===== */
+  let Q = null;
+  const pendList = aid => D.S.filter(x => x.submitted_at && x.pending && (!aid || x.assignment_id === aid) && D.A.some(a => a.id === x.assignment_id))
+    .sort((p, q) => String(p.submitted_at).localeCompare(String(q.submitted_at)));
+  function startQueue(aid, back) {
+    const L = pendList(aid);
+    if (!L.length) { el.innerHTML = `<div class="card center gdone"><div style="font-size:2.6rem">🎉</div><h2>لا يوجد ما ينتظر التصحيح</h2><p class="small">كل الحلول المقالية مصحّحة.</p><button class="btn primary" id="gqx">رجوع</button></div>`; el.querySelector("#gqx").onclick = () => back ? back() : drawList(); return }
+    Q = { L: L.map(x => x.id), i: 0, aid, back: back || null }; nextQ();
+  }
+  function nextQ() {
+    while (Q && Q.i < Q.L.length) { const x = D.S.find(y => y.id === Q.L[Q.i]); if (x && x.pending) { const a = D.A.find(z => z.id === x.assignment_id); if (a) return drawGrade(a, x.id) } Q.i++ }
+    const n = Q ? Q.L.length : 0, back = Q && Q.back; Q = null;
+    el.innerHTML = `<div class="card center gdone"><div style="font-size:2.6rem">🎉</div><h2>انتهى التصحيح</h2><p>صحّحت ${n} ${n === 1 ? "حلاً" : "حلول"}، ووصلت الدرجات للطلاب.</p><button class="btn primary" id="gqx">رجوع</button></div>`;
+    el.querySelector("#gqx").onclick = () => back ? back() : drawList();
+  }
   async function drawGrade(a, subId) {
     view = "grade";
     el.innerHTML = `<p class="empty">جارٍ فتح الحل…</p>`;
@@ -251,15 +273,15 @@
     const st = D.st.find(x => x.code === s.code) || { name: s.code }, E = (s.qids || []).filter(isE), rv = s.review || {}, ess = s.essay || {};
     const nM = (s.qids || []).length - E.length, autoC = s.auto_c != null ? s.auto_c : s.correct || 0;
     const marks = {}; E.forEach(q => marks[q] = rv[q] && rv[q].sc != null ? rv[q].sc : (ess[q] ? null : 0));
-    el.innerHTML = `<div class="card"><button class="btn sm" id="gbk">‹ رجوع للطلاب</button>
-        <h1 class="pt" style="margin-top:8px">✍️ تصحيح: ${esc(st.name)}</h1><div class="small">${esc(a.title)} · الاختياري: <b>${autoC} من ${nM}</b> (صُحِّح تلقائياً)${s.late ? " · ⏰ متأخر" : ""}</div></div>
+    el.innerHTML = `<div class="card"><button class="btn sm" id="gbk">${Q ? "‹ إيقاف التصحيح" : "‹ رجوع للطلاب"}</button>${Q ? `<span class="gqc">الحل ${Q.i + 1} من ${Q.L.length}</span>` : ""}
+        <h1 class="pt" style="margin-top:8px">✍️ تصحيح: ${esc(st.name)}</h1><div class="small">${esc(cname(a.class_id))}</div><div class="small">${esc(a.title)} · الاختياري: <b>${autoC} من ${nM}</b> (صُحِّح تلقائياً)${s.late ? " · ⏰ متأخر" : ""}</div></div>
       ${E.map((q, k) => { const it = itemOf(q) || { q: "؟" }, h = ess[q];
         return `<div class="card egq" data-q="${esc(q)}"><div class="qph"><b>${k + 1}</b><span class="qty">✍️ مقالي</span><span class="small">${esc(ideaName(q))}</span></div>
           <div class="qpq">${it.q}</div>
           <div class="rvcols"><div class="rvans"><div class="rvlab">✍️ حل الطالب</div>${h ? `<div class="gtb"></div><div class="board gink"></div><button class="btn sm rvmore gmore">＋ زيادة مساحة الحل</button>` : `<p class="gnone">لم يكتب الطالب حلاً لهذا السؤال.</p>`}</div>
             <div class="rvsol"><div class="rvlab">📘 الحل النموذجي</div>${stepHtml(it.s)}</div></div>
           <div class="gsc">الدرجة: ${[0, 1, 2, 3].map(v => `<button class="scb ${marks[q] === v ? "on" : ""}" data-v="${v}">${v}</button>`).join("")} / ${EP}</div></div>` }).join("")}
-      <div class="card"><div class="err" id="ger"></div><div class="trow"><button class="btn primary lg" id="gsave">حفظ التصحيح وإرسال الدرجة</button><button class="btn" id="gnext" hidden>حفظ والتالي ⬅</button></div></div>`;
+      <div class="card"><div class="err" id="ger"></div><div class="trow">${Q ? `<button class="btn primary lg" id="gq">💾 احفظ وأرسل الدرجة ← التالي</button>` : `<button class="btn primary lg" id="gsave">حفظ التصحيح وإرسال الدرجة</button><button class="btn" id="gnext" hidden>حفظ والتالي ⬅</button>`}</div></div>`;
     if (PR()) PR().math(el);
     const INK = {};
     el.querySelectorAll(".egq").forEach(card => { const q = card.dataset.q, h = ess[q]; if (!h || !(window.Ink && Ink.toolbar)) return;
@@ -274,7 +296,7 @@
       INK[q] = I });
     el.querySelectorAll(".egq .scb").forEach(b => b.onclick = () => { const card = b.closest(".egq"); marks[card.dataset.q] = +b.dataset.v; card.querySelectorAll(".scb").forEach(x => x.classList.toggle("on", x === b)) });
     const nextOne = () => { const T = targets(a); for (const t of T) { const x = subsOf(a, t.code).filter(y => y.submitted_at && y.pending && y.id !== s.id)[0]; if (x) return x } return null };
-    const nx = nextOne(); if (nx) el.querySelector("#gnext").hidden = false;
+    const nx = Q ? null : nextOne(); if (nx) el.querySelector("#gnext").hidden = false;
     const save = async () => {
       const er = el.querySelector("#ger"), miss = E.filter(q => marks[q] == null);
       if (miss.length) { er.textContent = "ضع درجة لكل سؤال مقالي (" + miss.length + " بدون درجة)."; return false }
@@ -282,9 +304,11 @@
       const eS = E.reduce((t, q) => t + marks[q], 0), total = nM + EP * E.length, correct = autoC + eS;
       const u = { review, correct, total, score: total ? Math.round(100 * correct / total) : 0, pending: false };
       const w = await sb.from("assignment_subs").update(u).eq("id", s.id); if (w.error) { er.textContent = "تعذّر الحفظ: " + w.error.message; return false }
-      const loc = D.S.find(y => y.id === s.id); if (loc) Object.assign(loc, { correct, total, score: u.score, pending: false }); return true;
+      const loc = D.S.find(y => y.id === s.id); if (loc) Object.assign(loc, { correct, total, score: u.score, pending: false });
+      gtoast(`✅ أُرسلت الدرجة لـ${st.name}: ${u.score}%`); return true;
     };
-    el.querySelector("#gbk").onclick = () => drawOne(a.id);
+    el.querySelector("#gbk").onclick = () => { if (Q) { const b = Q.back; Q = null; b ? b() : drawList() } else drawOne(a.id) };
+    if (Q) { el.querySelector("#gq").onclick = async e => { e.target.disabled = true; if (await save()) { Q.i++; nextQ() } else e.target.disabled = false }; window.scrollTo(0, 0); return }
     el.querySelector("#gsave").onclick = async e => { e.target.disabled = true; if (await save()) drawOne(a.id); else e.target.disabled = false };
     el.querySelector("#gnext").onclick = async e => { e.target.disabled = true; if (await save()) { const n = nextOne(); n ? drawGrade(a, n.id) : drawOne(a.id) } else e.target.disabled = false };
     window.scrollTo(0, 0);
@@ -375,7 +399,7 @@
   }
   async function mount(box, client, opt) {
     el = box; sb = client; el.innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-    try { await load(); if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open); else drawList() }
+    try { await load(); if (opt && opt.grade) startQueue(opt.aid || null, opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open); else drawList() }
     catch (e) { el.innerHTML = `<div class="card"><h1 class="pt">تعذّر التحميل</h1><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_assign.sql</b> في Supabase ← SQL Editor.</p></div>` }
   }
   window.IMZ_ASSIGN = { mount };
