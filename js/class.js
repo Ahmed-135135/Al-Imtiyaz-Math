@@ -25,7 +25,7 @@
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
-    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
+    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم">🚪 خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -598,10 +598,11 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       };
     }
     function dlgx() { const d = $("#dlg"); if (d) { d.hidden = true; d.className = "dlg"; d.innerHTML = "" } }
+    const flushSafe = async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } };
     const api = {
       start,
       flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
-      tout: async () => { await db().auth.signOut(); location.href = "index.html" },
+      tout: async () => { if (!confirm("تسجيل خروج المعلم من الفصل الذكي والمنصة ولوحة المعلم؟")) return; try { await flushSafe() } catch (e) {} try { await db().auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },

@@ -345,6 +345,7 @@ function setBar(title, parent) {
   $("#bar").hidden = false; $("#barTitle").textContent = title;
   parentRoute = parent; $("#barBack").disabled = !parent;
   $("#barHome").hidden = !parent || parent === "#/"; /* 🏠 يعيد للرئيسية بضغطة واحدة من أي مكان */
+  { let o = $("#barOut"); if (TMODE() && !o) { o = document.createElement("button"); o.id = "barOut"; o.className = "bar-out"; o.title = "تسجيل خروج المعلم"; o.innerHTML = "🚪<small>خروج</small>"; o.onclick = () => A.tout(); $("#bar").appendChild(o) } if (o) o.hidden = !TMODE() }
   document.title = title + " — " + C.shortName;
   bnav();
 }
@@ -644,13 +645,24 @@ function renderUnit(u) {
   const cu = C.units.find(x => x.u == u), U = UNITS[u];
   if (!U) { location.hash = "#/"; return }
   curLesson = null; setBar(cu.name, "#/");
-  view().innerHTML = `<h1 class="pt">${esc(cu.title)}</h1><p class="sub">${esc(cu.name)} — اختر الدرس</p>
-  <div class="lessons">${cu.lessons.map(([n, t]) => {
-    const L = U.lessons[n];
-    if (!L) return `<div class="lesson soon"><span class="lnum">${n}</span><span class="ln"><b>${esc(t)}</b><small>⏳ قريباً</small></span></div>`;
-    const parts = []; if (L.ideas) parts.push(L.ideas.length + " أفكار للتدريب"); if (L.book) parts.push(Object.keys(L.book.q).length + " تمريناً من الكتاب");
-    return `<button class="lesson ${L.ideas ? "inter" : ""}" onclick="location.hash='#/l/${n}${L.ideas ? "/ideas" : ""}'"><span class="lnum">${n}</span><span class="ln"><b>${esc(t)}${L.ideas ? `<span class="tag">✨ تفاعلي</span>` : ""}</b><small>${parts.join(" · ")}</small></span><span class="pc">${lessonPct(n)}%</span></button>`;
-  }).join("")}</div>${U.exams ? examCard(u) : ""}<button class="xcard pcard" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>أنشئ اختباراً على هذه الوحدة واطبعه</b><small>اختر الدروس وعدد الأسئلة، فتُختار لك أسئلة مختلطة في كل مرة</small></span></button>`;
+  /* الدروس مربعات متجاورة بلون الوحدة الفاتح، وشريط علوي بلونها القوي فيه التقدّم و«تابع» */
+  const col = UC[u] || "#6d28d9", av = cu.lessons.filter(([n]) => U.lessons[n]);
+  const up = av.length ? Math.round(av.reduce((a, [n]) => a + lessonPct(n), 0) / av.length) : 0;
+  let ln = null, lt = 0; for (const [n] of av) { const t = (P.pos && P.pos[n] && P.pos[n].t) || 0; if (t > lt) { lt = t; ln = n } }
+  if (!ln) { const f = av.find(([n]) => lessonPct(n) < 100); ln = f ? f[0] : null }
+  const cont = ln && lessonOf(ln);
+  view().innerHTML = `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>${esc(cu.name)}</small><b>${esc(cu.title)}</b></div>
+      <div class="usp"><small>تقدّمك في الوحدة</small><b>${up}%</b><span class="ltp"><i style="width:${up}%"></i></span></div>
+      ${cont ? `<button class="usc" onclick="location.hash='#/l/${ln}${cont.ideas ? "/ideas" : ""}'"><small>${lt ? "تابع من حيث توقفت" : "ابدأ من هنا"}</small><b>الدرس ${ln} ‹</b></button>` : ""}</div>
+    <div class="ugrid" style="--uc:${col}">${cu.lessons.map(([n, t]) => {
+      const L = U.lessons[n];
+      if (!L) return `<div class="utile soon"><span class="unum">${n}</span><b>${esc(t)}</b><small>⏳ قريباً</small></div>`;
+      const parts = []; if (L.ideas) parts.push(L.ideas.length + (L.ideas.length > 10 ? " فكرة" : L.ideas.length > 2 ? " أفكار" : " فكرة")); if (L.mz) parts.push(mzOrder(L).length + " ملزمة"); if (L.book) parts.push(Object.keys(L.book.q).length + " كتاب");
+      const pc = lessonPct(n);
+      return `<button class="utile ${pc >= 100 ? "done" : ""} ${n === ln ? "now" : ""}" onclick="location.hash='#/l/${n}${L.ideas ? "/ideas" : ""}'"><span class="unum">${pc >= 100 ? "✓" : n}</span><b>${esc(t)}</b><small>${pc >= 100 ? "الدرس " + n + " · " : ""}${parts.join(" · ")}</small><span class="upb"><span class="ltp"><i style="width:${pc}%"></i></span><em>${pc}%</em></span></button>`;
+    }).join("")}</div>
+    <div class="ubot" style="--uc:${col}">${U.exams ? (() => { const Q = examsOf(u), ys = [...new Set(Q.map(q => q.y))]; return `<button class="ubc" onclick="location.hash='#/x/${u}'"><span class="ico3d">📝</span><b>${esc(U.exams.t)}</b><small>${Q.length} سؤالاً ${ys[0]} – ${ys[ys.length - 1]} · ${examPct(u)}%</small></button>` })() : ""}
+      <button class="ubc pr" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><b>أنشئ اختباراً على الوحدة</b><small>اختر الدروس وعدد الأسئلة · للطباعة</small></button></div>`;
 }
 
 function renderLesson(n, tab, pg) {
@@ -1154,6 +1166,8 @@ window.A = {
   qfinish() { const miss = QZ.items.findIndex(x => x.pick == null); if (miss >= 0) { const n = QZ.items.filter(x => x.pick == null).length; QZ.idx = miss; drawQ(); window.scrollTo(0, 0); toast("بقي " + n + " سؤال دون إجابة — نقلتك إلى السؤال " + (miss + 1)); return } finishQuiz() },
   qagain() { const z = QZ; QZ = null; if (z.kind === "i") startQuiz(z.n, z.kind, z.arg, false); else renderQuiz(z.n, z.kind, z.arg) },
   logout() { logout() },
+  async tout() { if (!confirm("تسجيل خروج المعلم من المنصة والفصل الذكي ولوحة المعلم؟")) return;
+    try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS[u] = true; renderSide(); return } SIDE_OPEN_UNITS[u] = !SIDE_OPEN_UNITS[u]; renderSide() },
   avatar() { $("#agrid").innerHTML = AVATARS.map((a, k) => `<button class="${P.avatar === k ? "on" : ""}" style="--ac:${a[1]}" onclick="A.setAvatar(${k})">${a[0]}</button>`).join(""); $("#amodal").hidden = false },
@@ -1499,7 +1513,8 @@ function renderExams(u) {
   curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, RV ? "#/" : fin ? (UNITS[u].sem === 1 ? "#/fe1" : "#/fe") : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
   view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${RV ? "راجع قواعد الوحدة، ثم حلّ الأسئلة: كل سؤال يُصحَّح فوراً ومعه الحل. اضغط على أي رقم." : fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
-    ${RV ? `<div class="card s1rules"><h3>📐 قواعد الوحدة</h3>${UNITS[u].rules.map(r => `<div class="s1r">${(() => { try { return katex.renderToString(r, { displayMode: true, throwOnError: false, strict: false }) } catch (e) { return esc(r) } })()}</div>`).join("")}</div>` : ""}
+    ${RV ? (() => { const col = UC[UNITS[u].unitNo + 3] || "#6d28d9", pc = examPct(u); return `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>الفصل الأول · الوحدة ${UNITS[u].unitNo}</small><b>${esc(UNITS[u].title)}</b></div><div class="usp"><small>حللت من الأسئلة</small><b>${pc}%</b><span class="ltp"><i style="width:${pc}%"></i></span></div></div>` })() : ""}
+    ${RV ? `<div class="card s1rules" style="--uc:${UC[UNITS[u].unitNo + 3] || "#6d28d9"}"><h3>📐 قواعد الوحدة</h3><div class="s1rg">${UNITS[u].rules.map(r => `<div class="s1r">${(() => { try { return katex.renderToString(r, { displayMode: true, throwOnError: false, strict: false }) } catch (e) { return esc(r) } })()}</div>`).join("")}</div></div>` : ""}
     ${fin && !RV && window.IMTIYAZ_PRINT ? `<button class="xcard pcard" onclick="location.hash='#/xp/${u}'"><span class="ico3d">🖨️</span><span class="ln"><b>حوّل الاختبار إلى ورقة للطباعة</b><small>بأسلوب ورقة اختبار الثانوية العامة · مع نموذج الإجابة</small></span><span class="go">‹</span></button>` : ""}
     ${RV ? "" : examTabs(u, type, "list")}
     ${(() => { const h = lastAttempt(u, type); return h ? `<p class="xprev">🕘 المحاولة السابقة في ${type === "m" ? "الاختياري" : "المقالي"} (${new Date(h.t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" })}): <b>${h.right} صحيحة</b> من ${h.total} · حللت ${h.tried}${(P.xhist[u] || []).filter(x => x.type === type).length > 1 ? ` · عدد المحاولات السابقة ${(P.xhist[u] || []).filter(x => x.type === type).length}` : ""}</p>` : "" })()}

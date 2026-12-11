@@ -16,7 +16,7 @@ function sbTeacher() {
   const typeOf = r => (r.answers && r.answers.type) || "";
   const cls = v => v >= 80 ? "hi" : v >= 50 ? "mid" : "lo";
   let ROWS = [], F = { s: "", t: "", q: "" };
-  $("#out").onclick = async () => { try { await sb.auth.signOut() } catch (e) {} location.href = "index.html" };
+  $("#out").onclick = async () => { if (!confirm("تسجيل خروج المعلم من لوحة المعلم والمنصة والفصل الذكي؟")) return; try { await sb.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" };
   const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
   sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else location.replace("index.html?login=t") });
   function loginForm(err) {
