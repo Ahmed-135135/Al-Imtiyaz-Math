@@ -534,7 +534,7 @@ function renderGuest(msg) {
   }
   view().innerHTML = `<div class="login"><div class="gl-ic">👤</div><h1>دخول الضيف</h1><div class="t2">${esc(C.teacher)}</div>
     <form id="gf" autocomplete="off" class="card"><label for="gname">اكتب اسمك</label><input id="gname" class="codein tin" maxlength="60" placeholder="مثال: أحمد علي">
-    <p class="sub" style="font-size:.85rem">بدون رقم جوال أو رمز سري. يصل اسمك إلى الأستاذ، وبعد موافقته تدخل من هذا الجهاز ويُفتح لك نصف محتوى المنصة.</p>
+    <p class="sub" style="font-size:.85rem">بدون رقم جوال أو رمز سري. يصل اسمك إلى الأستاذ، وبعد موافقته تدخل من هذا الجهاز ويُفتح لك ثلث محتوى المنصة.</p>
     <div class="err" id="gerr">${msg ? esc(msg) : ""}</div><button class="btn primary block lg" id="gbtn">أرسل طلب الدخول</button></form>
     <button type="button" class="lnk" onclick="renderLogin()">‹ العودة</button></div>`;
   $("#gf").onsubmit = async e => {
@@ -734,7 +734,8 @@ function renderLesson(n, tab, pg) {
     return;
   } else {
     const B2 = L.book;
-    if (L.pdf) h += `<div class="pdfs"><a class="w" href="${L.pdf.worksheet}" download>🖨️ ورقة الطالب PDF</a><a class="s" href="${L.pdf.solutions}" download>📥 الحلول PDF</a></div>`;
+    if (L.pdf && GUEST()) h += `<div class="pdfs"><span class="glk">🔒 ورقة الطالب والحلول PDF متاحة للطلاب المسجّلين</span></div>`;
+    else if (L.pdf) h += `<div class="pdfs"><a class="w" href="${L.pdf.worksheet}" download>🖨️ ورقة الطالب PDF</a><a class="s" href="${L.pdf.solutions}" download>📥 الحلول PDF</a></div>`;
     if (B2) {
       h += `<div class="legend"><span><i style="background:linear-gradient(145deg,#4ADE80,#15803D)"></i>حللته صحيحاً</span><span><i style="background:linear-gradient(145deg,#F87171,#B91C1C)"></i>أخطأت فيه — أعد حلّه</span><span><i class="l-done"></i>بدأت فيه</span><span><i style="background:linear-gradient(145deg,#60A5FA,#4338CA)"></i>لم تبدأ بعد</span></div>
       ${B2.g.map(g => `<div class="card bgroup"><h3>${esc(g.t)}</h3>${g.d ? `<p class="d">${g.d}</p>` : ""}<div class="nums">${g.ids.map(id => `<button class="num ${bookState(n, id)}" onclick="location.hash='#/b/${n}/${id}'">${esc(B2.q[id].l)}</button>`).join("")}</div></div>`).join("")}`;
@@ -1799,18 +1800,24 @@ async function asgResult(a) {
       if (h.ink) I.setBase(h.ink.s || [], h.ink.h); if (h.photo) I.setImage(h.photo); if (rv && rv.ink) I.load(rv.ink.s || [], Math.max(I.h, rv.ink.h || 0)) }) }
 }
 
-/* ---------- الضيف: نصف المحتوى متاح (فكرة نعم وفكرة لا، سؤال نعم وسؤال لا) ---------- */
+/* ---------- الضيف: الثلث الأول من المحتوى متاح، واختبار نهائي واحد فقط ---------- */
 const GUEST = () => !!(B.student && B.student.guest);
-const halfOK = (arr, x) => { const i = arr.indexOf(x); return i >= 0 && i % 2 === 0 };
+const third = len => Math.max(1, Math.ceil(len / 3));
+const halfOK = (arr, x) => { const i = arr.indexOf(x); return i >= 0 && i < third(arr.length) };
+const ideaOK = (n, i) => { const L = lessonOf(n); return !!L && +i >= 1 && +i <= third((L.ideas || []).length) };
+const freeFinal = () => { const F = finalsList(2); return F.length ? F[0].u : null };
 function guestOK(h) {
   try {
     switch (h[0]) {
       case "": case undefined: case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
-      case "i": case "t": return (+h[2] - 1) % 2 === 0;
-      case "q": return (+h[3] - 1) % 2 === 0;  /* اختبارات الدرس/المرحلة/الفكرة: الأول والثالث والخامس… */
+      case "i": case "t": return ideaOK(h[1], h[2]);
+      case "q": return h[2] === "i" ? ideaOK(h[1], h[3]) : +h[3] === 1;  /* تحقّق الفكرة يتبع الأفكار، والمرحلة/الدرس: الأول فقط */
       case "m": { const L = lessonOf(h[1]); return !!L && halfOK(mzOrder(L), h[2]) }
       case "b": { const L = lessonOf(h[1]); return !!L && halfOK(bookOrder(L), h[2]) }
-      case "x": { if (!h[2]) return true; const U = UNITS[+h[1]]; return !!(U && U.exams) && halfOK(U.exams.q.map(q => q.id), h[2]) }
+      case "x": { const u = +h[1], U = UNITS[u]; if (!(U && U.exams)) return false;
+        if (U.final && U.kind !== "review") return u === freeFinal();  /* اختبار نهائي واحد فقط كاملاً */
+        return !h[2] || halfOK(U.exams.q.map(q => q.id), h[2]) }
+      case "xp": return +h[1] === freeFinal();
       default: return false;
     }
   } catch (e) { return false }
@@ -1818,10 +1825,10 @@ function guestOK(h) {
 function renderLocked() {
   curLesson = null; setBar("غير متاح للضيف", "#/");
   view().innerHTML = `<div class="card glocked"><div class="gl-ic">🔒</div><h1 class="pt">هذا الجزء غير متاح في حساب الضيف</h1>
-    <p>حساب الضيف يفتح <b>نصف</b> الأفكار والأسئلة والتدريبات والاختبارات. الأجزاء المتاحة بدون قفل 🔒.</p>
+    <p>حساب الضيف يفتح <b>الثلث الأول</b> من الأفكار والأسئلة والتدريبات، و<b>اختباراً نهائياً واحداً</b>. الأجزاء المتاحة بدون قفل 🔒.</p>
     <div class="pp-act"><button class="btn primary lg" onclick="history.length > 1 ? history.back() : (location.hash = '#/')">‹ رجوع</button><a class="btn lg" href="#/">الرئيسية</a></div></div>`;
 }
-function guestBanner() { return GUEST() ? `<div class="gbanner">👤 <span>حساب ضيف — <b>نصف المحتوى متاح</b>، والأجزاء المقفلة عليها 🔒</span></div>` : "" }
+function guestBanner() { return GUEST() ? `<div class="gbanner">👤 <span>حساب ضيف — <b>ثلث المحتوى متاح</b>، والأجزاء المقفلة عليها 🔒</span></div>` : "" }
 /* علامة 🔒 على كل زر أو رابط يقود إلى جزء غير متاح للضيف */
 function markLocks() {
   if (!GUEST()) return;

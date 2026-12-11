@@ -21,7 +21,7 @@
   const waLink = (phone, text) => "https://wa.me/" + String(phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
   const welcome = s => `مرحباً ${s.name.split(/\s+/)[0]} 👋\nتم قبولك في منصة «${C.appName || "الامتياز في الرياضيات"}».\nادخل من الرابط برقم جوالك ورمزك السري:\n${site()}\n\nمع تحيات ${C.teacher || "المعلم"}`;
   const kindOf = s => s.kind === "guest" || /^guest-/.test(s.phone || "") ? "guest" : s.kind === "gift" ? "gift" : "student";
-  const KIC = { student: `<span class="kic k-st" title="طالب مسجّل">🎓</span>`, gift: `<span class="kic k-gf" title="هدية (لا يراها الطالب)">🎁</span>`, guest: `<span class="kic k-gu" title="ضيف — نصف المحتوى">👤</span>` };
+  const KIC = { student: `<span class="kic k-st" title="طالب مسجّل">🎓</span>`, gift: `<span class="kic k-gf" title="هدية (لا يراها الطالب)">🎁</span>`, guest: `<span class="kic k-gu" title="ضيف — ثلث المحتوى">👤</span>` };
   function row(s) {
     const [t, c] = ST[s.status] || [s.status, "na"];
     const K = kindOf(s);
