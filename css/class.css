@@ -388,3 +388,11 @@ details.cu .ccard.ls.lcur{background:linear-gradient(135deg,#fef3c7,#fde68a);bor
 @media (max-width:560px){.selfq.s3 .btn{font-size:.85rem}}
 .selfq .btn.warn{background:#f59e0b;color:#fff;border-color:#f59e0b}
 .cmpe{margin-top:8px;text-align:center}.cmpr{margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px}
+/* v193 — اختبارات وواجبات الفصل */
+.agrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.ca{position:relative;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:color-mix(in srgb,#16a34a 7%,#fff);border:1.5px solid color-mix(in srgb,#16a34a 28%,transparent);border-radius:14px;padding:10px 12px;box-shadow:var(--sh);transition:transform .12s}
+.ca:hover{transform:translateY(-2px);border-color:#16a34a}.ca.end{background:#f8fafc;border-color:var(--line)}.ca.wait{background:#eff6ff;border-color:#bfdbfe}
+.ca b{font-size:1.02rem}.ca small{color:var(--mute);font-size:.8rem}.cak{font-weight:800;font-size:.85rem}
+.cas{position:absolute;top:8px;inset-inline-end:10px;font-size:.72rem;font-weight:800;border-radius:99px;padding:1px 8px;background:#fff;border:1px solid var(--line)}.cas.open{color:#15803d;border-color:#86efac}.cas.wait{color:#1d4ed8;border-color:#93c5fd}.cas.end{color:var(--mute)}
+.cabar{display:block;height:6px;border-radius:99px;background:#e5e7eb;overflow:hidden}.cabar i{display:block;height:100%;background:#16a34a}
+.capd{color:#b45309;font-weight:800}.cago{font-weight:800;color:#15803d;font-size:.85rem}

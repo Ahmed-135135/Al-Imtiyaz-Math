@@ -1485,5 +1485,20 @@ body.sidecol .sd-theme .st{display:none}
 .tendact{display:flex;flex-direction:column;gap:8px;margin-top:14px}.tendact .btn{justify-content:center;text-decoration:none}
 @media (max-width:560px){.tend{gap:6px}.tendb{padding:8px 4px;font-size:.84rem}.tendb.end{flex:1.35}}
 .stmini{grid-template-columns:repeat(3,1fr)}@media (max-width:560px){.stmini a{flex-direction:column;text-align:center;gap:4px}.stmini b{font-size:.78rem}}
+/* v193 — زر «غيّر السؤال» واضح في المنتصف */
+.tswap{display:flex;justify-content:center;margin:10px 0 12px}
+.swapb{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:1.08rem;color:#fff;background:linear-gradient(135deg,#7c3aed,#4c1d95);border-radius:16px;padding:10px 28px;box-shadow:0 8px 18px rgba(76,29,149,.28);transition:transform .12s}
+.swapb:hover{transform:translateY(-2px)}.swapb:active{transform:scale(.97)}.swapb small{font-weight:600;font-size:.75rem;opacity:.85}
+.qside>.tswap{order:2}
+/* v194 — «سؤال آخر» صغير في نهاية السؤال داخل بطاقته */
+.qswap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.82rem;color:var(--mute)}
+.qswb{border:1.5px solid color-mix(in srgb,var(--navy,#1e3a8a) 35%,transparent);background:color-mix(in srgb,var(--navy,#1e3a8a) 7%,#fff);color:var(--navy,#1e3a8a);border-radius:99px;padding:4px 14px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.qswb:hover{background:color-mix(in srgb,var(--navy,#1e3a8a) 14%,#fff)}
+/* v195 — «سؤال آخر» في شريط السؤال العلوي، والسؤال ومساحة الحل كتلة واحدة متصلة */
+.qtools .qswb{padding:3px 12px;font-size:.8rem}
+@media (max-width:999.98px){.qlayout .qcard{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+.qlayout #wcard{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;border-top:1.5px dashed var(--line)}
+.qlayout #wcard .wtitle{margin-top:0}}
+@media (max-width:560px){.qtools .lhome span{display:none}.qtools .tlabel b{white-space:nowrap}}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

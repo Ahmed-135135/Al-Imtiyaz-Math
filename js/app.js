@@ -816,12 +816,13 @@ function renderTrain(n, i, l, review, qid) {
   /* بلا أرقام للأسئلة: زر واحد لسؤال عشوائي */
   const canMore = review || CUR.pool.length > 1;
   /* شريط أدوات هادئ ورفيع فوق السؤال: المستويات + القاعدة + سؤال آخر — والسؤال هو العنصر البارز */
-  const nav = canMore ? `<button class="tbtn tshuf" onclick="A.again()" title="سؤال آخر عشوائي" aria-label="سؤال آخر">🎲</button>` : "";
+  const nav = ""; /* زر «غيّر السؤال» صار كبيراً في المنتصف تحت السؤال */
+  const swapB = canMore ? `<button class="qswb" onclick="A.again()" title="سؤال آخر من نفس الفكرة">🔄 سؤال آخر</button>` : "";
   const ruleB = d.r ? `<button class="tbtn rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}" title="القاعدة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : "";
   const seg = review ? `<span class="tlabel">${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"}</span>`
     : `<span class="tlabel"><b>${CUR.l === 9 ? "تدرّب أكثر — " : ""}سؤال ${CUR.ix + 1} من ${CUR.pool.length}</b> · ${esc(d.n)}</span>`;
-  const homeBtn = `<a class="lhome" href="#/l/${n}/ideas">📚 أفكار الدرس</a>`;
-  const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${homeBtn}${ruleB}${nav}</div>
+  const homeBtn = `<a class="lhome" href="#/l/${n}/ideas" title="أفكار الدرس">📚<span> أفكار الدرس</span></a>`;
+  const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${swapB}${homeBtn}${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
     <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
   const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة</button>` : "");

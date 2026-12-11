@@ -96,6 +96,7 @@ function sbTeacher() {
   let TAB = "h", TOPT = null; /* لوحة المعلم تفتح دائماً على الأيقونات الأربع */
   /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
+  { const m = location.hash.match(/^#w\/a\/([\w-]+)$/); if (m) { TAB = "w"; TOPT = { open: m[1] }; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
   /* أيقونات «زجاجي لامع»: خطوط بيضاء على مربع ملوّن بلمعة — أيقونات أصلية */
   const IP = { pl: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
@@ -127,7 +128,7 @@ function sbTeacher() {
     if (t === "h") {
       tabs.hidden = true; $("#tnav").hidden = true; $("#btitle").textContent = "لوحة المعلم — الامتياز";
       view.innerHTML = `<div class="thome">
-        <a class="hti gl" href="index.html?teacher=1">${gic("pl")}<b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
+        <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
         <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
@@ -138,7 +139,7 @@ function sbTeacher() {
       $("#btitle").textContent = TT[t] || "لوحة المعلم";
       const nv = $("#tnav"); nv.hidden = false;
       nv.innerHTML = `<button class="tn" data-t="h" title="لوحة المعلم">${svgI("h", ICC.h[1], 2)}</button>${TI.map(([k, ic, n]) => `<button class="tn ${t === k || (t === "r" && k === "s") ? "on" : ""}" data-t="${k}" title="${n}" style="--b:${ICC[k][1]}">${svgI(k, ICC[k][1], 2)}${bdg(k)}</button>`).join("")}
-        <a class="tn" href="class.html" title="الفصل الذكي">${svgI("cls", ICC.cls[1], 2)}</a><a class="tn" href="index.html?teacher=1" title="المنصة">${svgI("pl", ICC.pl[1], 2)}</a>`;
+        <a class="tn" href="class.html" title="الفصل الذكي">${svgI("cls", ICC.cls[1], 2)}</a><a class="tn tpl" href="index.html?teacher=1" title="المنصة"><img src="icons/icon-192.png?v=3" alt="المنصة"></a>`;
       nv.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
       if (t === "w" && window.IMZ_ASSIGN) { IMZ_ASSIGN.mount(view, sb, TOPT); TOPT = null } else if (t === "s") studentsPage(null); else load();
     }

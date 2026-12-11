@@ -25,7 +25,7 @@
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
-    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html">🏠 المنصة<\/a>/g, "");
+    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم">🏠 لوحة المعلم</a>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -259,6 +259,24 @@
         toast(cid ? "نُقل إلى " + cname(cid) : "أُخرج من الفصل"); manage();
       });
     }
+    /* اختبارات وواجبات هذا الفصل — بطاقات متجاورة، والضغط يفتح التفاصيل كاملة في لوحة المعلم */
+    async function casg(cid, mem) {
+      const el = $("#casg"); if (!el) return;
+      const r = await db().from("assignments").select("id,title,kind,lesson,lessons,opens_at,due_at,class_id,created_at").order("created_at", { ascending: false });
+      if (r.error) { el.innerHTML = ""; return }
+      const A = (r.data || []).filter(a => a.class_id === cid || !a.class_id);
+      if (!A.length) { el.innerHTML = `<p class="empty">لا توجد اختبارات أو واجبات لهذا الفصل بعد.</p>`; return }
+      const ids = A.map(a => a.id), codes = new Set(mem.map(m => m.code));
+      const sq = await db().from("assignment_subs").select("assignment_id,code,submitted_at,pending").in("assignment_id", ids);
+      const SB = (sq.data || []).filter(x => codes.has(x.code)), now = Date.now();
+      const stt = a => { const o = new Date(a.opens_at || a.created_at).getTime(), d = new Date(a.due_at).getTime(); return now < o ? ["wait", "قادم"] : now <= d ? ["open", "مفتوح الآن"] : ["end", "انتهى"] };
+      const left = a => { const h = (new Date(a.due_at).getTime() - now) / 36e5; return h < 1 ? "أقل من ساعة" : h < 24 ? Math.round(h) + " ساعة" : Math.round(h / 24) + " يوم" };
+      const fmt = t => { try { return new Date(t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" }) } catch (e) { return "" } };
+      el.innerHTML = `<div class="agrid2">${A.map(a => { const [k, lb] = stt(a), sub = SB.filter(x => x.assignment_id === a.id && x.submitted_at), done = new Set(sub.map(x => x.code)).size, pend = sub.filter(x => x.pending).length, pc = mem.length ? Math.round(100 * done / mem.length) : 0;
+        return `<a class="ca ${k}" href="teacher.html#w/a/${a.id}"><span class="cak">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><span class="cas ${k}">${lb}${k === "open" ? " · يتبقى " + left(a) : ""}</span>
+          <b>${esc(a.title || "")}</b><small>${a.class_id ? "" : "لكل الطلاب · "}ينتهي ${fmt(a.due_at)}</small>
+          <span class="cabar"><i style="width:${pc}%"></i></span><small>سلّم <b>${done}</b> من ${mem.length}${pend ? ` · <span class="capd">✍️ ${pend} ينتظر تصحيحك</span>` : ""}</small><span class="cago">افتح التفاصيل ‹</span></a>` }).join("")}</div>`;
+    }
     /* ---------- صفحة الفصل ---------- */
     async function classPage(cid) {
       const c = classes.find(x => x.id === cid); if (!c) { location.hash = "#/"; return }
@@ -283,7 +301,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
-        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">نتائج الاختبارات والواجبات</a></div>
+        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">كل الاختبارات والواجبات</a></div><div id="casg" class="small">جارٍ التحميل…</div>
         </div><div class="ctp" data-ct="msg" hidden><h3 class="sec">📢 رسائل للفصل</h3>
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
           <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>
@@ -292,6 +310,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         if (scroll) { const r = $("#cico").getBoundingClientRect(), top = scrollY + r.top - (document.querySelector(".bar") ? document.querySelector(".bar").offsetHeight + 8 : 8); window.scrollTo({ top, behavior: "smooth" }) } };
       view().querySelectorAll("#cico [data-ct]").forEach(b => b.onclick = () => showP(b.dataset.ct, true));
       showP(S.cpanel && S.cpcls === cid ? S.cpanel : "go", false); S.cpcls = cid;
+      casg(cid, mem);
       const cnt = (id, n) => { const e = $(id); if (e) { e.hidden = !n; e.textContent = n } };
       const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
         if (r.error) { el2.innerHTML = `<p class="small">لتفعيل الرسائل نفّذ ملف supabase_class_posts.sql في Supabase.</p>`; return }
