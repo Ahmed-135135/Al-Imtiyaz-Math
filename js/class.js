@@ -162,7 +162,11 @@
     /* لون ثابت لكل فصل حسب ترتيب إنشائه */
     const CPAL = ["#0f766e", "#1d4ed8", "#c2410c", "#7c3aed", "#15803d", "#be185d", "#b45309", "#4338ca"];
     const ccol = c => CPAL[((c && c.sort) || 0) % CPAL.length];
-    const memOf = id => members.filter(m => m.class_id === id).map(m => students.find(s => s.code === m.code)).filter(Boolean);
+    /* غير المسجّلين = الضيوف والهدايا: زر «🙈 إخفاء غير المسجلين» في صفحة الفصل (يُحفظ على هذا الجهاز) — صفحة الإدارة تعرض الجميع دائماً */
+    const isReg = s => (s.kind || "student") === "student" && !/^guest-/.test(s.phone || "");
+    let HU = (() => { try { return localStorage.getItem("imz_chide") === "1" } catch (e) { return false } })();
+    const memAll = id => members.filter(m => m.class_id === id).map(m => students.find(s => s.code === m.code)).filter(Boolean);
+    const memOf = (id, all) => memAll(id).filter(s => all || !HU || isReg(s));
     const sname = code => (students.find(s => s.code === code) || {}).name || "طالب";
     async function start() {
       try { const { data } = await db().rpc("is_teacher"); ok = !!data } catch (e) { ok = false }
@@ -235,11 +239,11 @@
       const noCls = students.filter(s => !members.find(m => m.code === s.code));
       const list = students.filter(s => (mf === "all" || (mf === "none" ? !members.find(m => m.code === s.code) : (members.find(m => m.code === s.code) || {}).class_id === mf)) && (!mq || s.name.includes(mq) || String(s.phone).includes(mq)));
       view().innerHTML = `<div class="card"><h2>الفصول</h2>
-        <div class="clist">${classes.map(c => { const M = memOf(c.id).sort((a, b) => a.name.localeCompare(b.name, "ar")), op = openCls === c.id;
+        <div class="clist">${classes.map(c => { const M = memOf(c.id, true).sort((a, b) => a.name.localeCompare(b.name, "ar")), op = openCls === c.id;
           return `<div class="ccls ${op ? "op" : ""}" style="--cc:${ccol(c)}"><div class="crow"><input value="${esc(c.name)}" data-id="${c.id}" class="cin" aria-label="اسم الفصل">
             <button class="btn sm" onclick="CL.crename('${c.id}')">حفظ الاسم</button><button class="btn sm danger" onclick="CL.cdel('${c.id}')">حذف الفصل</button></div>
             <div class="crow"><button class="btn sm ${op ? "primary" : ""}" onclick="CL.copen('${c.id}')">👥 طلاب الفصل (${M.length}) ${op ? "▲" : "▼"}</button><button class="btn sm primary" onclick="CL.cpick('${c.id}')">＋ أضف طلاباً</button></div>
-            ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${kIc(st)}${esc(st.name)}</span><button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
+            ${op ? `<div class="cmem">${M.length ? M.map(st => `<div class="cm"><span>${kIc(st)}${esc(st.name)}</span>${isReg(st) ? "" : `<button class="btn sm primary" onclick="CL.tostu('${st.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm" title="إخراج من الفصل" onclick="CL.cout('${st.code}')">✕ إخراج</button></div>`).join("") : `<p class="small">لا يوجد طلاب في هذا الفصل بعد. اضغط «＋ أضف طلاباً».</p>`}</div>` : ""}</div>` }).join("") || `<p class="empty">لا توجد فصول. اكتب اسم الفصل في الأسفل واضغط «＋ أنشئ فصلاً».</p>`}</div>
         <div class="crow add"><input id="ncn" placeholder="اسم الفصل أو المجموعة، مثال: 12 علمي 1"><button class="btn primary" onclick="CL.cadd()">＋ أنشئ فصلاً</button></div></div>
         <div class="card"><h2>الطلاب <small>(${students.length})</small></h2>
         <div class="filt"><select id="mf">${[["all", "كل الطلاب"], ["none", `بلا فصل (${noCls.length})`]].concat(classes.map(c => [c.id, c.name])).map(([v, t]) => `<option value="${v}" ${mf === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
@@ -247,7 +251,7 @@
         <div class="stbl">${list.map(s => { const m = members.find(x => x.code === s.code);
           return `<div class="srow"><div class="sn"><b>${s.kind === "gift" ? "🎁 " : s.kind === "guest" || /^guest-/.test(s.phone || "") ? "👤 " : "🎓 "}${esc(s.name)}</b><small class="ltr">${/^guest-/.test(s.phone || "") ? "ضيف" : esc(s.phone)}</small></div>
             <select data-code="${s.code}" class="ssel"><option value="">— بلا فصل —</option>${classes.map(c => `<option value="${c.id}" ${m && m.class_id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-            <button class="btn sm danger" title="حذف الطالب نهائياً من المنصة" onclick="CL.sdel('${s.code}')">🗑</button></div>` }).join("") || `<p class="empty">لا يوجد طلاب.</p>`}</div>
+            ${isReg(s) ? "" : `<button class="btn sm primary" title="يبقى تدريبه ونتائجه" onclick="CL.tostu('${s.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm danger" title="حذف الطالب نهائياً من المنصة" onclick="CL.sdel('${s.code}')">🗑</button></div>` }).join("") || `<p class="empty">لا يوجد طلاب.</p>`}</div>
         <p class="small">• تغيير القائمة بجانب الطالب ينقله إلى الفصل فوراً. «بلا فصل» تُخرجه من الفصل ويبقى حسابه.<br>• 🗑 يحذف الطالب نهائياً من المنصة كلها (حسابه وتقدمه في الفصل الذكي).<br>• قبول الطلاب الجدد يتم من صفحة المعلم في منصة التدريب كالعادة.</p></div>`;
       $("#mf").onchange = e => { mf = e.target.value; manage() };
       $("#mq").oninput = e => { mq = e.target.value.trim(); clearTimeout(manage._q); manage._q = setTimeout(() => { manage(); const i = $("#mq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length) }, 350) };
@@ -316,7 +320,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="ctp" data-ct="mem" hidden>
           <div class="cqa"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><button class="btn" id="cqmsg">📢 رسالة</button></div>
           <div class="csub"><button data-cs="stu">👥 الطلاب (${mem.length})</button><button data-cs="asg">📝 الاختبارات والواجبات <i class="cbdg2" id="cspend" hidden></i></button><button data-cs="msg">📢 الرسائل</button></div>
-          <div class="csp" data-cs="stu"><div class="crow small"><a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
+          <div class="csp" data-cs="stu"><div class="crow small">${(() => { const nU = memAll(cid).filter(x => !isReg(x)).length; return nU ? `<button class="btn sm chide ${HU ? "on" : ""}" onclick="CL.chide('${cid}')">${HU ? "👁 أظهر غير المسجلين (" + nU + ")" : "🙈 إخفاء غير المسجلين (" + nU + ")"}</button> · ` : "" })()}<a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
             <div id="cstu">${mem.length ? `<p class="small">جارٍ التحميل…</p>` : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div></div>
           <div class="csp" data-cs="asg" hidden><div id="casg" class="small">جارٍ التحميل…</div></div>
           <div class="csp" data-cs="msg" hidden><div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
@@ -471,7 +475,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const c = classes.find(x => x.id === S.cls); if (!c || document.hidden) return;
       const r = await db().from("class_subs").select("id,code,qid,kind,lvl,choice,correct,self_ok,hints,created_at,reviewed_at,review").eq("class_id", S.cls).eq("lesson", S.n).eq("g", S.g).eq("seq", c.live_seq).order("created_at", { ascending: true });
       if (r.error) return;
-      S.subs = r.data || [];
+      { const ok = new Set(memOf(S.cls).map(x => x.code)); S.subs = (r.data || []).filter(x => !HU || ok.has(x.code)) }
       const pend = S.subs.filter(s => s.kind === "e" && !s.reviewed_at).length, el = $("#mcount");
       if (el) el.textContent = pend ? `(${pend} ✍️)` : "";
       if (S.mon) drawMon();
@@ -602,6 +606,24 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },
       cdel: async id => { if (!confirm(`حذف «${cname(id)}»؟\nسيُحذف شرح هذا الفصل وحلول طلابه في الحصص. حسابات الطلاب تبقى (يصبحون بلا فصل).`)) return; const r = await db().from("classes").delete().eq("id", id); if (r.error) return toast("تعذّر الحذف"); classes = classes.filter(c => c.id !== id); members = members.filter(m => m.class_id !== id); manage() },
+      chide: cid => { HU = !HU; try { localStorage.setItem("imz_chide", HU ? "1" : "0") } catch (e) {} S.cpanel = "mem"; S.csub = "stu"; S.cpcls = cid; classPage(cid); toast(HU ? "أُخفي الضيوف والهدايا من هذا الفصل" : "ظهر الضيوف والهدايا") },
+      tostu: async code => { /* تحويل الضيف أو الهدية إلى طالب مسجّل: نفس الحساب، فيبقى تدريبه ونتائجه */
+        const s = students.find(x => x.code === code); if (!s) return;
+        const norm = p => { let d = String(p || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[^\d]/g, "").replace(/^00/, "").replace(/^0+/, ""); const cc = String(C.phoneCC || "974"); if (d && d.length <= 9 && !d.startsWith(cc)) d = cc + d; return d };
+        const ph = prompt("🎓 تحويل «" + s.name + "» إلى طالب مسجّل\n\nرقم جوال الطالب (سيدخل به المنصة):", /^guest-/.test(s.phone || "") ? "" : (s.phone || "")); if (ph == null) return;
+        const phone = norm(ph); if (phone.length < 8) return alert("رقم الجوال غير صحيح.");
+        const pp = prompt("رقم جوال ولي الأمر (للتقارير — اتركه فارغاً إن لم يتوفر):", ""); if (pp == null) return;
+        const parent = norm(pp) || null; if (parent && parent === phone) return alert("رقم ولي الأمر يجب أن يختلف عن رقم الطالب.");
+        const pin = String(Math.floor(1000 + Math.random() * 9000)), t = db();
+        const r1 = await t.from("students").update({ phone, parent_phone: parent, kind: "student" }).eq("code", code);
+        if (r1.error) return alert(/duplicate|unique/i.test(r1.error.message) ? "هذا الرقم مسجّل لطالب آخر في المنصة." : "تعذّر التحويل: " + r1.error.message);
+        const r2 = await t.rpc("teacher_set_pin", { p_code: code, p_pin: pin });
+        try { await t.from("students_info").upsert({ code, name: s.name, parent_phone: parent, updated_at: new Date().toISOString() }, { onConflict: "code" }) } catch (e) {}
+        Object.assign(s, { phone, parent_phone: parent, kind: "student" }); manage();
+        const url = location.href.replace(/class\.html.*$/, ""), msg = "أهلاً " + s.name + " 🌟\nأصبحت طالباً مسجّلاً في منصة " + (C.appName || "الامتياز في الرياضيات") + "، وبقي كل تدريبك ونتائجك.\nرابط المنصة: " + url + "\nرقم جوالك: " + phone + (r2.error ? "" : "\nرمزك السري: " + pin) + "\n\nمع تحيات " + (C.teacher || "الأستاذ");
+        const d = document.createElement("div"); d.className = "dlg"; d.innerHTML = `<div class="dbox"><h3>🎓 أصبح «${esc(s.name)}» طالباً مسجّلاً</h3><p>بقي كل تدريبه ونتائجه.</p><p>رقمه: <b class="ltr">${esc(phone)}</b>${r2.error ? `<br><span class="small">تعذّر إنشاء الرمز السري (${esc(r2.error.message)}) — أنشئه من صفحة الطلاب «🔑 رمز جديد».</span>` : ` · رمزه السري: <b>${pin}</b>`}</p>
+          <div class="dact"><a class="btn primary big" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}">🟢 أرسل له الرقم والرمز على واتساب</a><button class="btn" id="tx">إغلاق</button></div></div>`;
+        document.body.appendChild(d); d.querySelector("#tx").onclick = () => d.remove() },
       sdel: async code => { const s = students.find(x => x.code === code); if (!confirm(`حذف الطالب «${s.name}» نهائياً من المنصة؟\nلا يمكن التراجع، وسيحتاج للتسجيل من جديد.`)) return; const r = await db().from("students").delete().eq("code", code); if (r.error) return toast("تعذّر الحذف: " + r.error.message); students = students.filter(x => x.code !== code); members = members.filter(m => m.code !== code); manage(); toast("تم حذف الطالب") },
       copen: id => { openCls = openCls === id ? null : id; manage() },
       cpick: id => pickDlg(id),
@@ -967,6 +989,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
     side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()
