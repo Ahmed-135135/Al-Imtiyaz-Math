@@ -457,7 +457,7 @@ function renderLogin(err) {
       <button class="btn primary block lg" id="lbtn">دخول</button>
       ${B.hasSB ? `<div id="sreg" class="lnew2"><button type="button" class="lxreg" onclick="renderRegister()">✨ طالب جديد؟ <b>أرسل طلب تسجيل</b></button></div>
       ${B.LS.get("imz_guest", null) ? `<button type="button" class="lnk lxg" id="toguest">👤 دخول الضيف من هذا الجهاز</button>` : ""}
-      <div class="lfoot"><button type="button" class="lnk" id="toteach">👨‍🏫 دخول المعلم</button><span>·</span><button type="button" class="lnk" id="tocode">لديّ رمز من الأستاذ</button></div>` : ""}
+      ` : ""}
     </form>
     <div class="lxtag">كل فكرة تتقنها خطوة نحو الامتياز ✨</div>
     <div class="lxfeat"><span><i>💡</i>أفكار متدرجة</span><span><i>✍️</i>حل وتصحيح</span><span><i>📊</i>متابعة وتقارير</span></div>

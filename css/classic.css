@@ -1610,5 +1610,12 @@ body.sidecol .sd-theme .st{display:none}
 .login.lx .demo{color:#7c2d12}
 @media (max-width:420px){.login.lx h1{font-size:1.5rem}.login.lx>img{width:96px;height:96px}}
 @media (orientation:landscape) and (max-height:520px){.login.lx>img{width:64px;height:64px}.login.lx h1{margin-top:6px;font-size:1.3rem}}
+/* v215: بطاقة الدخول بلمسة بنفسجية فاتحة وإطار ذهبي + شعار بإطار ذهبي أوضح */
+.login.lx form,.login.lx .card{background:linear-gradient(180deg,#f6efff 0%,#fdfbff 45%,#fbf6ff 100%);border:1.5px solid rgba(214,170,60,.55);border-top:5px solid #e8b53a;box-shadow:0 20px 50px rgba(20,0,30,.35),inset 0 1px 0 #fff}
+.login.lx form .codein{background:#fff;border:2px solid #ddd6fe;color:#2e1065}
+.login.lx form .codein:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+.login.lx .roles{background:#ece3f8}
+.login.lx .lxreg{background:#fff}
+.login.lx>img{padding:4px;background:linear-gradient(135deg,#fde68a,#d4a017 50%,#fbbf24);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 40px rgba(245,196,81,.6),0 14px 30px rgba(0,0,0,.35)}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
