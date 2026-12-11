@@ -704,7 +704,7 @@ function renderLesson(n, tab, pg) {
   if (tab === "ideas") {
     /* المراحل بطاقات متجاورة، والضغط يُظهر أفكارها شبكةً بلون أفتح؛ وفي الأسفل بطاقة «ختام الدرس» */
     const stages = lessonStages(L), ci = currentIdea(n), cst = ci ? stages.findIndex(st => st.ideas.includes(ci)) : -1;
-    const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : Math.max(0, cst), col = UC[u] || "#6d28d9";
+    const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : -1, col = UC[u] || "#6d28d9";
     const nx = firstUnmastered(n), nxd = nx && L.ideas[nx - 1], pct = lessonPct(n);
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
     h = `<div class="lnx" style="--uc:${col}"><div class="lnxt"><small>تقدّمك في الدرس</small><b>${pct}%</b></div><span class="ltp"><i style="width:${pct}%"></i></span>
@@ -712,7 +712,7 @@ function renderLesson(n, tab, pg) {
       <h1 class="pt" style="margin-bottom:2px">${esc(L.t)}</h1>
       <div class="lshort">${L.mz ? `<a href="#/l/${n}/mz">📘 الملزمة</a>` : ""}${L.book ? `<a href="#/l/${n}/book">📗 الكتاب المدرسي</a>` : ""}</div>
       <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
-        return `<button class="stt2 ${si === sel ? "on" : ""}" onclick="A.stage('${n}',${si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
+        return `<button class="stt2 ${si === sel ? "on" : ""}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
     const st = stages[sel];
     if (st) h += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
         let g = 0, t = 0; for (const k in m.per) if (k !== "q") { g += m.per[k][0]; t += m.per[k][1] } const p3 = t ? Math.round(100 * g / t) : 0, qb = quizBest(n + "|i" + i);
@@ -1961,7 +1961,7 @@ function render() {
   try {
     switch (h[0]) {
       case "u": return renderUnit(+h[1]);
-      case "l": if (PREV_ROUTE.indexOf("#/l/" + h[1]) !== 0 && PREV_ROUTE.indexOf("#/i/" + h[1]) !== 0) delete OPEN_STAGE[h[1]]; return renderLesson(h[1], h[2], h[3]);
+      case "l": if (!["#/l/", "#/i/", "#/t/", "#/q/"].some(p => PREV_ROUTE.indexOf(p + h[1] + "/") === 0)) delete OPEN_STAGE[h[1]]; return renderLesson(h[1], h[2], h[3]);
       case "i": { const d0 = ideaObj(h[1], +h[2]); if (d0 && soleIdea(h[1], +h[2])) { location.replace("#/t/" + h[1] + "/" + h[2] + "/" + (d0.flat ? 1 : nextLevel(h[1], +h[2]))); return } return renderIdea(h[1], +h[2]); }
       case "t": return renderTrain(h[1], +h[2], +h[3], false, h[4]);
       case "r": return renderTrain(h[1], 0, 0, h[2] ? +h[2] : true);
