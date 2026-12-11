@@ -431,7 +431,7 @@
   }
   async function mount(box, client, opt) {
     el = box; sb = client; el.innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-    try { await load(); if (opt && opt.grade) startQueue(opt.aid || null, opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open); else drawList() }
+    try { await load(); if (opt && opt.archive) drawAll(); else if (opt && opt.grade) startQueue(opt.aid || null, opt.home ? () => { location.href = "teacher.html" } : opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open); else drawList() }
     catch (e) { el.innerHTML = `<div class="card"><h1 class="pt">تعذّر التحميل</h1><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_assign.sql</b> في Supabase ← SQL Editor.</p></div>` }
   }
   window.IMZ_ASSIGN = { mount };

@@ -110,7 +110,7 @@ function sbTeacher() {
   const svgI = (k, c, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || IP.h}</svg>`;
   const gic = k => `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
   /* الرئيسية: أربع أيقونات — المنصة، الفصل الذكي، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
-  const TI = [["w", "📝", "التصحيح والنتائج", "ما ينتظر تصحيحك ونتائج كل فصل"], ["s", "👥", "الطلاب", "طلبات التسجيل، التقدّم، تقارير أولياء الأمور"]];
+  const TI = [["s", "👥", "الطلاب", "طلبات التسجيل والحسابات وتقارير أولياء الأمور"]]; /* التصحيح: الشريط الأصفر أعلى اللوحة، والنتائج داخل كل فصل */
   let SUB = sessionStorage.getItem("imz_tsub") || "";
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
   function studentsPage(sub) {
@@ -134,12 +134,14 @@ function sbTeacher() {
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
-      $("#gban").onclick = () => { TOPT = { grade: true }; showTab("w") };
+      $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
+      view.insertAdjacentHTML("beforeend", `<p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="tarch">🗂️ أرشيف الاختبارات</button></p>`);
+      $("#tarch").onclick = () => { TOPT = { archive: true }; showTab("w") };
       essayCount().then(n => { const g = $("#gban"); if (g && n) { g.hidden = false; $("#gbt").textContent = `عندك ${n} ${n === 1 ? "حل ينتظر" : "حلول تنتظر"} تصحيحك` } });
     } else {
       /* التنقل صار في الشريط العلوي: 🏠 + أيقونات صغيرة، بدل صف الأيقونات الكبيرة */
       tabs.hidden = true;
-      const TT = { w: "التصحيح والنتائج", s: "الطلاب", r: "نتائج التدريب القديمة" };
+      const TT = { w: "الاختبارات والتصحيح", s: "الطلاب", r: "نتائج التدريب القديمة" };
       $("#btitle").textContent = TT[t] || "لوحة المعلم";
       const nv = $("#tnav"); nv.hidden = false;
       nv.innerHTML = `<button class="tn thm" data-t="h" title="لوحة المعلم">${svgI("h", ICC.h[1], 2)}<span>الرئيسية</span></button>`; /* أيقونة واحدة فقط — بقية التنقل من الرئيسية */
