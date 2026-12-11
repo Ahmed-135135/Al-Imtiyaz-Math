@@ -91,10 +91,10 @@
             <td><a href="#" data-st="${esc(s.code)}">${/^p[1-9]$/.test(s.avatar || "") ? `<img class="stav" src="icons/av/${s.avatar.slice(1)}.webp" alt="">` : ""}<b>${esc(s.name)}</b></a>${s.nd.R.length ? `<div class="fwhy2">⚠️ ${s.nd.R.map(esc).join(" · ")}</div>` : ""}</td>
             <td><div class="fas2">${s.nd.L.length ? s.nd.L.slice(-6).map(sq).join("") : `<span class="small">لا يوجد</span>`}</div></td>
             <td>${s.nd.avg != null ? `<b class="sc ${cls(s.nd.avg)}">${s.nd.avg}%</b>` : "—"}</td>
-            <td class="fact2"><button class="btn wa sm" data-wa="${esc(s.code)}" title="تقرير ولي الأمر">📲</button><button class="btn sm" data-hide="${esc(s.code)}" title="إخفاء من المتابعة">🙈</button></td></tr>`).join("")}</tbody></table></div>`
+            <td class="fact2"><button class="btn wa sm" data-wa="${esc(s.code)}" title="تقرير ولي الأمر">📲</button><button class="btn sm" data-hide="${esc(s.code)}" title="إخفاء من المتابعة"><img class="emi" src="icons/e/eyeoff.webp" alt=""></button></td></tr>`).join("")}</tbody></table></div>`
           : `<p class="empty">${S.onlyNeed ? "لا يوجد من يحتاج متابعة." : "لا يوجد طلاب في هذا الفصل."}</p>`}
         <div class="fleg small"><span><i class="aq g">80</i> ممتاز</span><span><i class="aq y">60</i> متوسط</span><span><i class="aq r">40</i> ضعيف</span><span><i class="aq p">✍</i> ينتظر تصحيحك</span><span><i class="aq x">✗</i> لم يسلّم</span></div>
-        ${HIDDEN.length ? `<details class="fhid"><summary>🙈 مخفيون من المتابعة (${HIDDEN.length})</summary>${HIDDEN.map(s => `<span class="fhc">${esc(s.name)} <button class="lnk" data-show="${esc(s.code)}">إظهار</button></span>`).join("")}</details>` : ""}</div>
+        ${HIDDEN.length ? `<details class="fhid"><summary><img class="emi" src="icons/e/eyeoff.webp" alt=""> مخفيون من المتابعة (${HIDDEN.length})</summary>${HIDDEN.map(s => `<span class="fhc">${esc(s.name)} <button class="lnk" data-show="${esc(s.code)}">إظهار</button></span>`).join("")}</details>` : ""}</div>
       <div class="card" id="sdet" hidden></div>`;
     $("#fdays").onchange = e => { S.days = +e.target.value; localStorage.setItem("imz_fdays", S.days); load() };
     $("#frf").onclick = load;
@@ -230,7 +230,7 @@
       ${secBox("wsec", PRE)}
       <label class="small" style="margin-top:10px;display:block"><b>📱 هذا بالضبط ما سيصل لولي الأمر:</b></label><textarea class="inp wapreview" id="wmsg" rows="12" readonly></textarea>
       <div class="err" id="werr"></div>
-      <div class="trow" style="margin-top:8px"><button class="btn primary" id="wgo">🟢 فتح واتساب وإرسال</button><button class="btn" id="wcp">📋 نسخ</button><button class="btn" id="wopen">👁 معاينة التقرير</button></div></div>`;
+      <div class="trow" style="margin-top:8px"><button class="btn primary" id="wgo">🟢 فتح واتساب وإرسال</button><button class="btn" id="wcp">📋 نسخ</button><button class="btn" id="wopen"><img class="emi" src="icons/e/eye.webp" alt=""> معاينة التقرير</button></div></div>`;
     document.body.appendChild(m);
     let token = inf.token || null;
     const close = () => { m.remove(); if (after) after() }; m.querySelector("[data-x]").onclick = close; m.onclick = e => { if (e.target === m) close() };

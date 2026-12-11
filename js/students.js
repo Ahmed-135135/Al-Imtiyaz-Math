@@ -21,10 +21,11 @@
   const waLink = (phone, text) => "https://wa.me/" + String(phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
   const welcome = s => `مرحباً ${s.name.split(/\s+/)[0]} 👋\nتم قبولك في منصة «${C.appName || "الامتياز في الرياضيات"}».\nادخل من الرابط برقم جوالك ورمزك السري:\n${site()}\n\nمع تحيات ${C.teacher || "المعلم"}`;
   const kindOf = s => s.kind === "guest" || /^guest-/.test(s.phone || "") ? "guest" : s.kind === "gift" ? "gift" : "student";
-  const KIC = { student: `<span class="kic k-st" title="طالب مسجّل">🎓</span>`, gift: `<span class="kic k-gf" title="هدية (لا يراها الطالب)">🎁</span>`, guest: `<span class="kic k-gu" title="ضيف — ثلث المحتوى">👤</span>` };
+  const KIC = { student: `<span class="kic k-st" title="طالب مسجّل">🎓</span>`, gift: `<span class="kic k-gf" title="هدية (لا يراها الطالب)"><img class="emi" src="icons/e/gift.webp" alt=""></span>`, guest: `<span class="kic k-gu" title="ضيف — ثلث المحتوى"><img class="emi" src="icons/e/guest.webp" alt=""></span>` };
   /* تبديل الصفة: 🎓 طالب مسجّل · 🎁 هدية · 👤 ضيف — الحالية مضاءة */
   const KN = { student: "🎓 طالب", gift: "🎁 هدية", guest: "👤 ضيف" };
-  const kseg = (s, K) => `<span class="kseg" title="غيّر الصفة">${["student", "gift", "guest"].map(k => `<button class="${k === K ? "on k-" + k : ""}" data-a="k:${k}" data-c="${s.code}" ${k === K ? "disabled" : ""}>${KN[k]}</button>`).join("")}</span>`;
+  const KNH = { student: "🎓 طالب", gift: '<img class="emi" src="icons/e/gift.webp" alt=""> هدية', guest: '<img class="emi" src="icons/e/guest.webp" alt=""> ضيف' };
+  const kseg = (s, K) => `<span class="kseg" title="غيّر الصفة">${["student", "gift", "guest"].map(k => `<button class="${k === K ? "on k-" + k : ""}" data-a="k:${k}" data-c="${s.code}" ${k === K ? "disabled" : ""}>${KNH[k]}</button>`).join("")}</span>`;
   const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
   function row(s) {
     const [t, c] = ST[s.status] || [s.status, "na"];
@@ -33,7 +34,7 @@
         : s.status === "approved" ? `${kseg(s, "guest")}<button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
       return `<tr><td>${KIC.guest}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td><td class="small">—</td><td class="small">—</td>
         <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${ga}</div></td></tr>` }
-    const acts = s.status === "pending" ? `<span class="kacc"><button class="btn primary" data-a="ok" data-c="${s.code}" title="المنصة كاملة + تقارير ولي الأمر">🎓 طالب مسجّل</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="المنصة كاملة بدون تواصل مع ولي الأمر">🎁 هدية</button><button class="btn kgu" data-a="asguest" data-c="${s.code}" title="ثلث المحتوى واختبار نهائي واحد من كل فصل">👤 ضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button></span>`
+    const acts = s.status === "pending" ? `<span class="kacc"><button class="btn primary" data-a="ok" data-c="${s.code}" title="المنصة كاملة + تقارير ولي الأمر">🎓 طالب مسجّل</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="المنصة كاملة بدون تواصل مع ولي الأمر"><img class="emi" src="icons/e/gift.webp" alt=""> هدية</button><button class="btn kgu" data-a="asguest" data-c="${s.code}" title="ثلث المحتوى واختبار نهائي واحد من كل فصل"><img class="emi" src="icons/e/guest.webp" alt=""> ضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button></span>`
       : s.status === "approved" ? `${kseg(s, K)}<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
       : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
     return `<tr><td>${avI(s)}${KIC[K]}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
@@ -94,7 +95,7 @@
         const { error } = await sb.from("students").update({ kind: T }).eq("code", s.code); if (error) { alert(error.message); btn.disabled = false; return }
         if (T === "gift") await sb.from("students_info").update({ parent_phone: null }).eq("code", s.code);
         if (T === "student" && s.parent_phone) try { await sb.from("students_info").upsert({ code: s.code, name: s.name, parent_phone: s.parent_phone, updated_at: new Date().toISOString() }, { onConflict: "code" }) } catch (e) {}
-        note = `${KN[T].split(" ")[0]} أصبح <b>${esc(s.name)}</b> ${T === "student" ? "طالباً مسجّلاً" : T === "gift" ? "هدية (المنصة كاملة بدون تواصل مع ولي الأمر)" : "ضيفاً (ثلث المحتوى)"}.`; return load() } }
+        note = `${KNH[T].replace(/ [^ <>]+$/, "")} أصبح <b>${esc(s.name)}</b> ${T === "student" ? "طالباً مسجّلاً" : T === "gift" ? "هدية (المنصة كاملة بدون تواصل مع ولي الأمر)" : "ضيفاً (ثلث المحتوى)"}.`; return load() } }
     if (a === "mkgift" || a === "ungift") { const { error } = await sb.from("students").update({ kind: a === "mkgift" ? "gift" : "student" }).eq("code", s.code); if (error) { alert(/kind/i.test(error.message) ? "نفّذ ملف supabase_guest.sql في Supabase مرة واحدة أولاً." : error.message); btn.disabled = false; return }
       if (a === "mkgift") await sb.from("students_info").update({ parent_phone: null }).eq("code", s.code);
       note = a === "mkgift" ? "🎁 أصبح " + esc(s.name) + " هدية (بدون تواصل مع ولي الأمر)." : "🎓 أصبح " + esc(s.name) + " طالباً مسجّلاً."; return load() }

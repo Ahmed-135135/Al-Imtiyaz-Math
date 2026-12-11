@@ -349,7 +349,7 @@ function setBar(title, parent) {
   $("#bar").hidden = false; $("#barTitle").textContent = title;
   parentRoute = parent; $("#barBack").disabled = !parent;
   $("#barHome").hidden = !parent || parent === "#/"; /* 🏠 يعيد للرئيسية بضغطة واحدة من أي مكان */
-  { let o = $("#barOut"); if (TMODE() && !o) { o = document.createElement("button"); o.id = "barOut"; o.className = "bar-out"; o.title = "تسجيل خروج المعلم"; o.innerHTML = "🚪<small>خروج</small>"; o.onclick = () => A.tout(); $("#bar").appendChild(o) } if (o) o.hidden = !TMODE() }
+  { let o = $("#barOut"); if (TMODE() && !o) { o = document.createElement("button"); o.id = "barOut"; o.className = "bar-out"; o.title = "تسجيل خروج المعلم"; o.innerHTML = '<img class="boimg" src="icons/e/logout.webp" alt=""><small>خروج</small>'; o.onclick = () => A.tout(); $("#bar").appendChild(o) } if (o) o.hidden = !TMODE() }
   document.title = title + " — " + C.shortName;
   bnav();
 }
@@ -359,7 +359,7 @@ $("#barHome").onclick = () => { location.hash = "#/" };
 function bnav() {
   const nv = $("#bnav"); if (!nv) return;
   if (!B.student || !P) { nv.hidden = true; document.body.classList.remove("hasbnav"); return }
-  const r = location.hash || "#/", hc = homeContinue(), it = [["#/", "🏠", "الرئيسية", r === "#/" || r === "#"]];
+  const r = location.hash || "#/", hc = homeContinue(), it = [["#/", '<img class="icimg" src="icons/e/home.webp" alt="">', "الرئيسية", r === "#/" || r === "#"]];
   if (TMODE()) { /* المعلم: لوحته والفصل الذكي بدل أزرار الطالب */
     it.push(["teacher.html", '<img class="icimg" src="icons/teacher.webp" alt="">', "لوحة المعلم", false], ["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "الفصل الذكي", false]);
     nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
@@ -412,7 +412,7 @@ function renderSide() {
     </div>
     <div class="sd-theme"><span class="si">🎨</span><span class="st">ألوان المنصة<span class="thsw"><button class="${themeNow() === "new" ? "on" : ""}" onclick="A.theme('new')" title="الألوان العنابية">دافئ</button><button class="${themeNow() === "classic" ? "on" : ""}" onclick="A.theme('classic')" title="الألوان الزرقاء">هادئ</button></span></span></div>
     <nav class="sd-nav">
-      <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si">🏠</span><span class="st">الرئيسية</span></a>
+      <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
         if (!U) return `<div class="sd-unit soon"><span class="si">${ic[cu.u]}</span><span class="st">${esc(cu.name)}<small>قريباً</small></span></div>`;
@@ -425,7 +425,7 @@ function renderSide() {
       ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
     </nav>
-    <button class="sd-out" onclick="A.logout()"><span class="si">🚪</span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
+    <button class="sd-out" onclick="A.logout()"><span class="si"><img class="icimg" src="icons/e/logout.webp" alt=""></span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
   document.body.classList.toggle("sidecol", SIDE_COLLAPSED && DESK.matches);
   if (typeof renderSideClass === "function") try { renderSideClass() } catch (e) {}
 }
@@ -454,7 +454,7 @@ function renderLogin(err) {
         <div id="sphw" ${lastStu() ? "hidden" : ""}><label for="sphone">رقم جوالك</label>
         <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456" value="${esc((lastStu() || {}).phone || "")}"></div>
         <label style="margin-top:8px">رمزك السري (4 أرقام)</label>
-        <div class="pinrow"><div class="pinb" dir="ltr">${[0, 1, 2, 3].map(i => `<input class="pinc" type="password" inputmode="numeric" maxlength="1" autocomplete="${i ? "off" : "one-time-code"}" aria-label="الرقم ${i + 1}">`).join("")}</div><button type="button" class="peye" id="seye" aria-label="إظهار">👁</button></div>
+        <div class="pinrow"><div class="pinb" dir="ltr">${[0, 1, 2, 3].map(i => `<input class="pinc" type="password" inputmode="numeric" maxlength="1" autocomplete="${i ? "off" : "one-time-code"}" aria-label="الرقم ${i + 1}">`).join("")}</div><button type="button" class="peye" id="seye" aria-label="إظهار"><img class="eyi" src="icons/e/eye.webp" alt=""></button></div>
         <input id="spin" type="hidden">
         <input type="checkbox" id="srem" checked hidden><div class="lrow lrow1"><button type="button" class="lnk" id="sforgot">نسيت الرمز السري؟</button></div></div>` : ""}
         <div id="scode" ${B.hasSB ? "hidden" : ""}><label for="code">رمز الدخول الخاص بك</label>
@@ -462,7 +462,7 @@ function renderLogin(err) {
       <div id="ltea" hidden><label for="temail">البريد الإلكتروني للمعلم</label>
       <input id="temail" class="codein tin" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="teacher@example.com">
       <label for="tpass" style="margin-top:8px">كلمة المرور</label>
-      <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
+      <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور"><img class="eyi" src="icons/e/eye.webp" alt=""></button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
       ${B.hasSB ? `<div id="sreg" class="lnew2"><button type="button" class="lxreg" onclick="renderRegister()">✨ طالب جديد؟ <b>أرسل طلب تسجيل</b></button></div>
@@ -470,7 +470,7 @@ function renderLogin(err) {
       ` : ""}
     </form>
     <div class="lxtag">كل فكرة تتقنها خطوة نحو الامتياز ✨</div>
-    <div class="lxfeat"><span><i>💡</i>أفكار متدرجة</span><span><i>✍️</i>حل وتصحيح</span><span><i>📊</i>متابعة وتقارير</span></div>
+    <div class="lxfeat"><span><img class="fimg" src="icons/e/ideas.webp" alt="">أفكار متدرجة</span><span><img class="fimg" src="icons/e/solve.webp" alt="">حل وتصحيح</span><span><img class="fimg" src="icons/e/follow.webp" alt="">متابعة وتقارير</span></div>
     ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
   let role = "s", smode = B.hasSB ? "phone" : "code";
@@ -484,7 +484,7 @@ function renderLogin(err) {
     try { await B.forgotPin(ph); B.LS.set(k, Date.now()); $("#lerr").innerHTML = `<span class="okmsg">✅ وصل طلبك للأستاذ. سيرسل لك رمزاً سرياً جديداً على واتساب.</span>` }
     catch (x) { $("#lerr").textContent = x.message === "offline" ? "لا يوجد اتصال بالإنترنت." : "تعذّر إرسال الطلب. تواصل مع الأستاذ." }
   };
-  if ($("#seye")) $("#seye").onclick = () => { const bx = [...document.querySelectorAll(".pinc")], show = bx[0].type === "password"; bx.forEach(x => x.type = show ? "text" : "password"); $("#seye").textContent = show ? "🙈" : "👁" };
+  if ($("#seye")) $("#seye").onclick = () => { const bx = [...document.querySelectorAll(".pinc")], show = bx[0].type === "password"; bx.forEach(x => x.type = show ? "text" : "password"); $("#seye").innerHTML = show ? '<img class="eyi" src="icons/e/eyeoff.webp" alt="">' : '<img class="eyi" src="icons/e/eye.webp" alt="">' };
   /* خانات الرمز السري الأربع: انتقال تلقائي، ولصق، ودخول تلقائي بعد الرقم الرابع */
   { const bx = [...document.querySelectorAll(".pinc")]; const sync = () => { $("#spin").value = bx.map(x => x.value).join("") };
     const digit = v => String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
@@ -498,7 +498,7 @@ function renderLogin(err) {
     if ($("#notme")) $("#notme").onclick = () => { try { localStorage.removeItem("imz_last") } catch (e) {} $("#lxback").remove(); $("#sphw").hidden = false; $("#sphone").value = ""; $("#sphone").focus() };
     if (lastStu() && bx[0]) setTimeout(() => bx[0].focus(), 50) }
   if ($("#tocode")) $("#tocode").onclick = () => { smode = smode === "code" ? "phone" : "code"; $("#sph").hidden = smode === "code"; $("#scode").hidden = smode !== "code"; $("#tocode").textContent = smode === "code" ? "الدخول برقم الجوال" : "لديّ رمز دخول من الأستاذ"; $("#lerr").textContent = "" };
-  if ($("#peye")) $("#peye").onclick = () => { const i = $("#tpass"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
+  if ($("#peye")) $("#peye").onclick = () => { const i = $("#tpass"); i.type = i.type === "password" ? "text" : "password"; $("#peye").innerHTML = i.type === "password" ? '<img class="eyi" src="icons/e/eye.webp" alt="">' : '<img class="eyi" src="icons/e/eyeoff.webp" alt="">' };
   document.querySelectorAll(".roles [data-role]").forEach(r => r.onclick = () => {
     role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r)); $("#lf").classList.toggle("lft", role === "t");
     $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = ""; if ($("#sreg")) $("#sreg").hidden = role !== "s";
@@ -831,7 +831,7 @@ function curEv(ok, grading, saw) {
   return { kind: CUR.kind, grading, n: CUR.n, i: tr ? CUR.i : (CUR.q.idea || 0), l: tr ? CUR.l : 0, qid: tr ? CUR.ex.id : CUR.id, key: CUR.key, ok, hints: a.h || 0, saw, secs: (Date.now() - (CUR.t0 || Date.now())) / 1000, label: lab };
 }
 /* شريط ثابت في صفحات التدريب: رجوع خطوة · إنهاء التدريب · الرئيسية */
-const tendRow = () => `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'">🏠 الرئيسية</button></div>`;
+const tendRow = () => `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'"><img class="emi" src="icons/e/home.webp" alt=""> الرئيسية</button></div>`;
 function renderTrain(n, i, l, review, qid) {
   const L = lessonOf(n); if (!L || !L.ideas) { location.hash = "#/"; return }
   curLesson = n; const stg = review === true ? 0 : +review || 0; /* true = مراجعة الدرس كاملاً */
@@ -1076,7 +1076,7 @@ function renderMine() {
 }
 function renderRes() {
   const A0 = CUR.A, res = $("#res"), b = $("#cmpbtn"), a = att(CUR.key);
-  b.innerHTML = A0.show ? "🙈 إخفاء المقارنة" : "✅ قارن حلّي بالنموذجي";
+  b.innerHTML = A0.show ? '<img class="emi" src="icons/e/eyeoff.webp" alt=""> إخفاء المقارنة' : "✅ قارن حلّي بالنموذجي";
   res.hidden = !A0.show; renderHints(false);
   if (!A0.show) return;
   let nextBtn = "";
@@ -1716,7 +1716,7 @@ async function mycCard() {
         <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>
         <em class="${todo.length ? "on" : ""}">${todo.length ? left(soon) : "اعرض النتائج"}</em></span>${todo.length ? `<i class="badge">${todo.length}</i>` : ""}</a>
     </div>
-    ${c ? `<div class="stmini"><a href="class.html#sh">${gicS("bk", "#3b82f6", "#1d4ed8")}<b>شروح الأستاذ</b></a><a href="class.html#mine">${gicS("pen", "#a855f7", "#6d28d9")}<b>تصحيحاتي</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>تدرّب على ما شُرح</b></a></div>` : ""}
+    ${c ? `<div class="stmini"><a href="class.html#sh"><span class="sgic pimg"><img class="" src="icons/e/explain.webp" alt=""></span><b>شروح الأستاذ</b></a><a href="class.html#mine"><span class="sgic pimg"><img class="" src="icons/e/solve.webp" alt=""></span><b>تصحيحاتي</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>تدرّب على ما شُرح</b></a></div>` : ""}
     ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}`;
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
   if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);

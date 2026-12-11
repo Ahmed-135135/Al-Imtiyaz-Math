@@ -23,10 +23,10 @@ function sbTeacher() {
     $("#out").hidden = true; 
     view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
       <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-      <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div>
+      <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور"><img class="eyi" src="icons/e/eye.webp" alt=""></button></div>
       <div class="err" id="er">${esc(err || "")}</div><button class="btn primary block lg" id="tb" style="margin-top:8px">دخول</button></form>
       <p class="small" style="text-align:center;margin-top:10px"><a href="index.html">← دخول الطلاب</a></p></div>`;
-    $("#peye").onclick = () => { const i = $("#pw"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
+    $("#peye").onclick = () => { const i = $("#pw"); i.type = i.type === "password" ? "text" : "password"; $("#peye").innerHTML = i.type === "password" ? '<img class="eyi" src="icons/e/eye.webp" alt="">' : '<img class="eyi" src="icons/e/eyeoff.webp" alt="">' };
     $("#tf").onsubmit = async e => { e.preventDefault(); $("#tb").disabled = true;
       const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.replace(/\s+/g, "").toLowerCase(), password: $("#pw").value.replace(/^\s+|\s+$/g, "") });
       if (error) { loginForm(/invalid|credentials/i.test(error.message) ? "البريد أو كلمة المرور غير صحيحة." : /confirm/i.test(error.message) ? "الحساب غير مؤكَّد — فعّل Auto Confirm أو أكّد البريد في Supabase." : error.message); return }
@@ -81,7 +81,7 @@ function sbTeacher() {
     const info = [a.type === "quiz" ? "اختبار قصير في المنصة" : a.type === "exam" ? "أسئلة الاختبارات السابقة" : "", a.lesson ? "الدرس " + a.lesson : a.unit ? "الوحدة " + a.unit : "",
       a.pass != null ? (a.pass ? "✅ ناجح" : "❌ لم ينجح") : "", a.timed ? "⏱️ بمؤقت" : "", a.tried != null ? "حلّ " + a.tried + " من " + a.total : "", a.code ? "الرمز: " + a.code : "", r.grade ? "الشعبة: " + r.grade : ""].filter(Boolean);
     const chips = it.map((x, k) => { const ok = x.ok === true || x.state === "right", bad = x.ok === false || x.state === "wrong";
-      return `<span class="qc ${ok ? "ok" : bad ? "no" : ""}" title="${esc(x.id || "")}">${k + 1}${x.idea ? "·ف" + x.idea : ""} ${ok ? "✓" : bad ? (x.pick == null && x.ok === false ? "—" : "✗") : x.state === "done" ? "👁" : "·"}</span>` }).join("");
+      return `<span class="qc ${ok ? "ok" : bad ? "no" : ""}" title="${esc(x.id || "")}">${k + 1}${x.idea ? "·ف" + x.idea : ""} ${ok ? "✓" : bad ? (x.pick == null && x.ok === false ? "—" : "✗") : x.state === "done" ? '<img class="emi" src="icons/e/eye.webp" alt="">' : "·"}</span>` }).join("");
     return `<div class="small">${info.map(esc).join(" · ")}</div>${chips ? `<div class="qchips">${chips}</div>` : ""}`;
   }
   function csv(R) {
@@ -116,7 +116,7 @@ function sbTeacher() {
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
   function studentsPage(sub) {
     if (FCLS) sub = "prog";
-    const host = view; host.innerHTML = `<div class="ssub"><button data-ss="acc">📥 الطلبات والحسابات <span class="badge" id="pcnt2" hidden></span></button><button data-ss="prog">📈 التقدّم وتقارير أولياء الأمور</button></div><div id="ssv"></div>`;
+    const host = view; host.innerHTML = `<div class="ssub"><button data-ss="acc">📥 الطلبات والحسابات <span class="badge" id="pcnt2" hidden></span></button><button data-ss="prog"><img class="emi" src="icons/e/follow.webp" alt=""> التقدّم وتقارير أولياء الأمور</button></div><div id="ssv"></div>`;
     const go = k => { SUB = k; sessionStorage.setItem("imz_tsub", k); host.querySelectorAll("[data-ss]").forEach(b => b.classList.toggle("on", b.dataset.ss === k));
       const v = host.querySelector("#ssv"); if (k === "acc" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(v, sb); else if (window.IMZ_FOLLOW) { IMZ_FOLLOW.mount(v, sb, FCLS); FCLS = null } };
     host.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => go(b.dataset.ss));
@@ -145,7 +145,7 @@ function sbTeacher() {
       const TT = { w: "الاختبارات والتصحيح", s: "الطلاب", r: "نتائج التدريب القديمة" };
       $("#btitle").textContent = TT[t] || "لوحة المعلم";
       const nv = $("#tnav"); nv.hidden = false;
-      nv.innerHTML = `<button class="tn thm" data-t="h" title="لوحة المعلم">${svgI("h", ICC.h[1], 2)}<span>الرئيسية</span></button>`; /* أيقونة واحدة فقط — بقية التنقل من الرئيسية */
+      nv.innerHTML = `<button class="tn thm" data-t="h" title="لوحة المعلم"><img class="emi" src="icons/e/home.webp" alt=""><span>الرئيسية</span></button>`; /* أيقونة واحدة فقط — بقية التنقل من الرئيسية */
       nv.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
       if (t === "w" && window.IMZ_ASSIGN) { IMZ_ASSIGN.mount(view, sb, TOPT); TOPT = null } else if (t === "s") studentsPage(null); else load();
     }

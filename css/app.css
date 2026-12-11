@@ -2022,3 +2022,17 @@ body.sidecol .sd-theme .st{display:none}
 @keyframes pinsh{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @media (max-width:380px){.pinc{width:46px;height:54px}}
 .roles .roleimg,.login.lx .roles img{width:26px!important;height:26px!important;border-radius:6px;box-shadow:none!important;padding:0!important}
+/* v222: أيقونات المنصة المصوّرة */
+.emi{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;display:inline-block}
+.bhimg{width:30px;height:30px;object-fit:contain;display:block}
+.bar-out .boimg{width:24px;height:24px;object-fit:contain}
+.tendb .emi{width:1.35em;height:1.35em;margin-inline-end:2px}
+.bar-home:not([hidden]){display:grid;place-items:center;padding:0}
+/* v223: أيقونات العين والمميزات */
+.eyi{width:28px;height:28px;object-fit:contain;display:block}
+.peye{display:grid;place-items:center}
+.login.lx .lxfeat span .fimg{width:26px;height:26px;object-fit:contain}
+.login .eyi,.peye .eyi{width:28px!important;height:28px!important;max-width:none;border-radius:6px!important;box-shadow:none!important;margin:0!important;padding:0!important}
+.peye{width:36px!important;height:36px!important;padding:0!important;background:none!important;border:0!important}
+.login .lxfeat .fimg{width:26px!important;height:26px!important;border-radius:6px!important;box-shadow:none!important;margin:0!important}
+.login.lx .lxfeat span{flex-direction:row}

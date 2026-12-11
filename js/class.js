@@ -25,7 +25,7 @@
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
     $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
-    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم">🚪 خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
+    $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم"><img class="" src="icons/e/logout.webp" alt="">خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
@@ -217,7 +217,7 @@
     }
     /* ---------- إدارة الفصول والطلاب ---------- */
     let mf = "all", mq = "", openCls = null;
-    const kIc = st => st.kind === "gift" ? "🎁 " : st.kind === "guest" || /^guest-/.test(st.phone || "") ? "👤 " : "🎓 ";
+    const kIc = st => st.kind === "gift" ? '<img class="emi" src="icons/e/gift.webp" alt=""> ' : st.kind === "guest" || /^guest-/.test(st.phone || "") ? '<img class="emi" src="icons/e/guest.webp" alt=""> ' : "🎓 ";
     async function setCls(codes, cid) {
       const t = db(); let bad = 0;
       for (const code of codes) { const r = cid ? await t.from("class_members").upsert({ code, class_id: cid }, { onConflict: "code" }) : await t.from("class_members").delete().eq("code", code);
@@ -251,7 +251,7 @@
         <div class="filt"><select id="mf">${[["all", "كل الطلاب"], ["none", `بلا فصل (${noCls.length})`]].concat(classes.map(c => [c.id, c.name])).map(([v, t]) => `<option value="${v}" ${mf === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
           <input id="mq" placeholder="ابحث بالاسم أو الرقم" value="${esc(mq)}"></div>
         <div class="stbl">${list.map(s => { const m = members.find(x => x.code === s.code);
-          return `<div class="srow"><div class="sn"><b>${s.kind === "gift" ? "🎁 " : s.kind === "guest" || /^guest-/.test(s.phone || "") ? "👤 " : "🎓 "}${esc(s.name)}</b><small class="ltr">${/^guest-/.test(s.phone || "") ? "ضيف" : esc(s.phone)}</small></div>
+          return `<div class="srow"><div class="sn"><b>${kIc(s)}${esc(s.name)}</b><small class="ltr">${/^guest-/.test(s.phone || "") ? "ضيف" : esc(s.phone)}</small></div>
             <select data-code="${s.code}" class="ssel"><option value="">— بلا فصل —</option>${classes.map(c => `<option value="${c.id}" ${m && m.class_id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
             ${isReg(s) ? "" : `<button class="btn sm primary" title="يبقى تدريبه ونتائجه" onclick="CL.tostu('${s.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm danger" title="حذف الطالب نهائياً من المنصة" onclick="CL.sdel('${s.code}')">🗑</button></div>` }).join("") || `<p class="empty">لا يوجد طلاب.</p>`}</div>
         <p class="small">• تغيير القائمة بجانب الطالب ينقله إلى الفصل فوراً. «بلا فصل» تُخرجه من الفصل ويبقى حسابه.<br>• 🗑 يحذف الطالب نهائياً من المنصة كلها (حسابه وتقدمه في الفصل الذكي).<br>• قبول الطلاب الجدد يتم من صفحة المعلم في منصة التدريب كالعادة.</p></div>`;
@@ -315,14 +315,14 @@
         return `<a class="ccard ls ${isC ? "lcur" : isD ? "ldone" : ""}" href="#/s/${cid}/${n}/${isC && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${isC ? "▶ نبدأ من هنا" + (c.live_g != null ? " — الفكرة " + (c.live_g + 1) : "") : isD ? "✓ تم شرحه" : "ابدأ الشرح"}</small></a>` };
       view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${cur ? ` · آخر حصة: الدرس ${esc(cur)}` : ""}</p></div>
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
-        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${k === "mem" ? `<span class="gicimg"><img src="icons/students.webp" alt=""></span>` : gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
+        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${k === "mem" ? `<span class="gicimg"><img src="icons/students.webp" alt=""></span>` : k === "go" ? `<span class="gicimg"><img src="icons/e/start.webp" alt=""></span>` : k === "brd" ? `<span class="gicimg"><img src="icons/e/explain.webp" alt=""></span>` : gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
         <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
         <div class="ctp" data-ct="mem" hidden>
           <div class="cqa"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><button class="btn" id="cqmsg">📢 رسالة</button></div>
           <div class="csub"><button data-cs="stu">👥 الطلاب (${mem.length})</button><button data-cs="asg">📝 الاختبارات والواجبات <i class="cbdg2" id="cspend" hidden></i></button><button data-cs="msg">📢 الرسائل</button></div>
-          <div class="csp" data-cs="stu"><div class="crow small">${(() => { const nU = memAll(cid).filter(x => !isReg(x)).length; return nU ? `<button class="btn sm chide ${HU ? "on" : ""}" onclick="CL.chide('${cid}')">${HU ? "👁 أظهر غير المسجلين (" + nU + ")" : "🙈 إخفاء غير المسجلين (" + nU + ")"}</button> · ` : "" })()}<a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
+          <div class="csp" data-cs="stu"><div class="crow small">${(() => { const nU = memAll(cid).filter(x => !isReg(x)).length; return nU ? `<button class="btn sm chide ${HU ? "on" : ""}" onclick="CL.chide('${cid}')">${HU ? '<img class="emi" src="icons/e/eye.webp" alt=""> أظهر غير المسجلين (' + nU + ")" : '<img class="emi" src="icons/e/eyeoff.webp" alt=""> إخفاء غير المسجلين (' + nU + ")"}</button> · ` : "" })()}<a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
             <div id="cstu">${mem.length ? `<p class="small">جارٍ التحميل…</p>` : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div></div>
           <div class="csp" data-cs="asg" hidden><div id="casg" class="small">جارٍ التحميل…</div></div>
           <div class="csp" data-cs="msg" hidden><div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
@@ -668,7 +668,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     const rpc = (n, a) => B.sb.rpc(n, a);
     const code = () => B.student.code;
     async function start() {
-      bar("الفصل الذكي", "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`);
+      bar("الفصل الذكي", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
@@ -690,12 +690,12 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home") home(); else badge() }
       else if (S.page === "home") badge();
     }
-    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
+    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
     function badge() { const b = $("#revb"); if (b) b.textContent = S.newRev ? S.newRev : "" }
     async function home() {
       S.page = "home"; view().dataset.m = "";
       const lv = S.live || {}, cls = S.me.class;
-      bar("الفصل الذكي — " + cls.name, "", `<a class="bbtn" href="index.html">🏠 المنصة</a>`);
+      bar("الفصل الذكي — " + cls.name, "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
       let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
       if (S.page !== "home") return; /* انتقل الطالب لصفحة أخرى أثناء التحميل */
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
@@ -704,7 +704,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
         <a class="card sgo" href="#" onclick="CL.sself();return false"><span class="sci">🎯</span><span><b>تدرّب على ما شُرح</b><small>تدرّب في أي وقت على الأفكار التي شرحها الأستاذ، وتابع من حيث توقفت</small></span><span class="go">‹</span></a>
-        <div class="cards c2"><a class="ccard" href="#" onclick="CL.slist();return false"><b>📒 شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
+        <div class="cards c2"><a class="ccard" href="#" onclick="CL.slist();return false"><b><img class="emi" src="icons/e/explain.webp" alt=""> شرح الأستاذ</b><small>شرح فصلك بخط الأستاذ، درساً درساً</small></a>
           <a class="ccard" href="#" onclick="CL.smine();return false"><b>✍️ تصحيحاتي <span class="nb" id="revb">${S.newRev || ""}</span></b><small>حلولك المقالية وتصحيح الأستاذ عليها</small></a>
 </div>`;
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
@@ -834,7 +834,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       wc.classList.add("cmpw");
       wc.innerHTML = `<div class="cmp"><div class="cmpa"><div class="rvlab">✍️ حلك</div><div class="pgv" id="myv"></div></div>
           <div class="cmps"><div class="rvlab">📘 الحل النموذجي</div><div class="model" id="stp"></div>
-            <div class="cmpb"><button class="btn sm" id="rv1">👁 اكشف الخطوة التالية</button><button class="btn sm" id="rvall">اعرض الحل كاملاً</button></div></div></div>
+            <div class="cmpb"><button class="btn sm" id="rv1"><img class="emi" src="icons/e/eye.webp" alt=""> اكشف الخطوة التالية</button><button class="btn sm" id="rvall">اعرض الحل كاملاً</button></div></div></div>
         <p class="cmpq"><b>${S.self ? "قارن حلك بالحل النموذجي خطوة خطوة" : "✅ وصل حلك إلى الأستاذ — قارنه بالحل النموذجي"}</b>، ثم قيّم نفسك:</p>
         <div class="selfq s3"><button class="btn ok big" data-v="ok">✔ حلي صحيح</button><button class="btn warn big" data-v="minor">⚠ خطأ بسيط</button><button class="btn no big" data-v="wrong">✖ أخطأت</button></div>
         ${S.self ? `<div class="cmpe"><button class="btn sm" id="redit">✍️ عدّل حلي</button></div>` : ""}`;
@@ -898,7 +898,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const Gx = G[b.g], sg = segs(b, L), RS = rows.slice().sort((x, y) => x.g - y.g);
       const sk = i => "cl_seen_" + code() + "_" + n + "_" + g + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
       const tile = (x, i) => `<button class="btile ${x.id ? "" : "wide"} ${seen(i) ? "seen" : ""}" data-i="${i}"><span class="qn">${esc(x.id ? x.t : "📖 شرح")}</span>${seen(i) ? `<i class="bok">✓</i>` : ""}
-          ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ لهذه الفكرة</span>`}<span class="bgo">👁 الحل</span></button>`;
+          ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ لهذه الفكرة</span>`}<span class="bgo"><img class="emi" src="icons/e/eye.webp" alt=""> الحل</span></button>`;
       view().innerHTML = `<div class="card bcard lv1" style="--uc:${ucol(n)}"><small class="bcl">الدرس ${esc(n)} · ${esc(lessonTitle(n))}</small><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
           ${RS.length > 1 ? `<div class="bchips">${RS.map(r => `<button class="bchip ${r.g === g ? "on" : ""}" onclick="CL.sboards('${n}', ${r.g})">الفكرة ${r.g + 1}</button>`).join("")}</div>` : ""}</div>
         <div class="bgrid lv2" style="--uc:${ucol(n)}">${sg.map(tile).join("")}</div>`;

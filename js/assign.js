@@ -180,7 +180,7 @@
       <p class="small">🔒 يُغلق تلقائياً عندما يسلّم كل الطلاب، دون انتظار نهاية المدة، وتظهر لهم النتائج.</p>
       <p class="small">الاختياري يُصحَّح تلقائياً (درجة لكل سؤال). المقالي يحله الطالب بالكتابة على الشاشة أو بتصوير دفتره، وتصحّحه أنت بالقلم الأحمر (${EP} درجات لكل سؤال).</p>
       </div>
-      <div class="card"><div class="trow" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h3 style="margin:0">👁 معاينة الأسئلة <span id="qcnt" class="small"></span></h3>
+      <div class="card"><div class="trow" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h3 style="margin:0"><img class="emi" src="icons/e/eye.webp" alt=""> معاينة الأسئلة <span id="qcnt" class="small"></span></h3>
         <div class="trow"><button class="btn sm" id="qnew">🎲 اختيار جديد</button><label class="small"><input type="checkbox" id="qprac"> ضمّ أسئلة التدريب الاختيارية أيضاً</label><label class="small" title="يستبعد أسئلة الأشكال غير المألوفة ⭐ (الجذور واللوغاريتمات والكسرية...)"><input type="checkbox" id="qfam"> أشكال مألوفة فقط</label></div></div>
         <p class="small">كل الطلاب يحلون <b>نفس هذه الأسئلة</b>، بترتيب مختلف للأسئلة والاختيارات. يمكنك استبدال أي سؤال أو حذفه أو إضافة غيره.</p>
         <div id="qsel"><p class="empty">اختر الدروس أولاً.</p></div>
