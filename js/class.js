@@ -196,7 +196,7 @@
       if (was && was !== S.inSess) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
       document.body.classList.toggle("board-mode", h[0] === "s");
       if (h[0] === "m") return manage();
-      if (h[0] === "c" && h[1]) return classPage(h[1]);
+      if (h[0] === "c" && h[1]) { if (h[2]) { S.cpanel = h[2]; S.cpcls = h[1] } return classPage(h[1]) }
       if (h[0] === "s" && h[1]) return session(h[1], h[2], +h[3] || 0);
       if (h[0] === "v" && h[1]) return boardView(h[1], h[2], +h[3] || 0);
       home();
@@ -264,7 +264,7 @@
       const el = $("#casg"); if (!el) return;
       const r = await db().from("assignments").select("id,title,kind,lesson,lessons,opens_at,due_at,class_id,created_at").order("created_at", { ascending: false });
       if (r.error) { el.innerHTML = ""; return }
-      const A = (r.data || []).filter(a => a.class_id === cid || !a.class_id);
+      const A = (r.data || []).filter(a => a.class_id === cid); /* اختبارات هذا الفصل فقط */
       if (!A.length) { el.innerHTML = `<p class="empty">لا توجد اختبارات أو واجبات لهذا الفصل بعد.</p>`; return }
       const ids = A.map(a => a.id), codes = new Set(mem.map(m => m.code));
       const sq = await db().from("assignment_subs").select("assignment_id,code,submitted_at,pending").in("assignment_id", ids);
@@ -274,7 +274,7 @@
       const fmt = t => { try { return new Date(t).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" }) } catch (e) { return "" } };
       el.innerHTML = `<div class="agrid2">${A.map(a => { const [k, lb] = stt(a), sub = SB.filter(x => x.assignment_id === a.id && x.submitted_at), done = new Set(sub.map(x => x.code)).size, pend = sub.filter(x => x.pending).length, pc = mem.length ? Math.round(100 * done / mem.length) : 0;
         return `<a class="ca ${k}" href="teacher.html#w/a/${a.id}"><span class="cak">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><span class="cas ${k}">${lb}${k === "open" ? " · يتبقى " + left(a) : ""}</span>
-          <b>${esc(a.title || "")}</b><small>${a.class_id ? "" : "لكل الطلاب · "}ينتهي ${fmt(a.due_at)}</small>
+          <b>${esc(a.title || "")}</b><small>ينتهي ${fmt(a.due_at)}</small>
           <span class="cabar"><i style="width:${pc}%"></i></span><small>سلّم <b>${done}</b> من ${mem.length}${pend ? ` · <span class="capd">✍️ ${pend} ينتظر تصحيحك</span>` : ""}</small><span class="cago">افتح التفاصيل ‹</span></a>` }).join("")}</div>`;
     }
     /* ---------- صفحة الفصل ---------- */
@@ -298,13 +298,13 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
-        <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a></h3>
+        <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a> · <a class="small" href="teacher.html#s/f/${cid}">📈 تقدّمهم وتقارير أولياء الأمور</a></h3>
         <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
         </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
         <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="teacher.html#w">كل الاختبارات والواجبات</a></div><div id="casg" class="small">جارٍ التحميل…</div>
         </div><div class="ctp" data-ct="msg" hidden><h3 class="sec">📢 رسائل للفصل</h3>
         <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
-          <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><label class="small"><input type="checkbox" id="pall"> لكل الطلاب (كل الفصول)</label></div><div id="plist"></div></div>
+          <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><span class="small">تصل لطلاب هذا الفصل فقط.</span></div><div id="plist"></div></div>
         </div><div class="ctp" data-ct="brd" hidden><h3 class="sec">📘 شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div></div>`;
       const showP = (k, scroll) => { view().querySelectorAll("#cico [data-ct]").forEach(x => x.classList.toggle("on", x.dataset.ct === k)); view().querySelectorAll(".ctp").forEach(p => p.hidden = p.dataset.ct !== k); S.cpanel = k;
         if (scroll) { const r = $("#cico").getBoundingClientRect(), top = scrollY + r.top - (document.querySelector(".bar") ? document.querySelector(".bar").offsetHeight + 8 : 8); window.scrollTo({ top, behavior: "smooth" }) } };
@@ -318,7 +318,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         el2.innerHTML = L.length ? `<div class="pgrid">` + L.map(p => `<div class="post"><small>${p.class_id ? "لهذا الفصل" : "لكل الطلاب"} · ${fmtT(p.created_at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p><button class="btn sm danger" data-pd="${p.id}">حذف</button></div>`).join("") + `</div>` : `<p class="small">لا توجد رسائل بعد.</p>`;
         el2.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { if (!confirm("حذف هذه الرسالة؟")) return; await db().from("class_posts").delete().eq("id", b.dataset.pd); drawPosts() }) };
       $("#psend").onclick = async () => { const t = $("#pbody").value.trim(); if (!t) return toast("اكتب الرسالة"); const b = $("#psend"); b.disabled = true;
-        const r = await db().from("class_posts").insert({ body: t, class_id: $("#pall").checked ? null : cid }); b.disabled = false;
+        const r = await db().from("class_posts").insert({ body: t, class_id: cid }); b.disabled = false;
         if (r.error) return toast(/class_posts/.test(r.error.message) ? "نفّذ ملف supabase_class_posts.sql في Supabase أولاً" : "تعذّر الإرسال"); $("#pbody").value = ""; toast("وصلت الرسالة للطلاب ✓"); drawPosts() };
       drawPosts();
       const el = $("#cboards"); if (!el) return;

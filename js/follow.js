@@ -236,5 +236,5 @@
       $("#frl").onclick = load;
     }
   }
-  window.IMZ_FOLLOW = { mount(container, client) { el = container; sb = client; load() } };
+  window.IMZ_FOLLOW = { mount(container, client, cls) { el = container; sb = client; if (cls) S.cls = cls; load() } };
 })();

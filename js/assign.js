@@ -46,7 +46,19 @@
   }
   function copy(t, btn) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { if (btn) btn.textContent = "✓ نُسخت" }, () => { prompt("انسخ الرسالة:", t) }) }
 
+  /* الاختبارات والواجبات: كل العمل داخل الفصول — بطاقة لكل فصل، والأرشيف للقديم */
   function drawList() {
+    view = "cls";
+    const per = D.cls.map(c => { const A = D.A.filter(a => a.class_id === c.id), S = A.map(a => ({ a, s: stats(a), st: status(a)[1] }));
+      return { c, n: D.mem.filter(m => m.class_id === c.id).length, open: S.filter(x => x.st === "open").length, pend: S.reduce((t, x) => t + x.s.pend, 0), all: A.length } });
+    const old = D.A.filter(a => !a.class_id).length;
+    el.innerHTML = `<div class="card"><h1 class="pt" style="margin:0 0 4px">📝 الاختبارات والواجبات</h1><p class="small">كل اختبار وواجب داخل فصله: اختر الفصل لترى اختباراته وطلابه فقط.</p></div>
+      <div class="clsg">${per.map(x => `<a class="clsc" style="--cc:${ccolA(x.c.id)}" href="class.html#/c/${x.c.id}/asg"><b>${esc(x.c.name)}</b><small>${x.n} طالباً · ${x.all} اختبار وواجب</small>
+          <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p">✍️ ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي.</p>`}</div>
+      <div class="card"><button class="btn" id="aarch">🗂️ الأرشيف — كل الاختبارات${old ? ` (منها ${old} قديم أُرسل لكل الطلاب)` : ""}</button></div>`;
+    el.querySelector("#aarch").onclick = drawAll;
+  }
+  function drawAll() {
     view = "list";
     const all = D.A.map(a => ({ a, s: stats(a), st: status(a)[1] }));
     const pendT = all.reduce((t, x) => t + x.s.pend, 0), openN = all.filter(x => x.st === "open").length, firstP = all.find(x => x.s.pend);
@@ -71,9 +83,9 @@
         <select class="inp sm" id="afk"><option value="">اختبارات وواجبات</option><option value="test" ${LF.k === "test" ? "selected" : ""}>اختبارات فقط</option><option value="hw" ${LF.k === "hw" ? "selected" : ""}>واجبات فقط</option></select></div>
       ${L.length ? `<div class="asgg">${L.map(card).join("")}</div>` : `<div class="card"><p class="empty">${D.A.length ? "لا يوجد شيء هنا — جرّب «الكل»." : "لم ترسل اختباراً أو واجباً بعد."}</p></div>`}`;
     el.querySelectorAll("[data-new]").forEach(b => b.onclick = () => drawNew(b.dataset.new, null));
-    el.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { LF.st = b.dataset.st; drawList() });
-    el.querySelector("#afc").onchange = e => { LF.c = e.target.value; drawList() };
-    el.querySelector("#afk").onchange = e => { LF.k = e.target.value; drawList() };
+    el.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { LF.st = b.dataset.st; drawAll() });
+    el.querySelector("#afc").onchange = e => { LF.c = e.target.value; drawAll() };
+    el.querySelector("#afk").onchange = e => { LF.k = e.target.value; drawAll() };
     const gp = el.querySelector("#gopend"); if (gp) gp.onclick = () => drawOne(firstP.a.id, false, "pend");
     el.querySelectorAll("[data-wa]").forEach(b => b.onclick = e => { e.stopPropagation(); copy(groupMsg(D.A.find(x => x.id === b.dataset.wa)), b) });
     el.querySelectorAll("[data-rm]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = D.A.find(x => x.id === b.dataset.rm); copy(remindMsg(a, targets(a).filter(t => !subsOf(a, t.code).some(x => x.submitted_at)).map(t => t.name)), b) });
@@ -145,7 +157,7 @@
     const units = (C.units || []).filter(u => u.lessons && u.lessons.length);
     const st = { m: [], e: [], prac: false };
     el.innerHTML = `<div class="card asnew"><h1 class="pt">${kind === "test" ? "📝 اختبار جديد" : "📚 واجب جديد"}</h1>
-      <label class="small">لمن؟</label><select class="inp" id="acl"><option value="">كل الطلاب</option>${D.cls.map(c => `<option value="${c.id}" ${cls === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+      <label class="small">لمن؟</label>${cls && D.cls.some(c => c.id === cls) ? `<div class="aclk">🔒 لطلاب «${esc(cname(cls))}» فقط</div><input type="hidden" id="aclfix" value="${cls}">` : `<div class="acls" id="acl">${D.cls.map(c => `<label class="acx" style="--cc:${ccolA(c.id)}"><input type="checkbox" value="${c.id}"> ${esc(c.name)}</label>`).join("") || `<span class="small">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي أولاً.</span>`}</div><p class="small">اختر فصلاً أو أكثر — لكل فصل اختبار مستقل بطلابه ونتائجه.</p>`}
       <label class="small">الدروس (اختر درساً أو أكثر)</label>
       <div class="asles">${units.map(u => `<details ${u.u === 4 ? "open" : ""}><summary>${esc(u.name)} — ${esc(u.title)}</summary>${u.lessons.map(([n, t]) => `<label class="aschk"><input type="checkbox" value="${n}"> ${n} ${esc(t)}</label>`).join("")}</details>`).join("")}</div>
       <label class="small">العنوان</label><input class="inp" id="atl" placeholder="${kind === "test" ? "مثال: اختبار الدرس 4.3" : "مثال: واجب الدرس 4.3"}">
@@ -208,21 +220,23 @@
       if (n < st[k].length) st[k] = st[k].slice(0, n); else { const B0 = (k === "e" ? ebank(lessons()) : bank(lessons(), st.prac)).filter(x => !st[k].includes(x.qid)); st[k] = st[k].concat(autoPick(B0, n - st[k].length)) } drawQ() });
     el.querySelector("#qnew").onclick = regen;
     el.querySelector("#qprac").onchange = e => { st.prac = e.target.checked; regen() };
-    el.querySelector("#aback").onclick = drawList;
+    el.querySelector("#aback").onclick = () => { if (cls) location.href = "class.html#/c/" + cls + "/asg"; else drawList() };
     el.querySelector("#ago").onclick = async () => {
       const L = lessons(), er = el.querySelector("#aer"), q = st.m.concat(st.e);
       const row = { kind, title: tl.value.trim(), lessons: L, qids: q, nq: q.length, minutes: kind === "test" ? Math.max(5, +el.querySelector("#amin").value || 25) : null,
-        class_id: el.querySelector("#acl").value || null, opens_at: el.querySelector("[data-op].on").dataset.op === "now" ? new Date().toISOString() : new Date(el.querySelector("#aop").value).toISOString(), due_at: new Date(el.querySelector("#adu").value).toISOString() };
+        class_id: null, opens_at: el.querySelector("[data-op].on").dataset.op === "now" ? new Date().toISOString() : new Date(el.querySelector("#aop").value).toISOString(), due_at: new Date(el.querySelector("#adu").value).toISOString() };
+      const fx = el.querySelector("#aclfix"), CIDS = fx ? [fx.value] : [...el.querySelectorAll("#acl input:checked")].map(x => x.value);
+      if (!CIDS.length) return er.textContent = "اختر الفصل.";
       if (!L.length) return er.textContent = "اختر درساً واحداً على الأقل.";
       if (!q.length) return er.textContent = "لا توجد أسئلة مختارة.";
       if (!row.title) return er.textContent = "اكتب العنوان.";
       if (new Date(row.due_at) <= new Date(row.opens_at)) return er.textContent = "آخر موعد يجب أن يكون بعد وقت البدء.";
       if (st.e.length && !D.essayOK) return er.textContent = "لإرسال أسئلة مقالية نفّذ أولاً ملف supabase_assign_essay.sql في Supabase.";
       const b = el.querySelector("#ago"); b.disabled = true;
-      let { data, error } = await sb.from("assignments").insert(row).select();
+      let { data, error } = await sb.from("assignments").insert(CIDS.map(c => Object.assign({}, row, { class_id: c }))).select();
       if (error && /qids/.test(error.message)) { b.disabled = false; er.textContent = "نفّذ ملف supabase_assign_essay.sql في Supabase أولاً."; return }
       if (error) { b.disabled = false; er.textContent = /assignments/.test(error.message) ? "نفّذ ملف supabase_assign.sql في Supabase أولاً." : error.message; return }
-      D.A.unshift(data[0]); drawOne(data[0].id, true);
+      D.A.unshift(...data); drawOne(data[0].id, true);
     };
   }
   /* ---------- تصحيح الأسئلة المقالية ---------- */
@@ -352,7 +366,7 @@
     el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => openStu(b.dataset.op));
     el.querySelectorAll(".aneed [data-gr]").forEach(b => b.onclick = () => drawGrade(a, b.dataset.gr));
     const qb = el.querySelector("#aqbtn"); if (qb) qb.onclick = openQs;
-    el.querySelector("#abk").onclick = async () => { try { await load() } catch (e) {} drawList() };
+    el.querySelector("#abk").onclick = async () => { if (a.class_id) { location.href = "class.html#/c/" + a.class_id + "/asg"; return } try { await load() } catch (e) {} drawAll() };
     el.querySelector("#arf").onclick = async () => { try { await load() } catch (e) {} drawOne(a.id) };
     el.querySelector("#acp").onclick = e => copy(groupMsg(a), e.target);
     const rm = el.querySelector("#arm"); if (rm) rm.onclick = e => copy(remindMsg(a, NO.map(x => x.st.name)), e.target);

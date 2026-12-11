@@ -96,6 +96,7 @@ function sbTeacher() {
   let TAB = "h", TOPT = null; /* لوحة المعلم تفتح دائماً على الأيقونات الأربع */
   /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
+  let FCLS = null; { const m = location.hash.match(/^#s\/f\/([\w-]+)$/); if (m) { TAB = "s"; FCLS = m[1]; history.replaceState(null, "", location.pathname) } }
   { const m = location.hash.match(/^#w\/a\/([\w-]+)$/); if (m) { TAB = "w"; TOPT = { open: m[1] }; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
   /* أيقونات «زجاجي لامع»: خطوط بيضاء على مربع ملوّن بلمعة — أيقونات أصلية */
@@ -112,10 +113,11 @@ function sbTeacher() {
   let SUB = sessionStorage.getItem("imz_tsub") || "";
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
   function studentsPage(sub) {
+    if (FCLS) sub = "prog";
     const host = view; host.innerHTML = `<div class="ssub"><button data-ss="acc">📥 الطلبات والحسابات <span class="badge" id="pcnt2" hidden></span></button><button data-ss="prog">📈 التقدّم وتقارير أولياء الأمور</button></div><div id="ssv"></div>
       <p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="oldres">📊 نتائج التدريب القديمة</button></p>`;
     const go = k => { SUB = k; sessionStorage.setItem("imz_tsub", k); host.querySelectorAll("[data-ss]").forEach(b => b.classList.toggle("on", b.dataset.ss === k));
-      const v = host.querySelector("#ssv"); if (k === "acc" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(v, sb); else if (window.IMZ_FOLLOW) IMZ_FOLLOW.mount(v, sb) };
+      const v = host.querySelector("#ssv"); if (k === "acc" && window.IMZ_STUDENTS) IMZ_STUDENTS.mount(v, sb); else if (window.IMZ_FOLLOW) { IMZ_FOLLOW.mount(v, sb, FCLS); FCLS = null } };
     host.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => go(b.dataset.ss));
     host.querySelector("#oldres").onclick = () => showTab("r");
     if (sub) return go(sub);
