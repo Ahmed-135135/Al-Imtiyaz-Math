@@ -275,17 +275,19 @@ function fitEq(el) {
 const IBP_KEY = "imz_ibp";
 const ibpPref = () => { try { return localStorage.getItem(IBP_KEY) || "t" } catch (e) { return "t" } };
 function pickSteps(q) { return q.law && ibpPref() === "l" ? q.law : q.s }
+/* أسماء الطريقتين: التكامل بالأجزاء (جدول/قانون) أو المساحة بين منحنيين (تكاملان منفصلان/تكامل الفرق) */
+const swLab = q => q && q.mk === "ar" ? ["∫∫ تكاملان منفصلان", "∫ تكامل الفرق"] : ["📋 بالجدول", "📐 بالقانون"];
 function ibpSwitch(q) {
   if (!q || !q.law) return "";
-  const m = ibpPref();
-  return `<div class="ibp-sw"><button class="${m === "t" ? "on" : ""}" onclick="A.ibp('t')">📋 بالجدول</button><button class="${m === "l" ? "on" : ""}" onclick="A.ibp('l')">📐 بالقانون</button></div>`;
+  const m = ibpPref(), L = swLab(q);
+  return `<div class="ibp-sw"><button class="${m === "t" ? "on" : ""}" onclick="A.ibp('t')">${L[0]}</button><button class="${m === "l" ? "on" : ""}" onclick="A.ibp('l')">${L[1]}</button></div>`;
 }
 /* الطريقتان داخل صفحة ثابتة (نتائج الاختبار): تبديل محلي دون إعادة رسم الصفحة */
 function ibpBoth(q) {
   const hw = st => `<div class="handwriting">${st.map(z => stepHtml(z, 0, false)).join("")}</div>`;
   if (!q.law) return hw(q.s);
-  const m = ibpPref();
-  return `<div class="ibp-both" data-m="${m}"><div class="ibp-sw"><button class="${m === "t" ? "on" : ""}" onclick="A.ibpL(this,'t')">📋 بالجدول</button><button class="${m === "l" ? "on" : ""}" onclick="A.ibpL(this,'l')">📐 بالقانون</button></div><div class="ibp-t">${hw(q.s)}</div><div class="ibp-l">${hw(q.law)}</div></div>`;
+  const m = ibpPref(), L = swLab(q);
+  return `<div class="ibp-both" data-m="${m}"><div class="ibp-sw"><button class="${m === "t" ? "on" : ""}" onclick="A.ibpL(this,'t')">${L[0]}</button><button class="${m === "l" ? "on" : ""}" onclick="A.ibpL(this,'l')">${L[1]}</button></div><div class="ibp-t">${hw(q.s)}</div><div class="ibp-l">${hw(q.law)}</div></div>`;
 }
 /* خطوات الحل: ملاحظة (@)، أعمدة تعويض الأصفار (%COLS)، قسمة مطوّلة (%LD)، أو معادلة */
 function colsHtml(cols) {
@@ -844,7 +846,7 @@ function renderTrain(n, i, l, review, qid) {
   const homeBtn = `<a class="lhome" href="#/l/${n}/ideas" title="أفكار الدرس">📚<span> أفكار الدرس</span></a>`;
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${swapB}${homeBtn}${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
-    <div class="qbox"><div class="qtext">${CUR.ex.q}</div></div></div>`;
+    <div class="qbox">${CUR.ex.ch ? `<span class="chb" title="سؤال بشكل غير مألوف — حاوله بعد الأسئلة الأسهل">⭐ تحدٍّ</span>` : ""}<div class="qtext">${CUR.ex.q}</div></div></div>`;
   const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة</button>` : "");
   view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, d.n, n + "|i" + i);
@@ -862,6 +864,7 @@ function renderBookQ(n, id, src) {
       <div class="bknav"><button class="btn" ${ix <= 0 ? "disabled" : ""} onclick="location.replace('${R}${n}/${order[ix - 1]}')">‹ السابق</button>
       <span class="chip">${mz ? "📘 ص " + q.pg + " · " : ""}${esc(g.t)}</span>
       <button class="btn" ${ix >= order.length - 1 ? "disabled" : ""} onclick="location.replace('${R}${n}/${order[ix + 1]}')">التالي ›</button></div>
+      ${q.ch && !mz ? `<div class="chrow"><span class="chb">⭐ تحدٍّ</span><a class="chsim" href="#/t/${n}/${n === "5.2" ? 2 : 1}/0">🎯 تدرّب أولاً على أسئلة مشابهة أبسط ›</a></div>` : ""}
       <div class="qtext"><span class="lnum">${esc(q.l)}</span> ${q.q}</div>
       ${idea ? (mz ? `<button class="ideaLink more" onclick="location.hash='#/i/${n}/${q.idea}'">💪 تدرّب أكثر: ${esc(idea.n)}</button>` : `<button class="ideaLink" onclick="location.hash='#/i/${n}/${q.idea}'">📘 هذا التمرين من فكرة: ${esc(idea.n)} — راجعها إن تعثّرت</button>`) : ""}
       ${vid ? `<button class="ideaLink" id="qv">▶️ شاهد شرح حلّ هذا التمرين</button>` : ""}
@@ -918,7 +921,7 @@ function mountSolve() {
      فعند تدوير الجهاز أو تغيير حجم النافذة يتكيّف الحل المكتوب بدل أن يُقصّ */
   const size = () => { const w = wrap.clientWidth, d = window.devicePixelRatio || 1; if (!w) return; if (!A0.refW) A0.refW = w; const k = w / A0.refW; K = k;
     cv.style.width = w + "px"; cv.style.height = Math.round(A0.H * k) + "px"; cv.width = Math.round(w * d); cv.height = Math.round(A0.H * k * d);
-    cx.setTransform(d * k, 0, 0, d * k, 0, 0); wrap.style.backgroundSize = "100% " + (96 * k) + "px"; redraw() };
+    cx.setTransform(d * k, 0, 0, d * k, 0, 0); wrap.style.backgroundSize = (24 * k) + "px " + (24 * k) + "px"; redraw() };
   const pt = e => { const r = cv.getBoundingClientRect(), k = r.width / (A0.refW || r.width); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k] };
   const pw = e => TOOL.w * (.55 + .9 * e.pressure);
   let st = null, penT = 0;
@@ -1579,13 +1582,13 @@ let LT = null;
 function ltPool(n) {
   const L = lessonOf(n), U = UNITS[+String(n).split(".")[0]], M = [], E = [], g = GUEST(), okI = i => !g || (i >= 1 && ideaOK(n, i));
   (L.ideas || []).forEach((d, k) => { if (!okI(k + 1)) return;
-    PRAC((L.mcq || {})[k + 1]).forEach(it => M.push({ id: it.id, q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, law: it.law, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" }));
-    (d.ex || []).forEach(x => E.push({ id: "ex" + (k + 1) + ":" + x.id, q: x.q, s: x.s, law: x.law, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" })) });
+    PRAC((L.mcq || {})[k + 1]).forEach(it => M.push({ id: it.id, q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, law: it.law, mk: it.mk, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" }));
+    (d.ex || []).forEach(x => E.push({ id: "ex" + (k + 1) + ":" + x.id, q: x.q, s: x.s, law: x.law, mk: x.mk, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" })) });
   if (L.mz) L.mz.g.forEach(G => G.ids.forEach(id => { const q = L.mz.q[id], i = +q.idea || 0; if (!q || (g && !okI(i))) return; const tag = "الملزمة س" + q.l;
-    if (q.ck && q.ck.keep) return M.push({ id: "mz" + id, q: q.q, o: q.ck.o.map(o => o.t), a: q.ck.o.findIndex(o => o.ok), s: q.s, law: q.law, l: n, idea: i, src: "m", tag });
+    if (q.ck && q.ck.keep) return M.push({ id: "mz" + id, q: q.q, o: q.ck.o.map(o => o.t), a: q.ck.o.findIndex(o => o.ok), s: q.s, law: q.law, mk: q.mk, l: n, idea: i, src: "m", tag });
     const pre = !/^\\\(/.test(q.q) ? "" : /الأصلية/.test(G.t) ? "أوجد الدالة الأصلية للدالة " : /ثابت/.test(G.t) ? "أوجد الدالة \\(f(x)\\) إذا كان " : /كسور جزئية/.test(G.t) ? "" : "أوجد ";
-    E.push({ id: "mz" + id, q: pre + q.q, s: q.s, law: q.law, l: n, idea: i, src: "m", tag }) }));
-  if (L.book && !g) for (const id in L.book.q) { const q = L.book.q[id]; if (q && q.q) E.push({ id: "bk" + id, q: q.q, s: q.s, law: q.law, l: n, idea: +q.idea || 0, src: "b", tag: "الكتاب س" + (q.l || "") }) }
+    E.push({ id: "mz" + id, q: pre + q.q, s: q.s, law: q.law, mk: q.mk, l: n, idea: i, src: "m", tag }) }));
+  if (L.book && !g) for (const id in L.book.q) { const q = L.book.q[id]; if (q && q.q) E.push({ id: "bk" + id, q: q.q, s: q.s, law: q.law, mk: q.mk, l: n, idea: +q.idea || 0, src: "b", tag: "الكتاب س" + (q.l || "") }) }
   if (U && U.exams && !g) U.exams.q.forEach(q => { if (q.l !== n) return; const it = { id: "px" + q.id, q: q.q, s: q.s, law: q.law, l: n, idea: 0, src: "x", tag: (q.k || "") + " " + (q.y || "") };
     if (q.t === "m" && q.o) M.push(Object.assign(it, { o: q.o, a: q.a, alt: q.alt })); else if (q.t !== "m") E.push(it) });
   return { M, E };
@@ -1633,11 +1636,11 @@ function renderLT(n) {
     return `<div class="card ltq ${done ? (ok ? "ok" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">☑️ اختياري${done ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : "✖ 0"}</b>` : ""}</div>
       <div class="qtext">${q.q}</div><div class="qopts">${q.o.map((o, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
         return `<button class="qopt ${c}" ${done ? "disabled" : ""} onclick="A.ltPick(${j},${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
-      ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law })}</details>` : ""}</div>` }).join("");
+      ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</details>` : ""}</div>` }).join("");
   const eH = T.e.map((q, j) => { const v = LT.self[j];
     return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">✍️ مقالي${done ? " · " + esc(q.tag) : ""}</span>${done && v != null ? `<b class="ltm">${v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
       <div class="qtext">${q.q}</div>
-      ${done ? `<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law })}</div>
+      ${done ? `<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</div>
         <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
       : `<p class="small ltw">✏️ اكتب حلّك كاملاً في ورقتك أو دفترك، وبعد إنهاء الاختبار يظهر لك الحل النموذجي لتقارن.</p>`}</div>` }).join("");
   const left = T.m.filter((q, j) => LT.pick[j] == null).length, eLeft = T.e.filter((q, j) => LT.self[j] == null).length;
@@ -1855,7 +1858,7 @@ function asgDraw() {
     <div class="qnavq" style="justify-content:center"><button class="btn ${left ? "" : "primary"} lg" onclick="A.agSend()">📤 سلّم ${Z.a.kind === "test" ? "الاختبار" : "الواجب"}</button></div></div>`;
   math(view());
   if (it.essay) {
-    if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "lines", color: "#111827", w: 4 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
+    if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "grid", color: "#111827", w: 4 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
       Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
       let tm = null; Z.I.onchange = () => { clearTimeout(tm); tm = setTimeout(asgKeepE, 2500) } }
     $("#asgph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; let d; try { d = await asgPhoto(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
@@ -1909,7 +1912,7 @@ async function asgResult(a) {
   math(view());
   const RV = view().querySelectorAll(".asgrv"); if (RV.length) { try { await asgNeedInk() } catch (e) {}
     RV.forEach(host => { if (!(window.Ink && Ink.toolbar)) return; const qid = host.dataset.q, h = (S.essay || {})[qid] || {}, rv = (S.review || {})[qid];
-      const I = new Ink(host, { edit: false, h: (h.ink && h.ink.h) || 500, bg: h.photo ? "plain" : "lines" });
+      const I = new Ink(host, { edit: false, h: (h.ink && h.ink.h) || 500, bg: h.photo ? "plain" : "grid" });
       if (h.ink) I.setBase(h.ink.s || [], h.ink.h); if (h.photo) I.setImage(h.photo); if (rv && rv.ink) I.load(rv.ink.s || [], Math.max(I.h, rv.ink.h || 0)) }) }
 }
 

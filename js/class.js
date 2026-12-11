@@ -571,7 +571,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         <div class="dact"><button class="btn primary big" id="rsave">حفظ وإرسال للطالب</button><button class="btn" id="rnext">التالي ⬅</button></div></div>`;
       math(d);
       const fh = fitH([(s.ink && s.ink.s) || [], (rv.ink && rv.ink.s) || []]);
-      const I = new Ink($("#rink"), { h: fh, bg: s.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
+      const I = new Ink($("#rink"), { h: fh, bg: s.photo ? "plain" : "grid", color: "#c81e1e", w: 3.5 });
       if (s.ink) I.setBase(s.ink.s || []);
       if (s.photo) I.setImage(s.photo);
       if (rv.ink) I.load(rv.ink.s || [], fh);
@@ -789,7 +789,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           <div class="dact"><button class="btn primary big" id="wsend">${S.self ? "✔ قارن حلي بالحل النموذجي" : "📤 أرسل الحل"}</button></div></div>`;
         math(view());
         const ww = Math.max(260, $("#wink").clientWidth || 600), u = px => Math.round(px * 1000 / ww), h0 = Math.max(330, u(270)); /* مساحة صغيرة بالبكسل على أي شاشة */
-        S.ink = new Ink($("#wink"), { h: h0, bg: "lines", color: "#111827", w: 4 });
+        S.ink = new Ink($("#wink"), { h: h0, bg: "grid", color: "#111827", w: 4 });
         if (S.redo && S.redo.id === it.id && S.redo.ink) { S.ink.load(S.redo.ink.s || [], Math.max(h0, S.redo.ink.h || 0)) } S.redo = null;
         Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true });
         $("#wmore").onclick = () => S.ink.more(u(220));

@@ -80,7 +80,7 @@
     x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
     if (this.img) { x.drawImage(this.img, 0, 0, cw, cw * this.img.naturalHeight / this.img.naturalWidth); return }
     if (this.bg === "plain") return;
-    x.lineWidth = 1; const step = (this.bg === "grid" ? 40 : 56) * k;
+    x.lineWidth = 1; const step = (this.bg === "grid" ? 24 : 56) * k; /* مربعات صغيرة */
     x.strokeStyle = this.bg === "grid" ? "#e8eef6" : "#dfe7f2"; x.beginPath();
     for (let y = step; y < ch; y += step) { x.moveTo(0, y + .5); x.lineTo(cw, y + .5) }
     if (this.bg === "grid") for (let xx = step; xx < cw; xx += step) { x.moveTo(xx + .5, 0); x.lineTo(xx + .5, ch) }

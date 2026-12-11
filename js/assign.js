@@ -125,11 +125,13 @@
   }
   const ideaName = qid => { const it = itemOf(qid), L = lessonOf(String(qid).split("|")[0]); return it && L && L.ideas && L.ideas[it.idea - 1] ? L.ideas[it.idea - 1].n : "" };
   /* بنك الاختياري: src = plat | mz | px — res = يُفضَّل في الاختيار التلقائي */
+  let FAM = false; /* «أشكال مألوفة فقط»: يستبعد أسئلة التحدي ⭐ (ch) */
+  const okF = q => !(FAM && q && q.ch);
   function bank(lessons, withPrac) {
     const out = [];
     for (const n of lessons) { const L = lessonOf(n); if (!L) continue;
-      for (const k in (L.mcq || {})) (L.mcq[k] || []).forEach((x, j) => { const res = j % 4 === 2; if (res || withPrac) out.push({ qid: n + "|" + k + "|" + x.id, n, k: +k, res, src: "plat" }) });
-      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.ck && q.ck.o) out.push({ qid: n + "|M|mz:" + id, n, k: +q.idea || 0, res: false, src: "mz" }) }));
+      for (const k in (L.mcq || {})) (L.mcq[k] || []).forEach((x, j) => { const res = j % 4 === 2; if ((res || withPrac) && okF(x)) out.push({ qid: n + "|" + k + "|" + x.id, n, k: +k, res, src: "plat" }) });
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.ck && q.ck.o && okF(q)) out.push({ qid: n + "|M|mz:" + id, n, k: +q.idea || 0, res: false, src: "mz" }) }));
       const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && x.o && x.a != null) out.push({ qid: n + "|M|px:" + x.id, n, k: 0, res: true, src: "px" }) }) }
     const seen = new Set(); return out.filter(x => !seen.has(x.qid) && seen.add(x.qid));
   }
@@ -137,10 +139,10 @@
   function ebank(lessons) {
     const out = [];
     for (const n of lessons) { const L = lessonOf(n); if (!L) continue; const seen = new Set();
-      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.q && !seen.has(id)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true, src: "mz" }) } }));
-      Object.keys((L.book && L.book.q) || {}).forEach(id => { const q = L.book.q[id]; if (q && q.q) out.push({ qid: n + "|E|bk:" + id, n, k: +q.idea || 0, res: false, src: "bk" }) });
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.q && !seen.has(id) && okF(q)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true, src: "mz" }) } }));
+      Object.keys((L.book && L.book.q) || {}).forEach(id => { const q = L.book.q[id]; if (q && q.q && okF(q)) out.push({ qid: n + "|E|bk:" + id, n, k: +q.idea || 0, res: false, src: "bk" }) });
       const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && !x.o) out.push({ qid: n + "|E|px:" + x.id, n, k: 0, res: false, src: "px" }) });
-      (L.ideas || []).forEach((I, ii) => (I.ex || []).forEach(x => out.push({ qid: n + "|E|ex:" + (ii + 1) + ":" + x.id, n, k: ii + 1, res: false, src: "plat" }))) }
+      (L.ideas || []).forEach((I, ii) => (I.ex || []).filter(okF).forEach(x => out.push({ qid: n + "|E|ex:" + (ii + 1) + ":" + x.id, n, k: ii + 1, res: false, src: "plat" }))) }
     return out;
   }
   function autoPick(B0, nq) { /* توزيع متوازن على الأفكار، والمحجوزة أولاً */
@@ -179,7 +181,7 @@
       <p class="small">الاختياري يُصحَّح تلقائياً (درجة لكل سؤال). المقالي يحله الطالب بالكتابة على الشاشة أو بتصوير دفتره، وتصحّحه أنت بالقلم الأحمر (${EP} درجات لكل سؤال).</p>
       </div>
       <div class="card"><div class="trow" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h3 style="margin:0">👁 معاينة الأسئلة <span id="qcnt" class="small"></span></h3>
-        <div class="trow"><button class="btn sm" id="qnew">🎲 اختيار جديد</button><label class="small"><input type="checkbox" id="qprac"> ضمّ أسئلة التدريب الاختيارية أيضاً</label></div></div>
+        <div class="trow"><button class="btn sm" id="qnew">🎲 اختيار جديد</button><label class="small"><input type="checkbox" id="qprac"> ضمّ أسئلة التدريب الاختيارية أيضاً</label><label class="small" title="يستبعد أسئلة الأشكال غير المألوفة ⭐ (الجذور واللوغاريتمات والكسرية...)"><input type="checkbox" id="qfam"> أشكال مألوفة فقط</label></div></div>
         <p class="small">كل الطلاب يحلون <b>نفس هذه الأسئلة</b>، بترتيب مختلف للأسئلة والاختيارات. يمكنك استبدال أي سؤال أو حذفه أو إضافة غيره.</p>
         <div id="qsel"><p class="empty">اختر الدروس أولاً.</p></div>
         <details id="qmore" open><summary>＋ أسئلة أخرى من نفس الدروس — اختر المصدر</summary>
@@ -227,6 +229,8 @@
       if (n < st[k].length) st[k] = st[k].slice(0, n); else { const B0 = (k === "e" ? ebank(lessons()) : bank(lessons(), st.prac)).filter(x => !st[k].includes(x.qid)); st[k] = st[k].concat(autoPick(B0, n - st[k].length)) } drawQ() });
     el.querySelector("#qnew").onclick = regen;
     el.querySelector("#qprac").onchange = e => { st.prac = e.target.checked; regen() };
+    el.querySelector("#qfam").onchange = e => { FAM = e.target.checked; regen() };
+    FAM = false;
     el.querySelector("#aback").onclick = () => { if (cls) location.href = "class.html#/c/" + cls + "/asg"; else drawList() };
     el.querySelector("#ago").onclick = async () => {
       const L = lessons(), er = el.querySelector("#aer"), q = st.m.concat(st.e);
@@ -287,7 +291,7 @@
     el.querySelectorAll(".egq").forEach(card => { const q = card.dataset.q, h = ess[q]; if (!h || !(window.Ink && Ink.toolbar)) return;
       let m = 0; for (const st of [].concat((h.ink && h.ink.s) || [], (rv[q] && rv[q].ink && rv[q].ink.s) || [])) for (let i = 1; i < st.p.length; i += 2) m = Math.max(m, st.p[i]);
       const fh = Math.max(320, Math.round(m + 110)); /* اللوح على قدر الكتابة، والزيادة بالزر */
-      const I = new Ink(card.querySelector(".gink"), { h: fh, bg: h.photo ? "plain" : "lines", color: "#c81e1e", w: 3.5 });
+      const I = new Ink(card.querySelector(".gink"), { h: fh, bg: h.photo ? "plain" : "grid", color: "#c81e1e", w: 3.5 });
       if (h.ink) I.setBase(h.ink.s || []); if (h.photo) I.setImage(h.photo);
       if (rv[q] && rv[q].ink) I.load(rv[q].ink.s || [], fh);
       I.h = Math.max(fh, I.h); I.resize();
