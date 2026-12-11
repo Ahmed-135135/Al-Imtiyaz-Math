@@ -265,9 +265,9 @@
       const r = await db().from("assignments").select("id,title,kind,lessons,opens_at,due_at,class_id,created_at").order("created_at", { ascending: false });
       if (r.error) { el.innerHTML = ""; return }
       const A = (r.data || []).filter(a => a.class_id === cid); /* اختبارات هذا الفصل فقط */
-      if (!A.length) { el.innerHTML = `<p class="empty">لا توجد اختبارات أو واجبات لهذا الفصل بعد.</p>`; return }
+      if (!A.length) { el.innerHTML = `<p class="empty">لا توجد اختبارات أو واجبات لهذا الفصل بعد.</p>`; cstu([], [], mem); return }
       const ids = A.map(a => a.id), codes = new Set(mem.map(m => m.code));
-      const sq = await db().from("assignment_subs").select("assignment_id,code,submitted_at,pending").in("assignment_id", ids);
+      const sq = await db().from("assignment_subs").select("assignment_id,code,submitted_at,pending,score,attempt").in("assignment_id", ids);
       const SB = (sq.data || []).filter(x => codes.has(x.code)), now = Date.now();
       const stt = a => { const o = new Date(a.opens_at || a.created_at).getTime(), d = new Date(a.due_at).getTime(); return now < o ? ["wait", "قادم"] : now <= d ? ["open", "مفتوح الآن"] : ["end", "انتهى"] };
       const left = a => { const h = (new Date(a.due_at).getTime() - now) / 36e5; return h < 1 ? "أقل من ساعة" : h < 24 ? Math.round(h) + " ساعة" : Math.round(h / 24) + " يوم" };
@@ -277,7 +277,20 @@
           <b>${esc(a.title || "")}</b><small>ينتهي ${fmt(a.due_at)}</small>
           <span class="cabar"><i style="width:${pc}%"></i></span><small>سلّم <b>${done}</b> من ${mem.length}${pend ? ` · <span class="capd">✍️ ${pend} ينتظر تصحيحك</span>` : ""}</small><span class="cact">${pend ? `<span class="btn sm primary cagr" data-g="${a.id}">✍️ صحّح (${pend})</span>` : ""}<span class="cago">افتح التفاصيل ‹</span></span></a>` }).join("")}</div>`;
       el.querySelectorAll(".cagr").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); location.href = "teacher.html#g/" + b.dataset.g });
-      const tp = SB.filter(x => x.pending && x.submitted_at).length, ic = document.querySelector('#cico [data-ct="asg"]'); if (ic && tp && !ic.querySelector(".cbdg")) ic.insertAdjacentHTML("beforeend", `<i class="cbdg">${tp}</i>`);
+      const tp = SB.filter(x => x.pending && x.submitted_at).length, ic = document.querySelector('#cico [data-ct="mem"]'); if (ic && tp && !ic.querySelector(".cbdg")) ic.insertAdjacentHTML("beforeend", `<i class="cbdg">${tp}</i>`);
+      { const e = $("#cspend"); if (e && tp) { e.hidden = false; e.textContent = tp } }
+      cstu(A, SB, mem);
+    }
+    /* جدول طلاب الفصل: آخر الاختبارات والمتوسط */
+    function cstu(A, SB, mem) {
+      const el = $("#cstu"); if (!el || !mem.length) return; const now = Date.now();
+      const AA = A.filter(a => new Date(a.opens_at || a.created_at).getTime() <= now).slice(0, 6).reverse();
+      const cl = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
+      el.innerHTML = `<div style="overflow-x:auto"><table class="cstbl"><thead><tr><th>الطالب</th><th>آخر الاختبارات والواجبات</th><th>المتوسط</th></tr></thead><tbody>${mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => {
+          const cells = AA.map(a => { const x = SB.filter(y => y.assignment_id === a.id && y.code === st.code && y.submitted_at).sort((p, q) => (q.attempt || 0) - (p.attempt || 0))[0], over = new Date(a.due_at).getTime() < now;
+            const t = esc(a.title); return x ? (x.pending ? `<i class="sq p" title="${t}: ينتظر تصحيحك">✍</i>` : `<i class="sq ${cl(x.score)}" title="${t}: ${x.score}%">${x.score}</i>`) : over ? `<i class="sq x" title="${t}: لم يسلّم">✗</i>` : `<i class="sq o" title="${t}: مفتوح"></i>` });
+          const sc = AA.map(a => SB.filter(y => y.assignment_id === a.id && y.code === st.code && y.submitted_at && !y.pending && y.score != null)[0]).filter(Boolean).map(x => x.score), avg = sc.length ? Math.round(sc.reduce((t, v) => t + v, 0) / sc.length) : null;
+          return `<tr><td>${kIc(st)}<b>${esc(st.name)}</b></td><td><span class="sqs">${cells.join("") || `<span class="small">لا يوجد</span>`}</span></td><td>${avg != null ? `<b class="sq2 ${cl(avg)}">${avg}%</b>` : "—"}</td></tr>` }).join("")}</tbody></table></div>`;
     }
     /* ---------- صفحة الفصل ---------- */
     async function classPage(cid) {
@@ -291,27 +304,32 @@
         asg: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 12.5l2.2 2.2 4.8-5"/>', msg: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/>' };
       const IC = { go: ["#3b82f6", "#1d4ed8"], brd: ["#a855f7", "#6d28d9"], mem: ["#f59e0b", "#c2410c"], asg: ["#22c55e", "#15803d"], msg: ["#14b8a6", "#0f766e"] };
       const gi = k => `<span class="gic" style="--a:${IC[k][0]};--b:${IC[k][1]}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IP[k]}</svg></span>`;
-      const T5 = [["go", "ابدأ الحصة", cur ? "من حيث توقفت" : "اختر الدرس"], ["brd", "الشروحات", BR.length ? BR.length + " محفوظ" : "لا يوجد بعد"], ["mem", "الطلاب", mem.length + " طالباً"], ["asg", "اختبار وواجب", "أرسل للفصل"], ["msg", "رسالة", "للطلاب"]];
+      const T5 = [["go", "ابدأ الحصة", cur ? "من حيث توقفت" : "اختر الدرس"], ["brd", "الشروحات", BR.length ? BR.length + " محفوظ" : "لا يوجد بعد"], ["mem", "طلابي", mem.length + " طالباً · اختبارات · رسائل"]];
       const lcard = ([n, t]) => { const isC = n === cur, isD = DONE.has(n);
         return `<a class="ccard ls ${isC ? "lcur" : isD ? "ldone" : ""}" href="#/s/${cid}/${n}/${isC && c.live_g != null ? c.live_g : 0}"><span class="ln">${n}</span><b>${esc(t)}</b><small>${isC ? "▶ نبدأ من هنا" + (c.live_g != null ? " — الفكرة " + (c.live_g + 1) : "") : isD ? "✓ تم شرحه" : "ابدأ الشرح"}</small></a>` };
       view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${cur ? ` · آخر حصة: الدرس ${esc(cur)}` : ""}</p></div>
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
-        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${gi(k)}<b>${t}</b><small ${k === "msg" ? 'id="ctmsg"' : ""}>${d}</small></button>`).join("")}</div>
+        <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
         <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
-        <div class="ctp" data-ct="mem" hidden><h3 class="sec">👥 طلاب الفصل (${mem.length}) <a class="small" href="#/m">تعديل</a> · <a class="small" href="teacher.html#s/f/${cid}">📈 تقدّمهم وتقارير أولياء الأمور</a></h3>
-        <div class="card cmemc">${mem.length ? mem.slice().sort((a, b) => a.name.localeCompare(b.name, "ar")).map(st => `<span class="cmc">${kIc(st)}${esc(st.name)}</span>`).join("") : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div>
-        </div><div class="ctp" data-ct="asg" hidden><h3 class="sec">📝 اختبار أو واجب لهذا الفصل</h3>
-        <div class="crow"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a></div><div id="casg" class="small">جارٍ التحميل…</div>
-        </div><div class="ctp" data-ct="msg" hidden><h3 class="sec">📢 رسائل للفصل</h3>
-        <div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
-          <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><span class="small">تصل لطلاب هذا الفصل فقط.</span></div><div id="plist"></div></div>
+        <div class="ctp" data-ct="mem" hidden>
+          <div class="cqa"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><button class="btn" id="cqmsg">📢 رسالة</button></div>
+          <div class="csub"><button data-cs="stu">👥 الطلاب (${mem.length})</button><button data-cs="asg">📝 الاختبارات والواجبات <i class="cbdg2" id="cspend" hidden></i></button><button data-cs="msg">📢 الرسائل</button></div>
+          <div class="csp" data-cs="stu"><div class="crow small"><a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
+            <div id="cstu">${mem.length ? `<p class="small">جارٍ التحميل…</p>` : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div></div>
+          <div class="csp" data-cs="asg" hidden><div id="casg" class="small">جارٍ التحميل…</div></div>
+          <div class="csp" data-cs="msg" hidden><div class="card"><textarea id="pbody" class="ptxt" rows="3" maxlength="2000" placeholder="اكتب رسالة لطلاب «${esc(c.name)}»، مثل: الحصة القادمة الأحد 5:30، أو: حلّوا واجب الدرس 4.3"></textarea>
+            <div class="crow"><button class="btn primary" id="psend">📢 أرسل للفصل</button><span class="small">تصل لطلاب هذا الفصل فقط.</span></div><div id="plist"></div></div></div>
         </div><div class="ctp" data-ct="brd" hidden><h3 class="sec">📘 شروحات هذا الفصل</h3><div id="cboards" class="small">جارٍ التحميل…</div></div>`;
       const showP = (k, scroll) => { view().querySelectorAll("#cico [data-ct]").forEach(x => x.classList.toggle("on", x.dataset.ct === k)); view().querySelectorAll(".ctp").forEach(p => p.hidden = p.dataset.ct !== k); S.cpanel = k;
         if (scroll) { const r = $("#cico").getBoundingClientRect(), top = scrollY + r.top - (document.querySelector(".bar") ? document.querySelector(".bar").offsetHeight + 8 : 8); window.scrollTo({ top, behavior: "smooth" }) } };
+      const showS = k => { view().querySelectorAll(".csub [data-cs]").forEach(x => x.classList.toggle("on", x.dataset.cs === k)); view().querySelectorAll(".csp").forEach(p => p.hidden = p.dataset.cs !== k); S.csub = k };
+      view().querySelectorAll(".csub [data-cs]").forEach(b => b.onclick = () => showS(b.dataset.cs));
+      $("#cqmsg").onclick = () => { showS("msg"); const t = $("#pbody"); t.focus(); t.scrollIntoView({ block: "center", behavior: "smooth" }) };
       view().querySelectorAll("#cico [data-ct]").forEach(b => b.onclick = () => showP(b.dataset.ct, true));
-      showP(S.cpanel && S.cpcls === cid ? S.cpanel : "go", false); S.cpcls = cid;
+      { let p0 = S.cpanel && S.cpcls === cid ? S.cpanel : "go"; if (p0 === "asg" || p0 === "msg") { S.csub = p0; p0 = "mem" } /* الروابط القديمة: #/c/الفصل/asg */
+        showP(p0, false); showS(S.csub && S.cpcls === cid ? S.csub : "stu") } S.cpcls = cid;
       casg(cid, mem);
       const cnt = (id, n) => { const e = $(id); if (e) { e.hidden = !n; e.textContent = n } };
       const drawPosts = async () => { const r = await db().from("class_posts").select("*").order("created_at", { ascending: false }); const el2 = $("#plist"); if (!el2) return;
