@@ -1214,12 +1214,7 @@ function renderMe() {
   const qz = Object.entries(P.quiz || {}).filter(([k]) => lessonOf(k.split("|")[0])).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 8);
   const qn = k => { try { const [n, t] = k.split("|"); return quizTitle(n, t[0], t.slice(1)) } catch (e) { return k } };
   let h = `<h1 class="pt">📊 تقريري</h1><p class="sub">مستواك الحقيقي في كل فكرة، وأخطاؤك التي تحتاج إعادة تدريب.</p>
-  <div class="wstats me4">
-    <div><b>${wk.days}</b><small>${wk.days === 1 ? "يوم تدريب" : "أيام تدريب"} هذا الأسبوع</small></div>
-    <div><b>${wk.min}</b><small>دقيقة هذا الأسبوع</small></div>
-    <div><b>${wk.ideas}</b><small>سؤالاً حللته صحيحاً</small></div>
-    <div><b>${acc == null ? "—" : acc + "%"}</b><small>دقّتك في الأسئلة المصحّحة آلياً (30 يوماً)</small></div>
-  </div>
+  <div class="card measg"><h2 style="margin:0 0 8px;font-size:1.15rem">📝 اختباراتي ودرجاتي</h2><div id="meAsg"><p class="small">جارٍ التحميل…</p></div></div>
   <div class="card errcard"><div class="trow"><h2>📕 دفتر الأخطاء <span class="errb">${E.length}</span></h2><span class="tsp"></span>${E.length ? `<button class="btn primary" onclick="location.hash='#/w'">🔁 أعد التدريب على أخطائي</button>` : ""}</div>
     <p class="sub" style="margin:4px 0 8px">كل سؤال تخطئ فيه يبقى هنا حتى تحلّ صحيحاً مرتين في يومين مختلفين على نفس الفكرة. ستأتيك <b>أسئلة جديدة</b> من نفس الفكرة، لا نفس السؤال.</p>
     ${E.length ? Object.entries(byL).map(([n, a]) => `<div class="elgrp"><b>الدرس ${n}: ${esc(lessonOf(n).t)}</b>${a.map(x => `<button class="erow" onclick="location.hash='#/w/${encodeURIComponent(x.k)}'"><span class="ek">${x.kind.startsWith("quiz") ? "📝" : x.kind === "exam" ? "🎓" : x.kind === "mz" ? "📒" : x.kind === "book" ? "📖" : "🎯"}</span><span class="et">${esc(errTitle(x))}${x.miss > 1 ? ` <small class="emiss">أخطأت ${x.miss} مرات</small>` : ""}</span>${dots(x)}<span class="go">‹</span></button>`).join("")}</div>`).join("")
@@ -1237,6 +1232,20 @@ function renderMe() {
   if (qz.length) h += `<div class="card"><h2 style="margin:0 0 8px">📝 آخر نتائج الاختبارات القصيرة</h2>${qz.map(([k, q]) => { const N = QCFG[k.split("|")[1][0]] ? QCFG[k.split("|")[1][0]].n : 0;
     return `<div class="qzrow"><span>${esc(qn(k))}</span><span class="sc2 ${q.pass ? "g" : "r"}">آخر ${q.last}${N ? "/" + N : ""} · الأفضل ${q.best}</span></div>` }).join("")}</div>`;
   view().innerHTML = h;
+  meAsg();
+}
+/* الاختبارات والواجبات التي حلّها الطالب ودرجته فيها */
+async function meAsg() {
+  const el = $("#meAsg"); if (!el) return;
+  if (!asgOK()) { el.innerHTML = `<p class="small">تظهر هنا الاختبارات والواجبات بعد أن يضيفك الأستاذ إلى فصلك.</p>`; return }
+  const L = await asgFetch(true); if (!$("#meAsg")) return;
+  const D = (L || []).map(a => { const S = (a.subs || []).filter(x => x.submitted_at); return { a, x: S[S.length - 1], n: S.length } }).filter(z => z.x)
+    .sort((p, q) => String(q.x.submitted_at).localeCompare(String(p.x.submitted_at)));
+  if (!D.length) { el.innerHTML = `<p class="small">لم تحلّ أي اختبار أو واجب بعد.</p>`; return }
+  const cl = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
+  el.innerHTML = `<div class="mea">${D.map(({ a, x, n }) => { const sc = x.score, wait = x.pending ? "✍️ ينتظر تصحيح الأستاذ" : sc == null ? (a.kind === "test" ? "⏳ تظهر الدرجة بعد انتهاء الموعد" : "⏳ تظهر بعد التصحيح") : "";
+    return `<a class="mear" href="#/as"><span class="meak">${a.kind === "test" ? "📝" : "📚"}</span><span class="meat"><b>${esc(a.title)}</b><small>${a.kind === "test" ? "اختبار" : "واجب"} · ${fmtDT(x.submitted_at)}${n > 1 ? " · المحاولة " + n : ""}${x.late ? " · متأخر" : ""}</small></span>
+      ${wait ? `<span class="meas w">${wait}</span>` : `<span class="meas ${cl(sc)}">${sc}%</span>`}</a>` }).join("")}</div>`;
 }
 /* ---------- تثبيت التطبيق على أي جهاز ---------- */
 let deferredPrompt = null;
@@ -1603,12 +1612,12 @@ async function renderAsgList() {
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const L = await asgFetch(true);
   const K = { open: ["🟢 متاح الآن", "ابدأ"], doing: ["⏳ بدأته ولم تسلّمه", "أكمل"], late: ["⏰ انتهى الموعد — تستطيع التسليم متأخراً", "ابدأ"], retake: ["🔁 سمح لك الأستاذ بإعادته", "أعد الاختبار"], sent: ["✅ سلّمته — النتيجة بعد الموعد", ""], result: ["📊 النتيجة متاحة", "اعرض النتيجة"], missed: ["❌ فاتك هذا الاختبار", ""] };
-  const card = a => { const st = asgState(a), k = K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
+  const card = a => { const st = asgState(a), hw = a.kind !== "test", lastS = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0], k = st === "sent" && hw ? (lastS && lastS.pending ? ["✍️ سلّمته — ينتظر تصحيح الأستاذ", ""] : lastS && lastS.score != null ? ["✅ صُحّح واجبك — الحل يظهر بعد الموعد", ""] : K[st]) : K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
     return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
       <div class="small">${a.nq} أسئلة${a.minutes ? " · المدة " + a.minutes + " دقيقة" : ""} · ${st === "open" || st === "doing" ? "آخر موعد" : "الموعد"}: ${fmtDT(a.due_at)}</div>
       <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="location.hash='#/as/${a.id}'">${k[1]}</button>` : ""}</div>` };
   const now = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), rest = L.filter(a => !now.includes(a));
-  view().innerHTML = `<h1 class="pt">📝 اختباراتي وواجباتي</h1><p class="sub">ما يرسله لك الأستاذ. لكل اختبار محاولة واحدة، وتظهر النتيجة والحل للجميع بعد انتهاء الموعد.</p>
+  view().innerHTML = `<h1 class="pt">📝 اختباراتي وواجباتي</h1><p class="sub">ما يرسله لك الأستاذ. لكل اختبار محاولة واحدة ونتيجته بعد انتهاء الموعد، ودرجة الواجب تظهر بعد تصحيحه.</p>
     ${now.length ? `<h3 class="sec">المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="card"><p class="empty">لا يوجد مطلوب الآن ✓</p></div>`}
     ${rest.length ? `<h3 class="sec">السابقة</h3>${rest.map(card).join("")}` : ""}`;
 }
@@ -1679,7 +1688,7 @@ async function renderAsg(id) {
     <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b>${nE ? ` — منها <b>${nE} مقالي</b>` : ""}</li>${nE ? `<li>✍️ السؤال المقالي: اكتب حلك على الشاشة بالقلم أو بإصبعك، أو اكتبه في دفترك وصوّره. يصحّحه الأستاذ ويضع درجته (${ASG_EP} درجات لكل سؤال مقالي).</li>` : ""}${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
       <li>آخر موعد: <b>${fmtDT(a.due_at)}</b>${st === "late" ? " <span class='err'>(انتهى — سيُسجَّل تسليمك متأخراً)</span>" : ""}</li>
       <li>${st === "retake" ? "هذه محاولتك الثانية التي سمح بها الأستاذ." : "محاولة واحدة فقط."} تستطيع التنقل بين الأسئلة وتغيير إجابتك قبل التسليم.</li>
-      <li>النتيجة والحل تظهر لك <b>بعد انتهاء الموعد</b>.</li></ul>
+      <li>${a.kind === "test" ? "النتيجة والحل تظهر لك <b>بعد انتهاء الموعد</b>." : "درجتك تظهر <b>بعد التصحيح</b>، والحل بعد انتهاء الموعد."}</li></ul>
     <div class="pp-act"><button class="btn primary lg" id="asgo">${st === "doing" ? "أكمل ⬅" : "ابدأ ⬅"}</button></div></div>`;
   $("#asgo").onclick = async () => {
     const b = $("#asgo"); b.disabled = true; b.textContent = "…";
@@ -1736,7 +1745,7 @@ async function asgSend(auto) {
   for (let k = 0; k < 4; k++) {
     try { const { data, error } = await B.sb.rpc("assign_submit", { p_code: B.student.code, p_id: Z.a.id, p_answers: Z.ans, p_correct: correct, p_total: M.length + ASG_EP * nE });
       if (!error && data && data.ok) { try { localStorage.removeItem(Z.key); localStorage.removeItem(Z.key + "_e") } catch (e) {} ASG.cur = null; ASG.list = null;
-        view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
+        view().innerHTML = `<div class="card glocked"><div class="gl-ic">✅</div><h1 class="pt">تم التسليم</h1><p>وصل ${Z.a.kind === "test" ? "اختبارك" : "واجبك"} إلى الأستاذ.<br>${Z.a.kind === "test" ? `النتيجة والحل تظهر لك بعد انتهاء الموعد: <b>${fmtDT(Z.a.due_at)}</b>.` : nE ? "درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية، والحل بعد انتهاء الموعد." : `درجتك: <b>${M.length ? Math.round(100 * correct / M.length) : 0}%</b> (${correct} من ${M.length}) — والحل يظهر بعد انتهاء الموعد.`}</p><div class="pp-act"><a class="btn primary lg" href="#/as">اختباراتي وواجباتي</a></div></div>`; return }
       if (data && data.err === "nosub") break } catch (e) {}
     await new Promise(r => setTimeout(r, 1500));
   }
@@ -1747,7 +1756,9 @@ async function asgResult(a) {
   setBar(a.title, "#/as");
   let r; try { r = await B.sb.rpc("assign_result", { p_code: B.student.code, p_id: a.id }) } catch (e) { r = {} }
   const d = r && r.data;
-  if (!d || d.locked) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">⏳</div><h1 class="pt">${esc(a.title)}</h1><p>${(a.subs || []).some(x => x.submitted_at) ? "سلّمته ✓ " : ""}النتيجة والحل تظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
+  if (!d || d.locked) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">${a.kind !== "test" && (a.subs || []).some(x => x.score != null) ? "✅" : "⏳"}</div><h1 class="pt">${esc(a.title)}</h1>${(() => { const ls = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0];
+      if (a.kind !== "test" && ls) return ls.pending ? `<p>سلّمته ✓ — درجتك تظهر بعد أن يصحّح الأستاذ الأسئلة المقالية.</p>` : ls.score != null ? `<div class="asgscore"><div><b>${ls.score}%</b><small>درجتك في الواجب</small></div></div><p>الحل يظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p>` : `<p>سلّمته ✓</p>`;
+      return `<p>${ls ? "سلّمته ✓ " : ""}النتيجة والحل تظهر بعد انتهاء الموعد: <b>${fmtDT(a.due_at)}</b>.</p>` })()}<div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
   const subs = d.subs || [];
   if (!subs.length) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">❌</div><h1 class="pt">${esc(a.title)}</h1><p>لم تحل هذا ${a.kind === "test" ? "الاختبار" : "الواجب"}.</p><div class="pp-act"><a class="btn lg" href="#/as">رجوع</a></div></div>`; return }
   const S = subs[subs.length - 1];

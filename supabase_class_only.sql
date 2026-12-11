@@ -1,6 +1,7 @@
 -- الامتياز v196 — كل فصل لطلابه فقط
 -- الطالب يرى اختبارات وواجبات فصله فقط.
 -- الاختبارات القديمة التي أُرسلت «لكل الطلاب» لا تظهر له إلا إن كان قد حلّها (لتبقى نتيجته ظاهرة).
+-- v198: درجة الواجب تظهر للطالب بعد التصحيح مباشرة (الاختياري فوراً، والمقالي بعد تصحيح الأستاذ) — والاختبار بعد انتهاء الموعد كما هو.
 -- نفّذه مرة واحدة في Supabase ← SQL Editor ← Run.
 
 create or replace function public.my_assignments(p_code text)
@@ -14,7 +15,7 @@ begin
     select a.id, a.kind, a.title, a.lessons, a.nq, a.minutes, a.opens_at, a.due_at, a.qids, now() as now,
       (p_code = any(a.retake_codes)) as retake,
       (select json_agg(json_build_object('attempt', s.attempt, 'started_at', s.started_at, 'submitted_at', s.submitted_at,
-                'score', case when now() > a.due_at and not s.pending then s.score end, 'pending', s.pending, 'late', s.late) order by s.attempt)
+                'score', case when (a.kind = 'hw' or now() > a.due_at) and not s.pending then s.score end, 'pending', s.pending, 'late', s.late) order by s.attempt)
          from public.assignment_subs s where s.assignment_id = a.id and s.code = p_code) as subs
     from public.assignments a
     where ((cid is not null and a.class_id = cid)

@@ -1500,5 +1500,11 @@ body.sidecol .sd-theme .st{display:none}
 .qlayout #wcard{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;border-top:1.5px dashed var(--line)}
 .qlayout #wcard .wtitle{margin-top:0}}
 @media (max-width:560px){.qtools .lhome span{display:none}.qtools .tlabel b{white-space:nowrap}}
+/* v197 — تقريري: الاختبارات المحلولة ودرجاتها */
+.mea{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.mear{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;background:var(--soft,#f8fafc);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.meak{font-size:1.4rem}.meat{flex:1;min-width:0;display:flex;flex-direction:column}.meat b{font-size:.98rem}.meat small{color:var(--mute);font-size:.78rem}
+.meas{font-weight:900;font-size:1.15rem;border-radius:12px;padding:4px 10px;white-space:nowrap}.meas.g{background:#dcfce7;color:#166534}.meas.y{background:#fef3c7;color:#92400e}.meas.r{background:#fee2e2;color:#991b1b}
+.meas.w{font-size:.75rem;font-weight:800;background:#f1f5f9;color:#64748b;white-space:normal;max-width:120px;text-align:center}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
