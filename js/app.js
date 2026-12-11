@@ -375,7 +375,7 @@ async function logout() {
   if (B.student && B.student.teacher) { try { sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "teacher.html"; return }
   await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
 const TMODE = () => !!(B.student && B.student.teacher);
-function teacherBanner() { return TMODE() ? `<div class="tbanner"><span>👨‍🏫 <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a><a class="btn sm" href="class.html">✍️ الفصل الذكي</a></div>` : "" }
+function teacherBanner() { return TMODE() ? `<div class="tbanner"><span><img class="emi" src="icons/teacher.webp" alt=""> <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a><a class="btn sm" href="class.html">✍️ الفصل الذكي</a></div>` : "" }
 function setLast(label) { P.last = { h: location.hash, label, t: Date.now() }; saveP() }
 
 

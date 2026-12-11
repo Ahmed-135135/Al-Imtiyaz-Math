@@ -699,7 +699,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
       if (S.page !== "home") return; /* انتقل الطالب لصفحة أخرى أثناء التحميل */
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
-      view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85">🏫 فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
+      view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85"><img class="emi" src="icons/smart.webp" alt=""> فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
           : lv.mode === "teach" && G ? `<div class="card livec"><span class="live">● الحصة الآن</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><p>تابع الشرح، وسيظهر لك التدريب هنا تلقائياً عندما يرسله الأستاذ.</p></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}

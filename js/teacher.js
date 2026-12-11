@@ -21,7 +21,7 @@ function sbTeacher() {
   sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else location.replace("index.html?login=t") });
   function loginForm(err) {
     $("#out").hidden = true; 
-    view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt">👨‍🏫 دخول المعلم</h1>
+    view.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h1 class="pt"><img class="emi" src="icons/teacher.webp" alt=""> دخول المعلم</h1>
       <form id="tf"><label class="small">البريد الإلكتروني</label><input class="inp" id="em" type="email" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
       <label class="small" style="margin-top:8px;display:block">كلمة المرور</label><div class="pwrap"><input class="inp" id="pw" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور"><img class="eyi" src="icons/e/eye.webp" alt=""></button></div>
       <div class="err" id="er">${esc(err || "")}</div><button class="btn primary block lg" id="tb" style="margin-top:8px">دخول</button></form>
