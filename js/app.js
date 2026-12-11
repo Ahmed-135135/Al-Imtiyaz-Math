@@ -434,14 +434,14 @@ function renderLogin(err) {
   const wantT = /[?&]login=t/.test(location.search);
   try { const t = JSON.parse(localStorage.getItem("imz-teacher-auth") || "null"); if (!wantT && !err && t && (t.access_token || t.refresh_token || t.currentSession)) { location.replace("teacher.html"); return } } catch (e) {}
   $("#bar").hidden = true; curLesson = null;
-  view().innerHTML = `<div class="login">
+  view().innerHTML = `<div class="login lx"><div class="lxbg" aria-hidden="true">${["∫", "π", "Σ", "√", "dx", "∞", "lim", "f′", "e^x", "Δ", "θ", "∂"].map((t, i) => `<span style="--i:${i}">${t}</span>`).join("")}</div>
     <img src="icons/icon-192.png" alt="">
     <h1>${esc(C.appName)}</h1>
     <div class="t2">${esc(C.teacher)}</div>
     <div class="t3">${esc(C.grade)}</div>
     <div class="lstats" id="lstats" hidden></div>
     <form id="lf" autocomplete="off">
-      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">طالب</button><button type="button" data-role="t" role="tab">معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
+      ${B.hasSB ? `<div class="roles" role="tablist"><button type="button" class="on" data-role="s" role="tab">🎓 طالب</button><button type="button" data-role="t" role="tab">👨‍🏫 معلم</button></div><h2 class="lttl" id="lttl">تسجيل دخول الطالب</h2>` : ""}
       <div id="lstu">${B.hasSB ? `<div id="sph"><label for="sphone">رقم جوالك</label>
         <input id="sphone" class="codein tin" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 55123456">
         <label for="spin" style="margin-top:8px">رمزك السري (4 أرقام)</label>
@@ -455,10 +455,12 @@ function renderLogin(err) {
       <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور">👁</button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
-      ${B.hasSB ? `<div id="sreg" class="lnew">ليس لديك حساب؟ <button type="button" class="lnk" onclick="renderRegister()">سجّل الآن</button></div>
-      <button type="button" class="gtile" id="toguest"><span class="gti">👤</span><span><b>دخول الضيف</b><small>باسمك فقط، بدون رقم جوال أو رمز سري</small></span></button>
+      ${B.hasSB ? `<div id="sreg" class="lnew2"><button type="button" class="lxreg" onclick="renderRegister()">✨ طالب جديد؟ <b>أرسل طلب تسجيل</b></button></div>
+      ${B.LS.get("imz_guest", null) ? `<button type="button" class="lnk lxg" id="toguest">👤 دخول الضيف من هذا الجهاز</button>` : ""}
       <div class="lfoot"><button type="button" class="lnk" id="toteach">👨‍🏫 دخول المعلم</button><span>·</span><button type="button" class="lnk" id="tocode">لديّ رمز من الأستاذ</button></div>` : ""}
     </form>
+    <div class="lxtag">كل فكرة تتقنها خطوة نحو الامتياز ✨</div>
+    <div class="lxfeat"><span><i>💡</i>أفكار متدرجة</span><span><i>✍️</i>حل وتصحيح</span><span><i>📊</i>متابعة وتقارير</span></div>
     ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
   let role = "s", smode = B.hasSB ? "phone" : "code";
@@ -476,7 +478,7 @@ function renderLogin(err) {
   if ($("#tocode")) $("#tocode").onclick = () => { smode = smode === "code" ? "phone" : "code"; $("#sph").hidden = smode === "code"; $("#scode").hidden = smode !== "code"; $("#tocode").textContent = smode === "code" ? "الدخول برقم الجوال" : "لديّ رمز دخول من الأستاذ"; $("#lerr").textContent = "" };
   if ($("#peye")) $("#peye").onclick = () => { const i = $("#tpass"); i.type = i.type === "password" ? "text" : "password"; $("#peye").textContent = i.type === "password" ? "👁" : "🙈" };
   document.querySelectorAll(".roles [data-role]").forEach(r => r.onclick = () => {
-    role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r));
+    role = r.dataset.role; document.querySelectorAll(".roles [data-role]").forEach(x => x.classList.toggle("on", x === r)); $("#lf").classList.toggle("lft", role === "t");
     $("#lstu").hidden = role !== "s"; $("#ltea").hidden = role !== "t"; $("#lerr").textContent = ""; if ($("#sreg")) $("#sreg").hidden = role !== "s";
     $("#lbtn").textContent = role === "t" ? "دخول لوحة المعلم" : "دخول"; (role === "t" ? $("#temail") : smode === "code" ? $("#code") : $("#sphone")).focus();
     if ($("#lttl")) $("#lttl").textContent = role === "t" ? "دخول المعلم" : "تسجيل دخول الطالب";
@@ -520,7 +522,7 @@ function renderGuest(msg) {
   $("#bar").hidden = true;
   const g = B.LS.get("imz_guest", null);
   if (g) {
-    view().innerHTML = `<div class="login"><div class="gl-ic">👤</div><h1>دخول الضيف</h1>
+    view().innerHTML = `<div class="login lx"><div class="lxbg" aria-hidden="true">${["∫", "π", "Σ", "√", "dx", "∞", "lim", "f′", "e^x", "Δ", "θ", "∂"].map((t, i) => `<span style="--i:${i}">${t}</span>`).join("")}</div><div class="gl-ic">👤</div><h1>دخول الضيف</h1>
       <div class="card gwait"><p>مرحباً <b>${esc(g.name)}</b> 👋</p><p>⏳ طلبك وصل إلى الأستاذ. ستدخل المنصة من هذا الجهاز بعد موافقته.</p>
       <div class="err" id="gerr">${msg ? esc(msg) : ""}</div>
       <button class="btn primary block lg" id="gchk">🔄 ادخل الآن</button>
@@ -535,6 +537,8 @@ function renderGuest(msg) {
     clearInterval(renderGuest._t); renderGuest._t = setInterval(() => { if (!$("#gchk")) return clearInterval(renderGuest._t); go(true) }, 20000);
     return;
   }
+  /* لم يعد هناك طلب دخول كضيف: كل الطلاب يسجّلون، والأستاذ يختار الصفة */
+  return renderLogin(msg || "");
   view().innerHTML = `<div class="login"><div class="gl-ic">👤</div><h1>دخول الضيف</h1><div class="t2">${esc(C.teacher)}</div>
     <form id="gf" autocomplete="off" class="card"><label for="gname">اكتب اسمك</label><input id="gname" class="codein tin" maxlength="60" placeholder="مثال: أحمد علي">
     <p class="sub" style="font-size:.85rem">بدون رقم جوال أو رمز سري. يصل اسمك إلى الأستاذ، وبعد موافقته تدخل من هذا الجهاز ويُفتح لك ثلث محتوى المنصة.</p>
@@ -551,7 +555,7 @@ function renderGuest(msg) {
 /* ---------- تسجيل طالب جديد (ينتظر موافقة الأستاذ) ---------- */
 function renderRegister() {
   $("#bar").hidden = true;
-  view().innerHTML = `<div class="login">
+  view().innerHTML = `<div class="login lx"><div class="lxbg" aria-hidden="true">${["∫", "π", "Σ", "√", "dx", "∞", "lim", "f′", "e^x", "Δ", "θ", "∂"].map((t, i) => `<span style="--i:${i}">${t}</span>`).join("")}</div>
     <img src="icons/icon-192.png" alt="">
     <h1>${esc(C.appName)}</h1>
     <div class="t2">${esc(C.teacher)}</div>
@@ -579,7 +583,7 @@ function renderRegister() {
     b.disabled = true; b.textContent = "جارٍ الإرسال…";
     try {
       await B.register(name, ph, pa, pin);
-      view().innerHTML = `<div class="login"><img src="icons/icon-192.png" alt=""><h1>✅ تم إرسال طلبك</h1>
+      view().innerHTML = `<div class="login lx"><img src="icons/icon-192.png" alt=""><h1>✅ تم إرسال طلبك</h1>
         <p class="sub" style="text-align:center;line-height:1.9">شكراً ${esc(name.split(/\s+/)[0])}! طلبك الآن عند الأستاذ للمراجعة.<br>بعد الموافقة ادخل برقم جوالك <b class="ltr">${esc(B.normPhone(ph))}</b> ورمزك السري.</p>
         <button class="btn primary block lg" onclick="renderLogin()">العودة لصفحة الدخول</button></div>`;
     } catch (x) {

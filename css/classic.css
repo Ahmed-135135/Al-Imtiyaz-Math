@@ -1579,5 +1579,36 @@ body.sidecol .sd-theme .st{display:none}
 .bar-out{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:1px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;padding:4px 9px;font-size:1.05rem;cursor:pointer;margin-inline-start:6px}
 .bar-out small{font-size:.62rem;font-weight:700}
 @media(max-width:560px){.ugrid{grid-template-columns:1fr 1fr;gap:8px}.utile{padding:10px}.utile b{font-size:.88rem}.utile small{font-size:.72rem}.utile .unum{min-width:34px;height:34px}.ustrip .usc{width:100%;align-items:center}}
+/* v214: صفحة الدخول بألوان الشعار (ثابتة في الشكلين) */
+.login.lx{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:calc(100dvh - 20px);max-width:none;padding:18px 12px 26px;color:#fff;isolation:isolate}
+.login.lx::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(1200px 600px at 85% -10%,rgba(245,196,81,.28),transparent 60%),radial-gradient(900px 500px at 0% 110%,rgba(190,24,93,.45),transparent 60%),linear-gradient(150deg,#2e0b4f 0%,#4c1060 40%,#7f1d3a 100%)}
+.login.lx .lxbg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.login.lx .lxbg span{position:absolute;font-family:"Times New Roman",serif;font-style:italic;font-weight:700;color:rgba(255,255,255,.07);font-size:calc(2.2rem + (var(--i) * 3 % 5) * .6rem);top:calc((var(--i) * 37 % 92) * 1%);left:calc((var(--i) * 53 % 90) * 1%);transform:rotate(calc((var(--i) * 23 % 40 - 20) * 1deg))}
+.login.lx>img{width:118px;height:118px;border-radius:28px;box-shadow:0 0 0 3px rgba(245,196,81,.55),0 0 34px rgba(245,196,81,.45),0 14px 30px rgba(0,0,0,.35)}
+.login.lx h1{margin:16px 0 0;color:#fff;font-size:1.85rem;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.login.lx .t2{color:#f5c451;font-weight:800;font-size:1.1rem}
+.login.lx .t3{color:rgba(255,255,255,.75);margin-bottom:14px}
+.login.lx .gl-ic{font-size:3rem}
+.login.lx form,.login.lx .card{color:#1e293b;background:#fff;border-radius:22px;box-shadow:0 20px 50px rgba(20,0,30,.35);padding:20px;width:min(100%,380px);border-top:4px solid #f5c451;transition:background .25s}
+.login.lx .roles{background:#f3eef7}
+.login.lx .roles button.on{background:linear-gradient(135deg,#5b21b6,#9d174d);color:#fff;box-shadow:0 4px 12px rgba(91,33,182,.35)}
+.login.lx .lttl{color:#4c1060}
+.login.lx #lbtn,.login.lx #rbtn{background:linear-gradient(135deg,#5b21b6,#9d174d);border:0;color:#fff;box-shadow:0 8px 18px rgba(124,29,90,.35)}
+.login.lx form.lft{background:#1e1b2e;color:#f1f5f9;border-top-color:#94a3b8}
+.login.lx form.lft label,.login.lx form.lft .lttl{color:#e2e8f0}.login.lx form.lft .roles{background:#2d2a40}.login.lx form.lft .roles button{color:#cbd5e1}
+.login.lx form.lft .roles button.on{background:linear-gradient(135deg,#334155,#0f172a);color:#fff}
+.login.lx form.lft #lbtn{background:linear-gradient(135deg,#475569,#0f172a)}
+.login.lx form.lft .codein{background:#2d2a40;color:#fff;border-color:#475569}
+.login.lx .lnew2{margin-top:12px}
+.login.lx .lxreg{width:100%;border:2px dashed #c4b5fd;background:#faf5ff;color:#5b21b6;border-radius:14px;padding:11px;font:inherit;font-size:.95rem;cursor:pointer}
+.login.lx .lxreg b{color:#9d174d}
+.login.lx .lxg{display:block;margin:10px auto 0}
+.login.lx .lxtag{margin-top:16px;color:#fde68a;font-weight:800;font-size:1rem}
+.login.lx .lxfeat{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.login.lx .lxfeat span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;backdrop-filter:blur(4px)}
+.login.lx .lstats span{color:#fff}
+.login.lx .demo{color:#7c2d12}
+@media (max-width:420px){.login.lx h1{font-size:1.5rem}.login.lx>img{width:96px;height:96px}}
+@media (orientation:landscape) and (max-height:520px){.login.lx>img{width:64px;height:64px}.login.lx h1{margin-top:6px;font-size:1.3rem}}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

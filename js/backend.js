@@ -91,7 +91,7 @@
       if (error) throw new Error(/fetch|network/i.test(error.message || "") ? "offline" : "server");
       const st = data && data.status;
       if (st !== "approved") throw new Error(st || "server");
-      B.student = { uid: data.code, code: data.code, name: data.name, reg: 1 };
+      B.student = { uid: data.code, code: data.code, name: data.name, reg: 1 }; if (data.kind === "guest") B.student.guest = 1;
       if (remember === false) { try { sessionStorage.setItem("imz_session", JSON.stringify(B.student)) } catch (e) {} LS.del("imz_session") } else LS.set("imz_session", B.student);
       LS.del("imz_reg");
       setTimeout(() => B.flush(), 1500);
@@ -117,7 +117,12 @@
     async checkStatus() {
       if (!sb || !B.student || !B.student.reg) return;
       try { const { data, error } = await sb.rpc("student_status", { p_code: B.student.code });
-        if (!error && data && data !== "approved") { await B.logout(); LS.set("imz_kicked", data); location.reload() } } catch (e) {}
+        if (!error && data && data !== "approved") { await B.logout(); LS.set("imz_kicked", data); location.reload(); return } } catch (e) {}
+      /* صفة الطالب (طالب/هدية/ضيف) يغيّرها المعلم في أي وقت: نحدّثها عند فتح المنصة */
+      try { const { data, error } = await sb.rpc("student_kind", { p_code: B.student.code });
+        if (!error && data && data.kind) { const g = data.kind === "guest" ? 1 : 0; if (!!B.student.guest !== !!g) { if (g) B.student.guest = 1; else delete B.student.guest;
+          if (LS.get("imz_session", null)) LS.set("imz_session", B.student); else try { sessionStorage.setItem("imz_session", JSON.stringify(B.student)) } catch (e) {}
+          location.reload() } } } catch (e) {}
     },
 
     async login(code) {
