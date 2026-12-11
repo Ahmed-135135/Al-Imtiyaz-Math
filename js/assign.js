@@ -322,13 +322,19 @@
         const v = x.answers ? x.answers[q] : null; if (v == null || !(it.o[v] && it.o[v].ok)) { m.w++; m.who.push(st.name) } }) });
     return Object.values(M).sort((x, y) => y.w / y.n - x.w / x.n || y.w - x.w);
   }
-  function ansHtml(a, x) { /* إجابات طالب: كل سؤال، اختياره، والصحيح */
+  function ansHtml(a, x) { /* إجابات طالب: كل سؤال وحده — إن تعثّر سؤال تظهر الأسئلة الباقية */
     if (!x || !x.qids) return `<p class="small">لا تتوفر تفاصيل الإجابات لهذا التسليم.</p>`;
-    return `<div class="ansl">${x.qids.map((q, k) => { const it = itemOf(q); if (!it) return "";
-      if (isE(q)) { const rv = x.review && x.review[q]; return `<div class="ansi"><b>${k + 1}</b><span class="ansq">✍️ مقالي · ${esc(ideaName(q))}</span><span class="ansv ${x.pending ? "" : rv && rv.sc === EP ? "ok" : rv && rv.sc ? "half" : "no"}">${x.pending ? "⏳ ينتظر تصحيحك" : (rv ? rv.sc : 0) + " من " + EP}</span></div>` }
-      const v = x.answers ? x.answers[q] : null, ok = v != null && it.o[v] && it.o[v].ok, ci = it.o.findIndex(o => o.ok);
-      return `<div class="ansi"><b>${k + 1}</b><span class="ansq">${it.q}</span><span class="ansv ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${v == null ? "لم يُجب" : "اختار: \\(" + it.o[v].t + "\\)"}${ok ? "" : ` · الصحيح: \\(${it.o[ci].t}\\)`}</span></div>` }).join("")}</div>`;
+    return `<div class="ansl">${x.qids.map((q, k) => { try { const it = itemOf(q); if (!it) return `<div class="ansi"><b>${k + 1}</b><span class="ansq small">سؤال غير متوفر في المنصة الآن</span></div>`;
+      if (isE(q)) { const rv = x.review && x.review[q]; return `<div class="ansi"><b>${k + 1}</b><span class="ansq">✍️ مقالي · ${esc(ideaName(q))}<span class="ansqq">${it.q || ""}</span></span><span class="ansv ${x.pending ? "" : rv && rv.sc === EP ? "ok" : rv && rv.sc ? "half" : "no"}">${x.pending ? "⏳ ينتظر تصحيحك" : (rv ? rv.sc : 0) + " من " + EP}</span></div>` }
+      const v = x.answers ? x.answers[q] : null, O = it.o || [], ok = v != null && O[v] && O[v].ok, ci = O.findIndex(o => o.ok);
+      const ch = v == null ? "لم يُجب" : O[v] ? "اختار: \\(" + O[v].t + "\\)" : "اختار: —", cr = ci >= 0 ? "الصحيح: \\(" + O[ci].t + "\\)" : "";
+      return `<div class="ansi"><b>${k + 1}</b><span class="ansq">${it.q}</span><span class="ansv ${ok ? "ok" : "no"}">${ok ? "✓ " + ch : "✗ " + ch + (cr ? ` <i class="ansc">${cr}</i>` : "")}</span></div>` } catch (e) { return `<div class="ansi"><b>${k + 1}</b><span class="ansq small">تعذّر عرض هذا السؤال</span></div>` } }).join("")}</div>`;
   }
+  /* نتيجة كل سؤال لطالب: ✓ / ✗ / درجة المقالي */
+  function qMarks(a, x) { return (x.qids || a.qids || []).map((q, k) => { let c = "no", t = "✗";
+      try { if (isE(q)) { const rv = x.review && x.review[q]; if (x.pending) { c = "pe"; t = "⏳" } else { const v = rv && rv.sc || 0; c = v === EP ? "ok" : v ? "half" : "no"; t = v + "/" + EP } }
+        else { const it = itemOf(q), v = x.answers ? x.answers[q] : null; if (it && v != null && it.o[v] && it.o[v].ok) { c = "ok"; t = "✓" } } } catch (e) {}
+      return `<span class="qm ${c}" title="س${k + 1}"><small>س${k + 1}</small>${t}</span>` }).join("") }
   function remindMsg(a, names) {
     return ["🔔 *تذكير:* " + (a.kind === "test" ? "الاختبار" : "الواجب") + " «" + a.title + "»", "لم يسلّم بعد: " + names.join("، "), "⏳ آخر موعد " + fmt(a.due_at),
       "تجده في المنصة ← «📝 اختباراتي وواجباتي»:", new URL("./", location.href).href].join("\n");
@@ -342,8 +348,7 @@
     const info = T.map(st => { const S = subsOf(a, st.code), done = S.filter(x => x.submitted_at), open = S.find(x => !x.submitted_at), last = done[done.length - 1] || null;
       return { st, done, open, last } });
     const DN = info.filter(x => x.last), NO = info.filter(x => !x.last), PE = DN.filter(x => x.last.pending);
-    const LOW = DN.filter(x => !x.last.pending && x.last.score != null && x.last.score < 50);
-    const NEED = PE.concat(LOW.filter(x => !PE.includes(x)));
+    const NEED = PE;
     const sc = DN.filter(x => !x.last.pending && x.last.score != null).map(x => x.last.score), avg = sc.length ? Math.round(sc.reduce((p, v) => p + v, 0) / sc.length) : null;
     const o = new Date(a.opens_at).getTime(), d = new Date(a.due_at).getTime();
     const stt = now < o ? `<span class="ast wait">قادم · يبدأ ${fmtS(a.opens_at)}</span>` : now <= d ? `<span class="ast open">⏳ مفتوح · يتبقى ${left(a)}</span>` : `<span class="ast end">انتهى ${fmtS(a.due_at)}</span>`;
@@ -359,12 +364,17 @@
         <h1 class="pt" style="margin:6px 0 2px">${esc(a.title)}</h1><div class="small">الدروس ${esc(a.lessons.join("، "))} · ${a.nq} أسئلة${a.minutes ? " · " + a.minutes + " دقيقة" : ""}</div>
         ${fresh ? `<p class="okmsg">✅ تم الإرسال. افتح «⋯» وانسخ رسالة الواتساب لمجموعة الفصل.</p>` : ""}
         <div class="ak3"><div class="kk kok"><b>${DN.length}</b><span>✅ حلّ</span></div><div class="kk kno"><b>${NO.length}</b><span>❌ لم يحل</span></div><div class="kk kpe ${PE.length ? "on" : ""}"><b>${PE.length}</b><span>✍️ ينتظر تصحيحك</span></div>${avg != null ? `<div class="kk kav"><b>${avg}%</b><span>المتوسط</span></div>` : ""}</div>
-        ${QS.length ? `<button class="btn primary aqb" id="aqbtn">📋 الأسئلة (${QS.length}) ومن أخطأ فيها</button>` : ""}</div>
-      ${NEED.length ? `<div class="card aneed"><h3>⚠️ يحتاجون تصحيحاً (${NEED.length})</h3><div class="a4g">${NEED.map(x => { const p = x.last.pending;
-          return `<div class="a4c ${p ? "pe" : "r"}"><b>${esc(x.st.name)}</b><small>${p ? "✍️ له أسئلة مقالية لم تُصحَّح" : `أخطأ في أكثر من النصف · ${x.last.score}%`}</small>
-            <span class="a4cb">${p || hasE ? `<button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button>` : ""}<button class="btn sm" data-op="${x.last.id}">👁 إجاباته</button></span></div>` }).join("")}</div></div>` : ""}
+</div>
+      ${NEED.length ? `<div class="card aneed"><div class="gph"><h3>✍️ ينتظر تصحيحك (${NEED.length})</h3><button class="btn primary" id="aqall">ابدأ التصحيح ←</button></div><div class="a4g">${NEED.map(x =>
+          `<div class="a4c pe"><b>${esc(x.st.name)}</b><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button></span></div>`).join("")}</div></div>` : ""}
+      ${QS.length && DN.length ? `<div class="card aqres"><h3>📊 نتيجة كل سؤال</h3><div class="aqrl">${QS.map((q, k) => { const W = WR[q] || [], pc = Math.round(100 * (DN.length - W.length) / DN.length);
+          return `<button class="aqr" data-q="${k}"><b>س${k + 1}</b><span class="aqbar"><i class="${pc >= 70 ? "g" : pc >= 40 ? "y" : "r"}" style="width:${pc}%"></i></span><span class="aqt">${W.length ? `✗ أخطأ ${W.length} من ${DN.length}` : "✓ لم يخطئ أحد"}</span></button><div class="aqd" data-qd="${k}" hidden></div>` }).join("")}</div></div>` : ""}
+      ${(() => { const RT = QS.filter(q => DN.length && (WR[q] || []).length * 2 >= DN.length); if (!RT.length) return "";
+          const ids = [...new Set(RT.map(q => { try { return ideaName(q) } catch (e) { return "" } }).filter(Boolean))];
+          return `<div class="card areteach"><h3>📌 يحتاج إعادة شرح</h3><p class="small">أسئلة أخطأ فيها نصف الطلاب أو أكثر: ${RT.map(q => "س" + (QS.indexOf(q) + 1)).join("، ")}</p>
+            <div class="rtch">${ids.map(n => `<span class="rti">${esc(n)}</span>`).join("")}</div>${a.class_id ? `<button class="btn" id="artw">🎯 أرسل واجباً عليها للفصل</button>` : ""}</div>` })()}
       <div class="acols2"><div class="card"><h3>✅ حلّوا (${DN.length})</h3>${DN.length ? `<div class="a4g">${DN.map(x => { const L = x.last;
-          return `<button class="a4c btn0" data-op="${L.id}"><b>${esc(x.st.name)}</b>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="rsc ${col(L.score)}">${L.correct} من ${L.total} · ${L.score}%</span>`}<small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""}</small></button>` }).join("")}</div>` : `<p class="empty">لم يسلّم أحد بعد.</p>`}</div>
+          return `<button class="a4c a4b" data-ex="${L.id}"><b>${esc(x.st.name)}</b>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="rsc ${col(L.score)}">${L.correct} من ${L.total} · ${L.score}%</span>`}<span class="qms">${qMarks(a, L)}</span><small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""} · <u>إجاباته ▾</u></small></button>` }).join("")}</div>` : `<p class="empty">لم يسلّم أحد بعد.</p>`}</div>
         <div class="card"><h3>❌ لم يحلّوا (${NO.length})</h3>${NO.length ? `<div class="nchips">${NO.map(x => `<span class="nch">${esc(x.st.name)}${x.open ? ` <small>⏳ بدأ ولم يسلّم</small>` : ""}</span>`).join("")}</div>
           <button class="btn" id="arm" style="margin-top:10px">🔔 انسخ رسالة تذكير لهم</button>` : `<p class="okmsg">🎉 سلّم الجميع.</p>`}</div></div>
       <div class="amod" id="amod" hidden></div>`;
@@ -389,7 +399,29 @@
       M.querySelectorAll("[data-op]").forEach(b => b.onclick = () => openStu(b.dataset.op)) };
     el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => openStu(b.dataset.op));
     el.querySelectorAll(".aneed [data-gr]").forEach(b => b.onclick = () => drawGrade(a, b.dataset.gr));
-    const qb = el.querySelector("#aqbtn"); if (qb) qb.onclick = openQs;
+    const qa = el.querySelector("#aqall"); if (qa) qa.onclick = () => startQueue(a.id, () => drawOne(a.id));
+    /* الضغط على الطالب: إجاباته تظهر تحت بطاقته مباشرة */
+    const expand = sid => { const card = el.querySelector(`.a4b[data-ex="${sid}"]`); if (!card) return; const old = el.querySelector(".a4x"), was = old && old.dataset.for === sid; if (old) old.remove(); el.querySelectorAll(".a4b.on").forEach(c => c.classList.remove("on")); if (was) return;
+      const x = DN.find(z => z.last.id === sid); if (!x) return; const L = x.last, retake = (a.retake_codes || []).includes(x.st.code);
+      card.classList.add("on");
+      card.insertAdjacentHTML("afterend", `<div class="a4x" data-for="${sid}"><div class="a4xh"><b>إجابات ${esc(x.st.name)}</b><button class="btn sm" data-xx>✕</button></div>${ansHtml(a, L)}
+        <div class="amf">${hasE ? `<button class="btn primary sm" data-gr="${L.id}">${L.pending ? "✍️ صحّح المقالي" : "✏️ عدّل التصحيح"}</button>` : ""}${a.kind === "test" ? `<button class="btn sm" data-rt="${x.st.code}">${retake ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"}</button>` : ""}</div></div>`);
+      const X = el.querySelector(".a4x"); try { if (PR()) PR().math(X) } catch (e) {}
+      X.querySelector("[data-xx]").onclick = () => expand(sid);
+      X.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => drawGrade(a, b.dataset.gr));
+      X.querySelectorAll("[data-rt]").forEach(b => b.onclick = async () => { const c = b.dataset.rt, S2 = new Set(a.retake_codes || []); S2.has(c) ? S2.delete(c) : S2.add(c);
+        const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; b.textContent = S2.has(c) ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"; gtoast(S2.has(c) ? "✅ يستطيع إعادة الاختبار" : "أُلغيت الإعادة") } });
+      X.scrollIntoView({ block: "nearest", behavior: "smooth" }) };
+    el.querySelectorAll(".a4b[data-ex]").forEach(b => b.onclick = () => expand(b.dataset.ex));
+    /* نتيجة كل سؤال: نص السؤال ومن أخطأ فيه */
+    el.querySelectorAll(".aqr").forEach(b => b.onclick = () => { const k = +b.dataset.q, d = el.querySelector(`[data-qd="${k}"]`), q = QS[k], W = WR[q] || [];
+      if (!d.hidden) { d.hidden = true; b.classList.remove("on"); return } b.classList.add("on");
+      let qc = ""; try { qc = qCard(q, k, "") } catch (e) { qc = `<p class="small">تعذّر عرض السؤال.</p>` }
+      d.innerHTML = qc + `<div class="aqw ${W.length ? "" : "ok"}">${W.length ? `❌ أخطأ: ${W.map(w => `<button class="wn" data-ws="${w.sid}">${esc(w.name)}</button>`).join("")}` : "✅ لم يخطئ فيه أحد"}</div>`;
+      d.hidden = false; try { if (PR()) PR().math(d) } catch (e) {}
+      d.querySelectorAll("[data-ws]").forEach(w => w.onclick = () => { expand(w.dataset.ws); const c = el.querySelector(".a4x"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }) });
+    const rtw = el.querySelector("#artw"); if (rtw) rtw.onclick = async () => { const LS = [...new Set(QS.filter(q => (WR[q] || []).length * 2 >= DN.length).map(q => String(q).split("|")[0]))];
+      await drawNew("hw", a.class_id); el.querySelectorAll(".aschk input").forEach(c => { if (LS.includes(c.value)) { c.checked = true; c.dispatchEvent(new Event("change")) } }) };
     el.querySelector("#abk").onclick = async () => { if (a.class_id) { location.href = "class.html#/c/" + a.class_id + "/asg"; return } try { await load() } catch (e) {} drawAll() };
     el.querySelector("#arf").onclick = async () => { try { await load() } catch (e) {} drawOne(a.id) };
     el.querySelector("#acp").onclick = e => copy(groupMsg(a), e.target);

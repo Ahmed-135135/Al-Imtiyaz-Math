@@ -1089,6 +1089,18 @@ window.addEventListener("hashchange", lvClose);
 let RULE_OPEN = false;
 function themeNow() { try { return localStorage.getItem("imz-theme") === "classic" ? "classic" : "new" } catch (e) { return "new" } }
 window.A = {
+  /* بدء الاختبار/الواجب بضغطة: الواجب مباشرة، والاختبار المؤقَّت بنافذة تأكيد صغيرة */
+  asgGo(id) {
+    const a = (ASG.lastL || []).find(x => x.id === id); const go = () => { try { sessionStorage.setItem("imz_asg_go", id) } catch (e) {} location.hash = "#/as/" + id };
+    if (!a) { location.hash = "#/as/" + id; return }
+    const st = asgState(a); if (st === "result" || st === "sent" || st === "missed") { location.hash = "#/as/" + id; return }
+    if (a.kind !== "test" || !a.minutes || st === "doing") return go();
+    const nE = (a.qids || []).filter(asgIsE).length;
+    let d = document.getElementById("asgdlg"); if (!d) { d = document.createElement("div"); d.id = "asgdlg"; d.className = "tendd"; document.body.appendChild(d) }
+    d.innerHTML = `<div class="tendbox"><div class="tic">📝</div><h2>${esc(a.title)}</h2><p>⏱ المدة <b>${a.minutes} دقيقة</b> تبدأ الآن · ${st === "retake" ? "محاولتك الثانية" : "محاولة واحدة"}</p>${nE ? `<p>✍️ منها ${nE} مقالي: اكتب حلك أو صوّره</p>` : ""}<p class="small">📊 النتيجة والحل بعد انتهاء الموعد</p>
+      <div class="tendact"><button class="btn primary lg" id="asgok">ابدأ الآن ←</button><button class="btn" id="asgno">لاحقاً</button></div></div>`;
+    d.hidden = false; const x = () => { d.hidden = true }; d.querySelector("#asgno").onclick = x; d.onclick = e => { if (e.target === d) x() }; d.querySelector("#asgok").onclick = () => { x(); go() };
+  },
   tback() { const h = location.hash; history.back(); setTimeout(() => { if (location.hash === h) location.hash = CUR && CUR.n ? "#/l/" + CUR.n + "/ideas" : "#/" }, 350) },
   tend() {
     const c = CUR || {}, n = c.n; let msg = "";
@@ -1617,7 +1629,8 @@ async function renderAsgList() {
   const card = a => { const st = asgState(a), hw = a.kind !== "test", lastS = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0], k = st === "sent" && hw ? (lastS && lastS.pending ? [asgMc(a, lastS) ? `☑️ درجة الاختيارات: <b>${asgMc(a, lastS)}</b> — ✍️ الدرجة الكاملة بعد تصحيح المقالي` : "✍️ سلّمته — ينتظر تصحيح الأستاذ", ""] : lastS && lastS.score != null ? ["✅ صُحّح واجبك — الحل يظهر بعد الموعد", ""] : K[st]) : K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
     return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
       <div class="small">${a.nq} أسئلة${a.minutes ? " · المدة " + a.minutes + " دقيقة" : ""} · ${st === "open" || st === "doing" ? "آخر موعد" : "الموعد"}: ${fmtDT(a.due_at)}</div>
-      <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="location.hash='#/as/${a.id}'">${k[1]}</button>` : ""}</div>` };
+      <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${["open", "late", "retake"].includes(st) ? `<div class="small asgnote">${a.kind === "test" ? "📊 النتيجة والحل بعد انتهاء الموعد" : "📊 الدرجة بعد التصحيح، والحل بعد الموعد"}</div>` : ""}${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="A.asgGo('${a.id}')">${k[1]}</button>` : ""}</div>` };
+  ASG.lastL = L;
   const now = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), rest = L.filter(a => !now.includes(a));
   view().innerHTML = `<h1 class="pt">📝 اختباراتي وواجباتي</h1><p class="sub">ما يرسله لك الأستاذ. لكل اختبار محاولة واحدة ونتيجته بعد انتهاء الموعد، ودرجة الواجب تظهر بعد تصحيحه.</p>
     ${now.length ? `<h3 class="sec">المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="card"><p class="empty">لا يوجد مطلوب الآن ✓</p></div>`}
@@ -1685,6 +1698,7 @@ async function renderAsg(id) {
   await Promise.all([...new Set(a.lessons.map(n => +String(n).split(".")[0]))].map(u => loadUnit(u)));
   const st = asgState(a), nE = (a.qids || []).filter(asgIsE).length;
   if (st === "result" || st === "missed" || (st === "sent")) return asgResult(a);
+  let go = false; try { go = sessionStorage.getItem("imz_asg_go") === id; sessionStorage.removeItem("imz_asg_go") } catch (e) {}
   setBar(a.title, "#/as");
   view().innerHTML = `<div class="card asgintro"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
     <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b>${nE ? ` — منها <b>${nE} مقالي</b>` : ""}</li>${nE ? `<li>✍️ السؤال المقالي: اكتب حلك على الشاشة بالقلم أو بإصبعك، أو اكتبه في دفترك وصوّره. يصحّحه الأستاذ ويضع درجته (${ASG_EP} درجات لكل سؤال مقالي).</li>` : ""}${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
@@ -1692,12 +1706,14 @@ async function renderAsg(id) {
       <li>${st === "retake" ? "هذه محاولتك الثانية التي سمح بها الأستاذ." : "محاولة واحدة فقط."} تستطيع التنقل بين الأسئلة وتغيير إجابتك قبل التسليم.</li>
       <li>${a.kind === "test" ? "النتيجة والحل تظهر لك <b>بعد انتهاء الموعد</b>." : "درجتك تظهر <b>بعد التصحيح</b>، والحل بعد انتهاء الموعد."}</li></ul>
     <div class="pp-act"><button class="btn primary lg" id="asgo">${st === "doing" ? "أكمل ⬅" : "ابدأ ⬅"}</button></div></div>`;
+  if (go) { const ci = view().querySelector(".asgintro"); if (ci) ci.style.visibility = "hidden"; view().insertAdjacentHTML("afterbegin", `<p class="empty" id="asgld">جارٍ فتح الأسئلة…</p>`) }
   $("#asgo").onclick = async () => {
     const b = $("#asgo"); b.disabled = true; b.textContent = "…";
+    const unhide = () => { const ci = view().querySelector(".asgintro"), ld = $("#asgld"); if (ci) ci.style.visibility = ""; if (ld) ld.remove() };
     const attempt = (a.subs || []).filter(x => x.submitted_at).length + 1;
     let r; try { r = await B.sb.rpc("assign_start", { p_code: B.student.code, p_id: a.id, p_qids: asgPick(a, attempt) }) } catch (e) { r = { error: e } }
     const d = r && r.data;
-    if (!d || !d.ok) { b.disabled = false; b.textContent = "ابدأ ⬅"; toast({ done: "سلّمته من قبل.", closed: "انتهى موعد الاختبار.", notyet: "لم يبدأ بعد." }[d && d.err] || "تعذّر البدء — تأكد من الإنترنت."); return }
+    if (!d || !d.ok) { unhide(); b.disabled = false; b.textContent = "ابدأ ⬅"; toast({ done: "سلّمته من قبل.", closed: "انتهى موعد الاختبار.", notyet: "لم يبدأ بعد." }[d && d.err] || "تعذّر البدء — تأكد من الإنترنت."); return }
     ASG.off = new Date(d.now).getTime() - Date.now();
     const key = "imz_asg_" + a.id + "_" + d.attempt, saved = (() => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch (e) { return {} } })();
     const items = (d.qids || []).map(q => ({ qid: q, it: asgItem(q) })).filter(x => x.it);
@@ -1707,6 +1723,7 @@ async function renderAsg(id) {
     ASG.cur = { a, attempt: d.attempt, key, items, ans: saved, ess, dirty, idx: 0, end: a.minutes ? new Date(d.started_at).getTime() + a.minutes * 60000 : 0 };
     asgDraw();
   };
+  if (go) $("#asgo").click();
 }
 function asgDraw() {
   const Z = ASG.cur; if (!Z) return; const N = Z.items.length, q = Z.items[Z.idx], it = q.it;
