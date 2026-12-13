@@ -365,7 +365,7 @@
   async function drawOne(id, fresh, stu) {
     view = "one";
     const a = D.A.find(x => x.id === id); if (!a) return drawList();
-    if (ATAB_ID !== id) { ATAB = "s"; AFIL = "all"; ATAB_ID = id }
+    if (ATAB_ID !== id) { ATAB = "s"; AFIL = "all"; ATAB_ID = id } if (ATAB !== "q") ATAB = "s";
     if (stu) { ATAB = "s"; AFIL = "all" }
     try { if (PR()) await PR().loadUnits() } catch (e) {}
     const T = targets(a).slice().sort((x, y) => x.name.localeCompare(y.name, "ar")), hasE = a.qids && a.qids.some(isE), now = Date.now();
@@ -419,7 +419,7 @@
       return `<p class="small">أسئلة أخطأ فيها نصف الطلاب أو أكثر: ${RT.map(q => `<button class="wn" data-gq="${QS.indexOf(q)}">س${QS.indexOf(q) + 1}</button>`).join(" ")}</p>
         <div class="rtch">${ids.map(n => `<span class="rti">${esc(n)}</span>`).join("")}</div>${a.class_id ? `<button class="btn" id="artw">🎯 أرسل واجباً عليها للفصل</button>` : ""}` };
 
-    const tabBody = () => ATAB === "q" ? qTab() : ATAB === "r" ? rtTab() : stuTab();
+    const tabBody = () => ATAB === "q" ? qTab() : stuTab();
     el.innerHTML = `<div class="card ahd"><div class="ahr"><button class="btn sm" id="abk">‹ رجوع</button><span class="atk">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"} · ${esc(cname(a.class_id))}</span>${stt}
           <details class="amenu"><summary title="خيارات">⋯</summary><div>
             <button class="btn sm" id="acp">📋 نسخ رسالة الواتساب للمجموعة</button>
@@ -438,8 +438,7 @@
           `<div class="a4c pe"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button></span></div>`).join("")}</div></div>` : ""}
       <div class="card rtabs"><div class="rtabh" role="tablist">
           <button class="${ATAB === "s" ? "on" : ""}" data-tab="s">👥 الطلاب <small>${DN.length + NO.length}</small></button>
-          <button class="${ATAB === "q" ? "on" : ""}" data-tab="q">❓ الأسئلة <small>${QS.length}</small></button>
-          <button class="${ATAB === "r" ? "on" : ""}" data-tab="r">📌 إعادة الشرح ${RT.length ? `<small class="bad">${RT.length}</small>` : ""}</button></div>
+          <button class="${ATAB === "q" ? "on" : ""}" data-tab="q">❓ الأسئلة <small>${QS.length}</small></button></div>
         <div class="atabb" id="atabb">${tabBody()}</div></div>
       <div class="amod" id="amod" hidden></div>`;
     const M = el.querySelector("#amod");
