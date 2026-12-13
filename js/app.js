@@ -475,6 +475,7 @@ function renderLogin(err) {
     </form>
     <div class="lxtag">كل فكرة تتقنها خطوة نحو الامتياز ✨</div>
     <div class="lxfeat"><span><img class="fimg" src="icons/e/ideas.webp" alt="">أفكار متدرجة</span><span><img class="fimg" src="icons/e/solve.webp" alt="">حل وتصحيح</span><span><img class="fimg" src="icons/e/follow.webp" alt="">متابعة وتقارير</span></div>
+    <a class="lxpriv" href="privacy.html">🔒 سياسة الخصوصية</a>
     ${B.mode !== "firebase" && !B.hasSB && !(C.students || []).length ? `<div class="demo">وضع التجربة: جرّب الرمز <b class="ltr">${esc(C.demoStudents[0].code)}</b> — التقدّم يُحفظ على هذا الجهاز فقط.</div>` : ""}
   </div>`;
   let role = "s", smode = B.hasSB ? "phone" : "code";
@@ -621,7 +622,9 @@ function renderRegister() {
   };
 }
 window.renderRegister = renderRegister; window.renderLogin = () => renderLogin();
-async function startSession() { setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
+/* الوحدات تُحمَّل في الخلفية من الإقلاع؛ الدخول ينتظرها، وصفحة الدخول لا تنتظر */
+let UREADY = Promise.resolve();
+async function startSession() { await UREADY; setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
   const local = B.loadLocal(); const remote = await B.loadRemote();
   P = mergeP(local, remote); B.saveLocal(P);
   if (asgOK()) mycFetch(true).then(() => { renderSideClass(); mycCard() }), mycLoop();
@@ -2031,13 +2034,14 @@ document.addEventListener("click", ev => { const m = $("#penmenu"); if (m && !m.
 (async function boot() {
   $("#offline").hidden = navigator.onLine;
   view().innerHTML = `<p class="empty" style="padding-top:30vh">جارٍ التحميل…</p>`;
-  await Promise.all(C.units.filter(u => u.file).map(u => loadUnit(u.u)));
+  UREADY = Promise.all(C.units.filter(u => u.file).map(u => loadUnit(u.u))); UREADY.catch(() => {});
   /* وضع المعلم: يُفتح من لوحة المعلم (index.html?teacher=1) ويبقى حتى «خروج من وضع المعلم» */
   let tm = /[?&]teacher=1/.test(location.search); try { tm = tm || sessionStorage.getItem("imz_tmode") === "1" } catch (e) {}
   if (tm && await B.teacherMode()) { try { sessionStorage.setItem("imz_tmode", "1") } catch (e) {} document.body.classList.add("tmode"); if (/[?&]teacher=1/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash) }
   else { if (tm) toast("سجّل دخولك في لوحة المعلم أولاً"); try { sessionStorage.removeItem("imz_tmode") } catch (e) {} }
   const s = B.student && B.student.teacher ? B.student : await B.restore();
   if (s) { try { await startSession() } catch (e) {} }
+  else { try { await Promise.race([UREADY, new Promise(r => setTimeout(r, 1200))]) } catch (e) {} } /* صفحة الدخول تظهر دون انتظار كل الوحدات */
   render();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").then(reg => {

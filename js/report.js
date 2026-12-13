@@ -3,7 +3,7 @@
   "use strict";
   const C = window.IMTIYAZ_CONFIG || {}, SBC = C.supabase || {}, $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const view = $("#view"), qs = new URLSearchParams(location.search), SECQ = qs.get("s"), SEC = k => SECQ == null || SECQ.includes(k), tok = qs.get("t"), days = Math.max(0, parseInt(qs.get("d") || "7", 10) || 0);
+  const view = $("#view"), qs = new URLSearchParams(location.search), SECQ = qs.get("s"), SEC = k => k !== "l" && (SECQ == null || SECQ.includes(k)), /* مستوى الدروس لا يظهر لولي الأمر */ tok = qs.get("t"), days = Math.max(0, parseInt(qs.get("d") || "7", 10) || 0);
   const fmt = d => new Date(d).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
   const R = window.IMZ_REPORT = {
     /* حساب الملخص من صفوف التصحيح الآلي — يُستعمل هنا وفي لوحة المعلم (رسالة واتساب) */

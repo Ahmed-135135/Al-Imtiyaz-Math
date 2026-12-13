@@ -98,7 +98,7 @@ function sbTeacher() {
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
   { const m = location.hash.match(/^#g(?:\/([\w-]+))?$/); if (m) { TAB = "w"; TOPT = { grade: true, aid: m[1] || null }; history.replaceState(null, "", location.pathname) } }
   let FCLS = null; { const m = location.hash.match(/^#s\/f\/([\w-]+)$/); if (m) { TAB = "s"; FCLS = m[1]; history.replaceState(null, "", location.pathname) } }
-  { const m = location.hash.match(/^#w\/a\/([\w-]+)$/); if (m) { TAB = "w"; TOPT = { open: m[1] }; history.replaceState(null, "", location.pathname) } }
+  { const m = location.hash.match(/^#w\/a\/([\w-]+)(?:\/([\w-]+))?$/); if (m) { TAB = "w"; TOPT = { open: m[1], stu: m[2] || null }; history.replaceState(null, "", location.pathname) } }
   const tabs = $("#ttabs");
   /* أيقونات «زجاجي لامع»: خطوط بيضاء على مربع ملوّن بلمعة — أيقونات أصلية */
   const IP = { pl: '<path d="M3 5.5c2.8-1.2 5.8-1.2 9 1 3.2-2.2 6.2-2.2 9-1V19c-2.8-1.2-5.8-1.2-9 1-3.2-2.2-6.2-2.2-9-1z"/><path d="M12 6.5V20"/>',
@@ -108,10 +108,10 @@ function sbTeacher() {
     h: '<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>' };
   const ICC = { pl: ["#be185d", "#9d174d"], cls: ["#14b8a6", "#0f766e"], w: ["#22c55e", "#15803d"], s: ["#f59e0b", "#c2410c"], h: ["#3b82f6", "#1d4ed8"], r: ["#a855f7", "#6d28d9"] };
   const svgI = (k, c, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || IP.h}</svg>`;
-  const IMGIC = { cls: "icons/smart.webp", s: "icons/students.webp" };
+  const IMGIC = { cls: "icons/smart.webp", s: "icons/students.webp", w: "icons/u/fin.webp" };
   const gic = k => IMGIC[k] ? `<span class="gic pimg"><img src="${IMGIC[k]}" alt=""></span>` : `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
   /* الرئيسية: أربع أيقونات — المنصة، الفصل الذكي، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
-  const TI = [["s", "👥", "الطلاب", "طلبات التسجيل والحسابات وتقارير أولياء الأمور"]]; /* التصحيح: الشريط الأصفر أعلى اللوحة، والنتائج داخل كل فصل */
+  const TI = [["s", "👥", "الطلاب", "طلبات التسجيل والحسابات وتقارير أولياء الأمور"], ["w", "📝", "نتائج الاختبارات", "كل الاختبارات والواجبات، ودرجات الطلاب وإجاباتهم"]]; /* التصحيح: الشريط الأصفر أعلى اللوحة، والنتائج داخل كل فصل */
   let SUB = sessionStorage.getItem("imz_tsub") || "";
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
   function studentsPage(sub) {
@@ -124,6 +124,8 @@ function sbTeacher() {
     if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => { const e = host.querySelector("#pcnt2"); if (e && n) { e.hidden = false; e.textContent = n } go(n ? "acc" : SUB || "prog") }).catch(() => go(SUB || "prog")); else go(SUB || "prog");
   }
   async function essayCount() { try { const r = await sb.from("assignment_subs").select("id").eq("pending", true).not("submitted_at", "is", null); return r.error ? 0 : (r.data || []).length } catch (e) { return 0 } }
+  /* من صفحة المتابعة: افتح الاختبار وإجابات الطالب */
+  window.IMZ_TOPEN = (aid, code) => { TOPT = { open: aid, stu: code || null }; showTab("w") };
   function showTab(t) {
     if (t === "f" || t === "a") { t = "s"; SUB = "prog" }
     TAB = t; sessionStorage.setItem("imz_ttab", t);
@@ -134,7 +136,7 @@ function sbTeacher() {
         <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
-      view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => showTab(b.dataset.t));
+      view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
       $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
       view.insertAdjacentHTML("beforeend", `<p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="tarch">🗂️ أرشيف الاختبارات</button></p>`);
       $("#tarch").onclick = () => { TOPT = { archive: true }; showTab("w") };

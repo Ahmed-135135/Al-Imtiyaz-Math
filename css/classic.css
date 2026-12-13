@@ -1689,5 +1689,6 @@ body.sidecol .sd-theme .st{display:none}
 .thc{display:grid!important;grid-template-columns:1fr 1fr;width:100%;margin-top:4px}
 .thc button{min-width:0}
 .sd-theme .st{flex-direction:column;align-items:stretch}
+.lxpriv{display:block;text-align:center;margin-top:10px;font-size:.78rem;color:inherit;opacity:.8;text-decoration:underline}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

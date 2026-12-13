@@ -110,7 +110,7 @@
     el.querySelectorAll("[data-st]").forEach(a => a.onclick = e => { e.preventDefault(); detail(ST.find(s => s.code === a.dataset.st)) });
   }
   /* محتوى التقرير — يختاره المعلم في كل مرة (لا يُحفظ اختيار افتراضي) */
-  const SECS = [["g", "📝 الدرجات"], ["w", "❌ الأسئلة الخاطئة"], ["l", "📚 مستوى الدروس"], ["p", "💻 التدريب في المنصة"], ["n", "💬 ملاحظتك"]];
+  const SECS = [["g", "📝 الدرجات"], ["w", "❌ الأسئلة الخاطئة"], ["p", "💻 التدريب في المنصة"], ["n", "💬 ملاحظتك"]];
   const secBox = (id, pre) => `<div class="secs" id="${id}"><b class="small">ما الذي يصل لولي الأمر؟ (اختر)</b><div>${SECS.map(([k, t]) => `<label class="secx"><input type="checkbox" value="${k}" ${pre && pre[k] ? "checked" : ""}> ${t}</label>`).join("")}</div></div>`;
   const secRead = box => { const o = {}; box.querySelectorAll("input:checked").forEach(i => o[i.value] = 1); return o };
   function bulk(L) { /* المرور على أولياء الأمور واحداً واحداً */
@@ -155,10 +155,12 @@
       <div class="kpis k4"><div><b>${s.days.size}</b><span>أيام</span></div><div><b>${Math.round(s.secs / 60)}</b><span>دقيقة</span></div><div><b>${s.autoP == null ? "—" : s.autoP + "%"}</b><span>آلي (${s.auto})</span></div><div><b>${s.hintsR == null ? "—" : s.hintsR + "%"}</b><span>استخدم التلميح</span></div></div>
       <div class="rsw2"><div><b>✅ قوي في</b><ul>${R.strong.map(x => `<li>${esc(x.name)} <small>(${x.l} · ${Math.round(100 * x.p)}%)</small></li>`).join("") || "<li class='small'>—</li>"}</ul></div>
         <div><b>⚠️ يحتاج تدريباً</b><ul>${R.weak.map(x => `<li>${esc(x.name)} <small>(${x.l} · ${Math.round(100 * x.p)}%)</small></li>`).join("") || "<li class='small'>—</li>"}</ul></div></div>
-      <h3 style="margin:12px 0 6px;font-size:1rem">📝 الاختبارات والواجبات</h3>${(() => { const L = asgOf(s.code); return L.length ? `<div style="overflow-x:auto"><table class="tbl"><tbody>${L.slice().reverse().map(x => `<tr><td>${x.a.kind === "test" ? "📝" : "📚"} ${esc(x.a.title)}</td><td class="small">${fmtD(x.a.due_at)}</td><td>${x.st === "x" ? '<span class="sc lo">لم يسلّم</span>' : x.st === "o" ? '<span class="small">مفتوح</span>' : x.st === "p" ? '<span class="small">✍️ ينتظر تصحيحك</span>' : `<span class="sc ${cls(x.sub.score)}">${x.sub.score}%</span>${x.sub.late ? ' <span class="small">⏰ متأخر</span>' : ""}`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small">لا يوجد بعد.</p>` })()}
+      <h3 style="margin:12px 0 6px;font-size:1rem">📝 الاختبارات والواجبات</h3>${(() => { const L = asgOf(s.code); return L.length ? `<div style="overflow-x:auto"><table class="tbl"><tbody>${L.slice().reverse().map(x => `<tr class="arow" data-aid="${x.a.id}" title="اعرض إجاباته في هذا الاختبار"><td>${x.a.kind === "test" ? "📝" : "📚"} ${esc(x.a.title)} <span class="small agoa">إجاباته ‹</span></td><td class="small">${fmtD(x.a.due_at)}</td><td>${x.st === "x" ? '<span class="sc lo">لم يسلّم</span>' : x.st === "o" ? '<span class="small">مفتوح</span>' : x.st === "p" ? '<span class="small">✍️ ينتظر تصحيحك</span>' : `<span class="sc ${cls(x.sub.score)}">${x.sub.score}%</span>${x.sub.late ? ' <span class="small">⏰ متأخر</span>' : ""}`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small">لا يوجد بعد.</p>` })()}
       <h3 style="margin:12px 0 6px;font-size:1rem">آخر إجابات التدريب</h3><div style="overflow-x:auto"><table class="tbl"><tbody>${recent.map(r => `<tr><td class="small">${fmtD(r.created_at)}</td><td>${esc(r.lesson)}${r.idea ? " · ف" + r.idea : ""}</td><td class="small">${esc((r.meta && (r.meta.lb || r.meta.in)) || r.qid)}</td>
         <td>${r.correct ? "✅" : "❌"}</td><td class="small">${r.grading === "auto" ? "آلي" : "ذاتي"}${r.saw_first ? " · بعد الحل" : ""}${r.hints ? " · تلميح " + r.hints : ""}</td></tr>`).join("")}</tbody></table></div>`;
     $("#dx").onclick = () => d.hidden = true; if ($("#dwa")) $("#dwa").onclick = () => waModal(s);
+    /* سطر الاختبار يفتح إجابات الطالب في هذا الاختبار */
+    d.querySelectorAll("tr.arow").forEach(tr => tr.onclick = () => { const aid = tr.dataset.aid; if (window.IMZ_TOPEN) window.IMZ_TOPEN(aid, s.code); else location.href = "teacher.html#w/a/" + aid + "/" + s.code });
     d.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   /* ---------- واتساب ---------- */
@@ -193,7 +195,7 @@
   }
   const mark = p => p >= 85 ? "🌟" : p >= 65 ? "✅" : p >= 50 ? "⚠️" : "❗";
   function message(s, token, days, all, AS, SEC) {
-    SEC = SEC || { g: 1, w: 1, l: 1, p: 1, n: 1 };
+    SEC = Object.assign({}, SEC || { g: 1, w: 1, p: 1, n: 1 }); delete SEC.l; /* مستوى الدروس لا يصل لولي الأمر */
     const R = window.IMZ_REPORT, rows = all.filter(isAuto).map(r => ({ l: r.lesson, i: r.idea, k: r.kind, c: r.correct, m: r.meta }));
     const X = R.calc(rows), url = new URL("report.html?t=" + token + "&d=" + days + "&s=" + Object.keys(SEC).join(""), location.href).href, note = SEC.n ? (S.info[s.code] || {}).note : null;
     const T = (AS || []).filter(x => x.kind === "test"), H = (AS || []).filter(x => x.kind === "hw"), took = T.filter(x => x.subs.length && x.subs[0].score != null);

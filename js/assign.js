@@ -344,7 +344,7 @@
       "تجده في المنصة ← «📝 اختباراتي وواجباتي»:", new URL("./", location.href).href].join("\n");
   }
   /* صفحة الاختبار/الواجب — مختصرة: من حلّ ومن لم يحل، من يحتاج تصحيحاً، والأسئلة عند الطلب */
-  async function drawOne(id, fresh) {
+  async function drawOne(id, fresh, stu) {
     view = "one";
     const a = D.A.find(x => x.id === id); if (!a) return drawList();
     try { if (PR()) await PR().loadUnits() } catch (e) {}
@@ -417,6 +417,8 @@
         const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; b.textContent = S2.has(c) ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"; gtoast(S2.has(c) ? "✅ يستطيع إعادة الاختبار" : "أُلغيت الإعادة") } });
       X.scrollIntoView({ block: "nearest", behavior: "smooth" }) };
     el.querySelectorAll(".a4b[data-ex]").forEach(b => b.onclick = () => expand(b.dataset.ex));
+    /* فُتح من صفحة المتابعة: افتح إجابات الطالب مباشرة */
+    if (stu) { const x = DN.find(z => z.st.code === stu); if (x) setTimeout(() => { expand(x.last.id); const c = el.querySelector(`.a4b[data-ex="${x.last.id}"]`); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }) }, 60) }
     /* نتيجة كل سؤال: نص السؤال ومن أخطأ فيه */
     el.querySelectorAll(".aqr").forEach(b => b.onclick = () => { const k = +b.dataset.q, d = el.querySelector(`[data-qd="${k}"]`), q = QS[k], W = WR[q] || [];
       if (!d.hidden) { d.hidden = true; b.classList.remove("on"); return } b.classList.add("on");
@@ -435,7 +437,7 @@
   }
   async function mount(box, client, opt) {
     el = box; sb = client; el.innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-    try { await load(); if (opt && opt.archive) drawAll(); else if (opt && opt.grade) startQueue(opt.aid || null, opt.home ? () => { location.href = "teacher.html" } : opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open); else drawList() }
+    try { await load(); if (opt && opt.archive) drawAll(); else if (opt && opt.grade) startQueue(opt.aid || null, opt.home ? () => { location.href = "teacher.html" } : opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open, false, opt.stu || null); else drawList() }
     catch (e) { el.innerHTML = `<div class="card"><h1 class="pt">تعذّر التحميل</h1><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_assign.sql</b> في Supabase ← SQL Editor.</p></div>` }
   }
   window.IMZ_ASSIGN = { mount };

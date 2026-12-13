@@ -42,6 +42,30 @@
       <td class="ltr">${K === "gift" ? `<span class="small">— لا تواصل (هدية)</span>` : `<a href="https://wa.me/${esc(s.parent_phone || "")}" target="_blank" rel="noopener">${esc(s.parent_phone || "—")}</a>`}</td>
       <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${acts}</div></td></tr>`;
   }
+  /* نسخة احتياطية: كل البيانات في ملف Excel (القراءة فقط — لا تغيّر شيئاً في القاعدة) */
+  async function backup() {
+    const btn = el.querySelector("#bkx"), msg = el.querySelector("#bkm"), say = t => { msg.hidden = false; msg.textContent = t };
+    btn.disabled = true; say("⏳ جارٍ تجهيز الملف…");
+    try {
+      if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/xlsx.mini.min.js"; s.onload = ok; s.onerror = () => no(new Error("تعذّر تحميل مكتبة Excel")); document.head.appendChild(s) });
+      const all = async (t, cols) => { const out = []; for (let f = 0; f < 200000; f += 1000) { const { data, error } = await sb.from(t).select(cols).range(f, f + 999); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break } return out };
+      const opt = async (t, cols) => { try { return await all(t, cols) } catch (e) { return [] } };
+      const [ST, INF, AS, SU, CL, CM, AT] = await Promise.all([all("students", "*"), opt("students_info", "*"), opt("assignments", "id,kind,title,class_id,opens_at,due_at,nq"), opt("assignment_subs", "assignment_id,code,attempt,started_at,submitted_at,correct,total,score,late,pending"), opt("classes", "id,name"), opt("class_members", "code,class_id"), opt("attempts", "code,correct,created_at")]);
+      const nm = {}, inf = {}, cn = {}, an = {}; ST.forEach(s => nm[s.code] = s.name); INF.forEach(r => { inf[r.code] = r; if (!nm[r.code]) nm[r.code] = r.name }); CL.forEach(c => cn[c.id] = c.name); AS.forEach(a => an[a.id] = a);
+      const mc = {}; CM.forEach(m => (mc[m.code] = mc[m.code] || []).push(cn[m.class_id] || ""));
+      const d = v => v ? new Date(v).toLocaleString("en-GB", { hour12: false }).replace(",", "") : "";
+      const KN = { student: "طالب", gift: "هدية", guest: "ضيف" }, SN = { approved: "مقبول", pending: "ينتظر", rejected: "مرفوض" };
+      const s1 = ST.map(s => ({ "الرمز": s.code, "الاسم": s.name, "جوال الطالب": s.phone || "", "جوال ولي الأمر": s.parent_phone || (inf[s.code] || {}).parent_phone || "", "الحالة": SN[s.status] || s.status || "", "النوع": KN[s.kind] || s.kind || "", "الفصول": (mc[s.code] || []).join("، "), "ملاحظة المعلم": (inf[s.code] || {}).note || "", "تاريخ التسجيل": d(s.created_at) }));
+      const s2 = SU.filter(u => an[u.assignment_id]).map(u => { const a = an[u.assignment_id]; return { "الطالب": nm[u.code] || u.code, "الرمز": u.code, "النوع": a.kind === "test" ? "اختبار" : "واجب", "العنوان": a.title, "الفصل": cn[a.class_id] || "", "المحاولة": u.attempt, "الحالة": !u.submitted_at ? "لم يسلّم" : u.pending ? "ينتظر التصحيح" : "مصحّح", "الصحيح": u.correct ?? "", "من": u.total ?? "", "الدرجة %": u.score ?? "", "متأخر": u.late ? "نعم" : "", "وقت التسليم": d(u.submitted_at), "آخر موعد": d(a.due_at) } });
+      const P = {}; AT.forEach(r => { const o = P[r.code] = P[r.code] || { n: 0, c: 0, last: "" }; o.n++; if (r.correct) o.c++; if (r.created_at > o.last) o.last = r.created_at });
+      const s3 = Object.keys(P).map(c => ({ "الطالب": nm[c] || c, "الرمز": c, "عدد أسئلة التدريب": P[c].n, "الصحيح": P[c].c, "النسبة %": P[c].n ? Math.round(100 * P[c].c / P[c].n) : "", "آخر نشاط": d(P[c].last) })).sort((x, y) => y["عدد أسئلة التدريب"] - x["عدد أسئلة التدريب"]);
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      [["الطلاب", s1], ["الاختبارات والواجبات", s2], ["التدريب", s3]].forEach(([n, rows]) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "—": "لا توجد بيانات" }]); const k = Object.keys(rows[0] || { "—": 1 }); ws["!cols"] = k.map(h => ({ wch: Math.min(40, Math.max(h.length + 2, ...rows.slice(0, 300).map(r => String(r[h] ?? "").length + 2))) })); XLSX.utils.book_append_sheet(wb, ws, n) });
+      XLSX.writeFile(wb, "Imtiyaz-backup-" + new Date().toISOString().slice(0, 10) + ".xlsx");
+      say(`✅ تم التحميل: ${s1.length} طالباً · ${s2.length} نتيجة اختبار وواجب · ${AT.length} إجابة تدريب.`);
+    } catch (e) { say("تعذّر تجهيز الملف: " + (e.message || e)) }
+    btn.disabled = false;
+  }
   function draw() {
     const pend = L.filter(s => s.status === "pending"), match = s => !q || (s.name + " " + s.phone + " " + (s.parent_phone || "") + " " + s.code).toLowerCase().includes(q);
     const KO = { student: 0, gift: 1, guest: 2 }; /* الطلاب المسجّلون أولاً، ثم الهدايا، ثم الضيوف في النهاية */
@@ -66,6 +90,8 @@
     $("#sq").oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); const i = $("#sq"); i.focus(); i.setSelectionRange(p, p) };
     if ($("#okall")) $("#okall").onclick = async () => { if (!confirm("قبول كل الطلبات (" + pend.length + ")؟")) return; for (const s of pend) await approve(s, true); note = "✅ تم قبول " + pend.length + " طلاب. أبلغهم من زر «🟢 إبلاغ الطالب»."; load() };
     el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a, L.find(s => s.code === b.dataset.c), b));
+    el.insertAdjacentHTML("beforeend", `<div class="card bkc"><div class="trow"><div><h2 class="pt" style="margin:0;font-size:1.05rem">💾 نسخة احتياطية</h2><p class="small" style="margin:4px 0 0">ملف Excel فيه كل الطلاب، ونتائج الاختبارات والواجبات، وملخص التدريب. احفظه في مكان آمن كل أسبوع.</p></div><span class="tsp"></span><button class="btn primary" id="bkx">⬇️ تحميل ملف Excel</button></div><p class="small" id="bkm" hidden></p></div>`);
+    el.querySelector("#bkx").onclick = backup;
   }
   async function approve(s, quiet, gift, kind) {
     kind = gift ? "gift" : kind || (kindOf(s) === "guest" ? null : "student");
