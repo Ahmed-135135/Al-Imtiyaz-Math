@@ -54,12 +54,12 @@
       return { c, n: D.mem.filter(m => m.class_id === c.id).length, open: S.filter(x => x.st === "open").length, pend: S.reduce((t, x) => t + x.s.pend, 0), all: A.length } });
     const old = D.A.filter(a => !a.class_id).length;
     const PL = pendList(null);
-    el.innerHTML = `<div class="card"><h1 class="pt" style="margin:0 0 4px">✍️ التصحيح والنتائج</h1><p class="small">صحّح ما ينتظرك بضغطة واحدة، وادخل أي فصل لترى نتائج اختباراته. إرسال الاختبارات من داخل الفصل.</p></div>
-      ${PL.length ? `<div class="card gpend"><div class="gph"><h2>✍️ ينتظر تصحيحك (${PL.length})</h2><button class="btn primary lg" id="gall">ابدأ التصحيح ←</button></div>
+    el.innerHTML = `<div class="card"><h1 class="pt" style="margin:0 0 4px"><img class='emi' src='icons/e/solve.webp' alt=''> التصحيح والنتائج</h1><p class="small">صحّح ما ينتظرك بضغطة واحدة، وادخل أي فصل لترى نتائج اختباراته. إرسال الاختبارات من داخل الفصل.</p></div>
+      ${PL.length ? `<div class="card gpend"><div class="gph"><h2><img class='emi' src='icons/e/solve.webp' alt=''> ينتظر تصحيحك (${PL.length})</h2><button class="btn primary lg" id="gall">ابدأ التصحيح ←</button></div>
         <div class="gpl">${PL.slice(0, 12).map(x => { const a = D.A.find(z => z.id === x.assignment_id), st = D.st.find(y => y.code === x.code);
           return `<button class="gpi" data-sid="${x.id}"><b>${esc(st ? st.name : x.code)}</b><small>${esc(a.title)} · ${esc(cname(a.class_id))}</small></button>` }).join("")}</div></div>` : `<div class="card gok">✅ لا يوجد ما ينتظر التصحيح.</div>`}
       <div class="clsg">${per.map(x => `<a class="clsc" style="--cc:${ccolA(x.c.id)}" href="class.html#/c/${x.c.id}/asg"><b>${esc(x.c.name)}</b><small>${x.n} طالباً · ${x.all} اختبار وواجب</small>
-          <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p">✍️ ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي.</p>`}</div>
+          <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p"><img class='emi' src='icons/e/solve.webp' alt=''> ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي.</p>`}</div>
       <div class="card"><button class="btn" id="aarch">🗂️ الأرشيف — كل الاختبارات${old ? ` (منها ${old} قديم أُرسل لكل الطلاب)` : ""}</button></div>`;
     el.querySelector("#aarch").onclick = drawAll;
     const ga = el.querySelector("#gall"); if (ga) ga.onclick = () => startQueue(null, drawList);
@@ -75,16 +75,16 @@
       .sort((x, y) => (y.s.pend > 0) - (x.s.pend > 0) || ({ open: 0, wait: 1, done: 2 }[x.st] - { open: 0, wait: 1, done: 2 }[y.st]) || (x.st === "done" ? new Date(y.a.due_at) - new Date(x.a.due_at) : new Date(x.a.due_at) - new Date(y.a.due_at)));
     const card = ({ a, s, st }) => { const [stT] = status(a), pct = s.n ? Math.round(100 * s.done / s.n) : 0, bc = pct >= 80 ? "g" : pct >= 50 ? "y" : "r";
       return `<div class="acard" data-open="${a.id}" tabindex="0" role="button">
-        <div class="ach"><span class="ak">${a.kind === "test" ? "📝" : "📚"}</span><b>${esc(a.title)}</b><span class="ast ${st}">${stT}</span></div>
+        <div class="ach"><span class="ak">${a.kind === "test" ? `<img class='emi' src='icons/u/fin.webp' alt=''>` : `<img class='emi' src='icons/e/explain.webp' alt=''>`}</span><b>${esc(a.title)}</b><span class="ast ${st}">${stT}</span></div>
         <div class="acm"><span class="acl" style="--cc:${ccolA(a.class_id)}">${esc(cname(a.class_id))}</span>${st === "open" ? `<span>⏳ يتبقى ${left(a)}</span>` : st === "wait" ? `<span>يبدأ ${fmtS(a.opens_at)}</span>` : `<span>انتهى ${fmtS(a.due_at)}</span>`}</div>
         <div class="small acx">الدروس ${esc(a.lessons.join("، "))} · ${a.nq} أسئلة${a.qids && a.qids.some(isE) ? " (" + a.qids.filter(isE).length + " مقالي)" : ""}${a.minutes ? " · " + a.minutes + " د" : ""}</div>
         <div class="asbar ${bc}"><i style="width:${pct}%"></i></div>
         <div class="acs"><span>سلّم <b>${s.done}</b> من ${s.n}</span>${s.avg != null ? `<span>المتوسط <b class="sc ${s.avg >= 80 ? "g" : s.avg >= 55 ? "y" : "r"}">${s.avg}%</b></span>` : ""}</div>
-        ${s.pend ? `<div class="acp">✍️ ${s.pend} ${s.pend === 1 ? "حل مقالي ينتظر" : "حلول مقالية تنتظر"} تصحيحك</div>` : ""}
+        ${s.pend ? `<div class="acp"><img class='emi' src='icons/e/solve.webp' alt=''> ${s.pend} ${s.pend === 1 ? "حل مقالي ينتظر" : "حلول مقالية تنتظر"} تصحيحك</div>` : ""}
         <div class="aca"><button class="btn sm" data-wa="${a.id}" title="نسخ رسالة الواتساب">📋 واتساب</button>${st !== "wait" && s.done < s.n ? `<button class="btn sm" data-rm="${a.id}" title="تذكير من لم يسلّم">🔔 تذكير (${s.n - s.done})</button>` : ""}</div></div>` };
-    el.innerHTML = `<div class="ahead"><h1 class="pt">📝 الاختبارات والواجبات</h1><div class="trow"><button class="btn primary" data-new="test">＋ اختبار</button><button class="btn" data-new="hw">＋ واجب</button></div></div>
+    el.innerHTML = `<div class="ahead"><h1 class="pt"><img class='emi' src='icons/u/fin.webp' alt=''> الاختبارات والواجبات</h1><div class="trow"><button class="btn primary" data-new="test">＋ اختبار</button><button class="btn" data-new="hw">＋ واجب</button></div></div>
       <p class="small asub">ما ترسله هنا يُقيَّم به الطالب ويظهر لولي الأمر.</p>
-      ${pendT || openN ? `<div class="await">${pendT ? `<button class="aw1" id="gopend">✍️ <b>${pendT}</b> ${pendT === 1 ? "حل مقالي ينتظر" : "حلول مقالية تنتظر"} تصحيحك ‹</button>` : ""}${openN ? `<span class="aw2">🟢 <b>${openN}</b> مفتوح الآن</span>` : ""}</div>` : ""}
+      ${pendT || openN ? `<div class="await">${pendT ? `<button class="aw1" id="gopend"><img class='emi' src='icons/e/solve.webp' alt=''> <b>${pendT}</b> ${pendT === 1 ? "حل مقالي ينتظر" : "حلول مقالية تنتظر"} تصحيحك ‹</button>` : ""}${openN ? `<span class="aw2">🟢 <b>${openN}</b> مفتوح الآن</span>` : ""}</div>` : ""}
       <div class="afilt"><div class="afl">${[["open", "مفتوح الآن"], ["wait", "قادم"], ["done", "انتهى"], ["all", "الكل"]].map(([k, t]) => `<button class="${LF.st === k ? "on" : ""}" data-st="${k}">${t} <i>${cnt(k)}</i></button>`).join("")}</div>
         <select class="inp sm" id="afc"><option value="">كل الفصول</option>${D.cls.map(c => `<option value="${c.id}" ${LF.c === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}<option value="_all" ${LF.c === "_all" ? "selected" : ""}>المرسَل لكل الطلاب</option></select>
         <select class="inp sm" id="afk"><option value="">اختبارات وواجبات</option><option value="test" ${LF.k === "test" ? "selected" : ""}>اختبارات فقط</option><option value="hw" ${LF.k === "hw" ? "selected" : ""}>واجبات فقط</option></select></div>
@@ -93,10 +93,10 @@
     el.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { LF.st = b.dataset.st; drawAll() });
     el.querySelector("#afc").onchange = e => { LF.c = e.target.value; drawAll() };
     el.querySelector("#afk").onchange = e => { LF.k = e.target.value; drawAll() };
-    const gp = el.querySelector("#gopend"); if (gp) gp.onclick = () => drawOne(firstP.a.id, false, "pend");
+    const gp = el.querySelector("#gopend"); if (gp) gp.onclick = () => { ONE_BACK = "all"; drawOne(firstP.a.id, false, "pend") };
     el.querySelectorAll("[data-wa]").forEach(b => b.onclick = e => { e.stopPropagation(); copy(groupMsg(D.A.find(x => x.id === b.dataset.wa)), b) });
     el.querySelectorAll("[data-rm]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = D.A.find(x => x.id === b.dataset.rm); copy(remindMsg(a, targets(a).filter(t => !subsOf(a, t.code).some(x => x.submitted_at)).map(t => t.name)), b) });
-    el.querySelectorAll(".acard").forEach(c => { const go = async () => { try { await load() } catch (e) {} drawOne(c.dataset.open) }; c.onclick = go; c.onkeydown = e => { if (e.key === "Enter") go() } });
+    el.querySelectorAll(".acard").forEach(c => { const go = async () => { ONE_BACK = "all"; try { await load() } catch (e) {} drawOne(c.dataset.open) }; c.onclick = go; c.onkeydown = e => { if (e.key === "Enter") go() } });
   }
   /* ---------- بنك الأسئلة: يُحمَّل من ملفات الوحدات ----------
      الاختياري: "الدرس|الفكرة|الرقم" — المقالي: "الدرس|E|mz:الرقم" (من الملزمة) أو "الدرس|E|ex:الفكرة:الرقم" (من تدريبات الفكرة) */
@@ -178,7 +178,7 @@
     const now = new Date(), due = new Date(now.getTime() + (kind === "test" ? 1 : 2) * 864e5); due.setHours(21, 0, 0, 0);
     const units = (C.units || []).filter(u => u.lessons && u.lessons.length);
     const st = { m: [], e: [], prac: false };
-    el.innerHTML = `<div class="card asnew"><h1 class="pt">${kind === "test" ? "📝 اختبار جديد" : "📚 واجب جديد"}</h1>
+    el.innerHTML = `<div class="card asnew"><h1 class="pt">${kind === "test" ? `<img class='emi' src='icons/u/fin.webp' alt=''> اختبار جديد` : `<img class='emi' src='icons/e/explain.webp' alt=''> واجب جديد`}</h1>
       <label class="small">لمن؟</label>${cls && D.cls.some(c => c.id === cls) ? `<div class="aclk">🔒 لطلاب «${esc(cname(cls))}» فقط</div><input type="hidden" id="aclfix" value="${cls}">` : `<div class="acls" id="acl">${D.cls.map(c => `<label class="acx" style="--cc:${ccolA(c.id)}"><input type="checkbox" value="${c.id}"> ${esc(c.name)}</label>`).join("") || `<span class="small">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي أولاً.</span>`}</div><p class="small">اختر فصلاً أو أكثر — لكل فصل اختبار مستقل بطلابه ونتائجه.</p>`}
       <label class="small">الدروس (اختر درساً أو أكثر)</label>
       <div class="asles">${units.map(u => `<details ${u.u === 4 ? "open" : ""}><summary>${esc(u.name)} — ${esc(u.title)}</summary>${u.lessons.map(([n, t]) => `<label class="aschk"><input type="checkbox" value="${n}"> ${n} ${esc(t)}</label>`).join("")}</details>`).join("")}</div>
@@ -293,7 +293,7 @@
     const nM = (s.qids || []).length - E.length, autoC = s.auto_c != null ? s.auto_c : s.correct || 0;
     const marks = {}; E.forEach(q => marks[q] = rv[q] && rv[q].sc != null ? rv[q].sc : (ess[q] ? null : 0));
     el.innerHTML = `<div class="card"><button class="btn sm" id="gbk">${Q ? "‹ إيقاف التصحيح" : "‹ رجوع للطلاب"}</button>${Q ? `<span class="gqc">الحل ${Q.i + 1} من ${Q.L.length}</span>` : ""}
-        <h1 class="pt" style="margin-top:8px">✍️ تصحيح: ${esc(st.name)}</h1><div class="small">${esc(cname(a.class_id))}</div><div class="small">${esc(a.title)} · الاختياري: <b>${autoC} من ${nM}</b> (صُحِّح تلقائياً)${s.late ? " · ⏰ متأخر" : ""}</div></div>
+        <h1 class="pt" style="margin-top:8px"><img class='emi' src='icons/e/solve.webp' alt=''> تصحيح: ${esc(st.name)}</h1><div class="small">${esc(cname(a.class_id))}</div><div class="small">${esc(a.title)} · الاختياري: <b>${autoC} من ${nM}</b> (صُحِّح تلقائياً)${s.late ? " · ⏰ متأخر" : ""}</div></div>
       ${E.map((q, k) => { const it = itemOf(q) || { q: "؟" }, h = ess[q];
         return `<div class="card egq" data-q="${esc(q)}"><div class="qph"><b>${k + 1}</b><span class="qty">✍️ مقالي</span><span class="small">${esc(ideaName(q))}</span></div>
           <div class="qpq">${it.q}</div>
@@ -359,7 +359,7 @@
       "تجده في المنصة ← «📝 اختباراتي وواجباتي»:", new URL("./", location.href).href].join("\n");
   }
   /* صفحة الاختبار/الواجب — مختصرة: من حلّ ومن لم يحل، من يحتاج تصحيحاً، والأسئلة عند الطلب */
-  let ATAB = "s", AFIL = "all", ATAB_ID = null;
+  let ATAB = "s", AFIL = "all", ATAB_ID = null, ONE_BACK = null; /* من أين فُتح الاختبار: all = صفحة الاختبارات والواجبات، list = الرئيسية، null = الفصل الذكي */
   const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
   const waNum = p => { const d = String(p || "").replace(/\D/g, ""); return d.length === 8 ? "974" + d : d };
   async function drawOne(id, fresh, stu) {
@@ -375,12 +375,14 @@
     /* الطلاب مرتّبون: الأعلى درجة أولاً، ومن ينتظر التصحيح في الآخر */
     DN.sort((x, y) => (x.last.pending ? -1 : x.last.score || 0) < (y.last.pending ? -1 : y.last.score || 0) ? 1 : -1);
     const sc = DN.filter(x => !x.last.pending && x.last.score != null).map(x => x.last.score), avg = sc.length ? Math.round(sc.reduce((p, v) => p + v, 0) / sc.length) : null;
-    const hi = sc.length ? Math.max(...sc) : null, lo = sc.length ? Math.min(...sc) : null;
+    const SCD = DN.filter(x => !x.last.pending && x.last.score != null).map(x => x.last), byS = SCD.slice().sort((p, q) => (q.correct / (q.total || 1)) - (p.correct / (p.total || 1)));
+    const frc = x => `<span class="frc"><i>${x.correct}</i><i>${x.total}</i></span>`, hi = byS.length ? frc(byS[0]) : null, lo = byS.length ? frc(byS[byS.length - 1]) : null;
     const nG = sc.filter(v => v >= 80).length, nY = sc.filter(v => v >= 55 && v < 80).length, nR = sc.filter(v => v < 55).length;
     const o = new Date(a.opens_at).getTime(), d = new Date(a.due_at).getTime();
     const stt = now < o ? `<span class="ast wait">قادم · يبدأ ${fmtS(a.opens_at)}</span>` : now <= d ? `<span class="ast open">⏳ مفتوح · يتبقى ${left(a)}</span>` : `<span class="ast end">انتهى ${fmtS(a.due_at)}</span>`;
     const col = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
-    const QS = a.qids || [];
+    /* أسئلة الاختبار: الثابتة، أو (إذا اختيرت لكل طالب أسئلة مختلفة) كل ما ظهر في أوراق الطلاب */
+    const QS = a.qids && a.qids.length ? a.qids : (() => { const C = {}; DN.forEach(x => (x.last.qids || []).forEach(q => C[q] = (C[q] || 0) + 1)); return Object.keys(C).sort((p, q) => C[q] - C[p] || p.localeCompare(q)) })();
     /* من أخطأ في كل سؤال + توزيع الاختيارات */
     const WR = {}, DIST = {};
     DN.forEach(({ st, last: x }) => (x.qids || QS).forEach(q => { let w = false;
@@ -395,7 +397,7 @@
     /* ---- تبويب الطلاب ---- */
     const FIL = { all: ["الكل", DN.length + NO.length], low: ["أقل من 50%", low.length], pe: ["ينتظر التصحيح", PE.length], no: ["لم يحل", NO.length] };
     const stuCard = x => { const L = x.last;
-      return `<button class="a4c a4b" data-ex="${L.id}"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="scd ${col(L.score)}"><b>${L.score}%</b><small>${L.correct} من ${L.total}</small></span>`}<span class="qms">${qMarks(a, L)}</span><small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""}</small><span class="a4go">إجاباته ‹</span></button>` };
+      return `<button class="a4c a4b" data-ex="${L.id}"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span>${L.pending ? `<span class="rsc p"><img class='emi' src='icons/e/solve.webp' alt=''> ينتظر التصحيح</span>` : `<span class="scd ${col(L.score)}"><b>${L.score}%</b><small>${L.correct} من ${L.total}</small></span>`}<span class="qms">${qMarks(a, L)}</span><small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""}</small><span class="a4go">إجاباته ‹</span></button>` };
     const stuTab = () => { const list = AFIL === "low" ? low : AFIL === "pe" ? PE : AFIL === "no" ? [] : DN;
       return `<div class="afil">${Object.keys(FIL).map(k => `<button class="pchip ${AFIL === k ? "on" : ""}" data-fil="${k}" ${FIL[k][1] || k === "all" ? "" : "disabled"}>${FIL[k][0]} <small>${FIL[k][1]}</small></button>`).join("")}</div>
         ${AFIL !== "no" ? (list.length ? `<div class="a4g">${list.map(stuCard).join("")}</div>` : `<p class="small">لا يوجد طلاب هنا.</p>`) : ""}
@@ -420,7 +422,7 @@
         <div class="rtch">${ids.map(n => `<span class="rti">${esc(n)}</span>`).join("")}</div>${a.class_id ? `<button class="btn" id="artw">🎯 أرسل واجباً عليها للفصل</button>` : ""}` };
 
     const tabBody = () => ATAB === "q" ? qTab() : stuTab();
-    el.innerHTML = `<div class="card ahd"><div class="ahr"><button class="btn sm" id="abk">‹ رجوع</button><span class="atk">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"} · ${esc(cname(a.class_id))}</span>${stt}
+    el.innerHTML = `<div class="card ahd"><div class="ahr"><button class="btn sm" id="abk">‹ رجوع</button><span class="atk">${a.kind === "test" ? `<img class='emi' src='icons/u/fin.webp' alt=''> اختبار` : `<img class='emi' src='icons/e/explain.webp' alt=''> واجب`} · ${esc(cname(a.class_id))}</span>${stt}
           <details class="amenu"><summary title="خيارات">⋯</summary><div>
             <button class="btn sm" id="acp">📋 نسخ رسالة الواتساب للمجموعة</button>
             ${a.kind === "test" ? `<button class="btn sm" id="alow" ${low.length ? "" : "disabled"}>🔁 إعادة الاختبار لمن أقل من 50% (${low.length})</button>` : ""}
@@ -429,13 +431,13 @@
             <button class="btn sm" id="apar" ${DN.length ? "" : "disabled"}>🟢 النتيجة لأولياء الأمور</button>
             <button class="btn sm" id="aext">⏩ تمديد الموعد يوماً</button><button class="btn sm" id="arf">↻ تحديث</button><button class="btn sm" id="adel" style="color:#b91c1c">🗑 حذف</button></div></details></div>
         <h1 class="pt ahtitle">${esc(a.title)}</h1>
-        <div class="ahmeta"><span>📚 الدروس ${esc(a.lessons.join("، "))}</span><span>❓ ${a.nq} أسئلة</span>${a.minutes ? `<span>⏱️ ${a.minutes} دقيقة</span>` : ""}<span>📅 ${fmtS(a.opens_at)} ← ${fmtS(a.due_at)}</span></div>
+        <div class="ahmeta"><span><img class='emi' src='icons/e/explain.webp' alt=''> الدروس ${esc(a.lessons.join("، "))}</span><span>❓ ${a.nq} أسئلة</span>${a.minutes ? `<span>⏱️ ${a.minutes} دقيقة</span>` : ""}<span>📅 ${fmtS(a.opens_at)} ← ${fmtS(a.due_at)}</span></div>
         ${fresh ? `<p class="okmsg">✅ تم الإرسال. افتح «⋯» وانسخ رسالة الواتساب لمجموعة الفصل.</p>` : ""}
-        <div class="ak3"><div class="kk kok"><b>${DN.length}</b><span>✅ حلّ</span></div><div class="kk kno"><b>${NO.length}</b><span>❌ لم يحل</span></div><div class="kk kpe ${PE.length ? "on" : ""}"><b>${PE.length}</b><span>✍️ ينتظر تصحيحك</span></div>${avg != null ? `<div class="kk kav"><b>${avg}%</b><span>المتوسط</span></div><div class="kk khi"><b>${hi}%</b><span>⬆ أعلى درجة</span></div><div class="kk klo"><b>${lo}%</b><span>⬇ أقل درجة</span></div>` : ""}</div>
+        <div class="ak3"><div class="kk kok"><b>${DN.length}</b><span>✅ حلّ</span></div><div class="kk kno"><b>${NO.length}</b><span>❌ لم يحل</span></div><div class="kk kpe ${PE.length ? "on" : ""}"><b>${PE.length}</b><span><img class='emi' src='icons/e/solve.webp' alt=''> ينتظر تصحيحك</span></div>${avg != null ? `<div class="kk kav"><b>${avg}%</b><span>المتوسط</span></div><div class="kk khi"><b>${hi}</b><span>⬆ أعلى درجة</span></div><div class="kk klo"><b>${lo}</b><span>⬇ أقل درجة</span></div>` : ""}</div>
         ${sc.length ? `<div class="adist"><div class="adbar">${nG ? `<i class="g" style="flex:${nG}"></i>` : ""}${nY ? `<i class="y" style="flex:${nY}"></i>` : ""}${nR ? `<i class="r" style="flex:${nR}"></i>` : ""}</div><div class="adlg"><span class="g">ممتاز (80% فأكثر): <b>${nG}</b></span><span class="y">جيد (55–79%): <b>${nY}</b></span><span class="r">يحتاج دعماً (أقل من 55%): <b>${nR}</b></span></div></div>` : ""}
       </div>
-      ${PE.length ? `<div class="card aneed"><div class="gph"><h3>✍️ ينتظر تصحيحك (${PE.length})</h3><button class="btn primary" id="aqall">ابدأ التصحيح ← ${PE.length > 1 ? "واحداً تلو الآخر" : ""}</button></div><div class="a4g">${PE.map(x =>
-          `<div class="a4c pe"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button></span></div>`).join("")}</div></div>` : ""}
+      ${PE.length ? `<div class="card aneed"><div class="gph"><h3><img class='emi' src='icons/e/solve.webp' alt=''> ينتظر تصحيحك (${PE.length})</h3><button class="btn primary" id="aqall">ابدأ التصحيح ← ${PE.length > 1 ? "واحداً تلو الآخر" : ""}</button></div><div class="a4g">${PE.map(x =>
+          `<div class="a4c pe"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}"><img class='emi' src='icons/e/solve.webp' alt=''> صحّح</button></span></div>`).join("")}</div></div>` : ""}
       <div class="card rtabs"><div class="rtabh" role="tablist">
           <button class="${ATAB === "s" ? "on" : ""}" data-tab="s">👥 الطلاب <small>${DN.length + NO.length}</small></button>
           <button class="${ATAB === "q" ? "on" : ""}" data-tab="q">❓ الأسئلة <small>${QS.length}</small></button></div>
@@ -456,7 +458,7 @@
       const x = DN.find(z => z.last.id === sid); if (!x) return; const L = x.last, retake = (a.retake_codes || []).includes(x.st.code);
       card.classList.add("on");
       card.insertAdjacentHTML("afterend", `<div class="a4x" data-for="${sid}"><div class="a4xh"><b>إجابات ${esc(x.st.name)}</b><button class="btn sm" data-xx>✕</button></div>${ansHtml(a, L)}
-        <div class="amf">${hasE ? `<button class="btn primary sm" data-gr="${L.id}">${L.pending ? "✍️ صحّح المقالي" : "✏️ عدّل التصحيح"}</button>` : ""}${a.kind === "test" ? `<button class="btn sm" data-rt="${x.st.code}">${retake ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"}</button>` : ""}</div></div>`);
+        <div class="amf">${hasE ? `<button class="btn primary sm" data-gr="${L.id}">${L.pending ? "<img class='emi' src='icons/e/solve.webp' alt=''> صحّح المقالي" : "✏️ عدّل التصحيح"}</button>` : ""}${a.kind === "test" ? `<button class="btn sm" data-rt="${x.st.code}">${retake ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"}</button>` : ""}</div></div>`);
       const X = el.querySelector(".a4x"); try { if (PR()) PR().math(X) } catch (e) {}
       X.querySelector("[data-xx]").onclick = () => expand(sid);
       X.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => gradeFrom(b.dataset.gr)); retakeBind(X);
@@ -500,7 +502,7 @@
       openM(`<div class="amh"><b>🟢 النتيجة لأولياء الأمور</b><button class="btn sm" data-x>✕</button></div><p class="small">اضغط زر كل طالب، فتُفتح محادثة واتساب مع ولي أمره والرسالة جاهزة.</p>
         <div class="apar">${DN.map(x => { const ph = waNum(x.st.parent_phone); return `<div class="apr1">${avI(x.st)}<b>${esc(x.st.name)}</b>${x.last.pending ? `<span class="rsc p">ينتظر التصحيح</span>` : `<span class="rsc ${col(x.last.score)}">${x.last.score}%</span>`}${ph ? `<a class="btn sm wa" target="_blank" rel="noopener" data-sent href="https://wa.me/${ph}?text=${encodeURIComponent(msg(x))}">🟢 أرسل</a>` : `<span class="small">لا يوجد رقم ولي أمر</span>`}</div>` }).join("")}</div>`);
       M.querySelectorAll("[data-sent]").forEach(b => b.addEventListener("click", () => { b.textContent = "✓ فُتحت"; b.classList.add("done") })) };
-    el.querySelector("#abk").onclick = async () => { if (a.class_id) { location.href = "class.html#/c/" + a.class_id + "/asg"; return } try { await load() } catch (e) {} drawAll() };
+    el.querySelector("#abk").onclick = async () => { const B0 = ONE_BACK; ONE_BACK = null; if (B0 === "all" || B0 === "list" || !a.class_id) { try { await load() } catch (e) {} return B0 === "list" ? drawList() : drawAll() } location.href = "class.html#/c/" + a.class_id + "/asg" };
     el.querySelector("#arf").onclick = async () => { try { await load() } catch (e) {} drawOne(a.id) };
     el.querySelector("#acp").onclick = e => copy(groupMsg(a), e.target);
     el.querySelector("#aext").onclick = async () => { const nd = new Date(new Date(a.due_at).getTime() + 864e5).toISOString(); const r = await sb.from("assignments").update({ due_at: nd }).eq("id", a.id); if (!r.error) { a.due_at = nd; drawOne(a.id) } };
