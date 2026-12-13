@@ -152,8 +152,7 @@ function sbTeacher() {
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
       $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
-      view.insertAdjacentHTML("beforeend", `<p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="tarch">🗂️ أرشيف الاختبارات</button></p>`);
-      $("#tarch").onclick = () => { TOPT = { archive: true }; showTab("w") };
+
       view.insertAdjacentHTML("afterbegin", `<button class="gban qrb" id="qrban" hidden>🚩 <span id="qrbt"></span><b>اعرضها ←</b></button>`);
       $("#qrban").onclick = qrepList; qrepCount();
       essayCount().then(n => { const g = $("#gban"); if (g && n) { g.hidden = false; $("#gbt").textContent = `عندك ${n} ${n === 1 ? "حل ينتظر" : "حلول تنتظر"} تصحيحك` } });
