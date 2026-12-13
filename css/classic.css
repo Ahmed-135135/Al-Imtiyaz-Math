@@ -1690,5 +1690,6 @@ body.sidecol .sd-theme .st{display:none}
 .thc button{min-width:0}
 .sd-theme .st{flex-direction:column;align-items:stretch}
 .lxpriv{display:block;text-align:center;margin-top:10px;font-size:.78rem;color:inherit;opacity:.8;text-decoration:underline}
+.qrep{text-align:center;margin:8px 0 0}.qrep .lnk{background:none;border:0;color:var(--mute,#6b7280);font:inherit;font-size:.8rem;text-decoration:underline;cursor:pointer;padding:4px}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

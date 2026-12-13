@@ -928,8 +928,10 @@ function solveHtml() {
     <details class="typed-box" id="typedbox"><summary>⌨️ أو اكتب حلّك بالمعادلات</summary><div id="mlines" style="margin-top:8px"></div><button class="addln" id="addln">+ سطر جديد</button></details>
     <div class="actions"><button class="btn lg hintbtn" id="hintbtn"></button><button class="btn ok lg" id="cmpbtn"></button></div>
   </div>
-  <div class="card" id="res" hidden></div>`;
+  <div class="card" id="res" hidden></div>${qrepBtn(CUR && CUR.key)}`;
 }
+/* بلاغ خطأ في سؤال: يصل للمعلم في لوحته */
+function qrepBtn(qid) { return qid && B.student && B.student.reg && !B.student.teacher && !GUEST() ? `<p class="qrep"><button type="button" class="lnk" onclick="A.qrep('${esc(String(qid)).replace(/'/g, "")}')">🚩 أبلغ عن خطأ في هذا السؤال</button></p>` : "" }
 
 /* ---------- لوح الكتابة ---------- */
 /* الوضع الافتراضي على الأجهزة اللمسية: التمرير بالإصبع، ويتحوّل للكتابة عند اختيار القلم */
@@ -1166,6 +1168,13 @@ window.A = {
   agGo(k) { const Z = ASG.cur; if (!Z) return; asgKeepE(); Z.idx = Math.max(0, Math.min(Z.items.length - 1, k)); asgDraw(); window.scrollTo(0, 0) },
   agPick(oi) { const Z = ASG.cur; if (!Z) return; Z.ans[Z.items[Z.idx].qid] = oi; try { localStorage.setItem(Z.key, JSON.stringify(Z.ans)) } catch (e) {} const y = window.scrollY; asgDraw(); window.scrollTo(0, y) },
   agSend() { asgSend(false) },
+  async qrep(qid) {
+    const note = prompt("🚩 ما الخطأ في هذا السؤال؟\n(مثال: الإجابة الصحيحة خاطئة، خطوة في الحل غير صحيحة، الرسم لا يطابق السؤال)");
+    if (note == null) return; if (!B.sb) return toast("تعذّر الإرسال الآن");
+    try { const { data, error } = await B.sb.rpc("report_question", { p_code: B.student.code, p_qid: String(qid), p_place: location.hash, p_note: note.trim() });
+      if (error) throw error; toast(data && data.ok ? (data.dup ? "وصل بلاغك عن هذا السؤال من قبل — شكراً لك" : "✅ وصل بلاغك للأستاذ — شكراً لك") : data && data.err === "many" ? "وصلت للحد اليومي للبلاغات" : "تعذّر إرسال البلاغ") }
+    catch (e) { toast("تعذّر إرسال البلاغ — تأكد من الإنترنت") }
+  },
   theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
     const PX = k === "imz" || k === "pastel"; let x = document.getElementById("themex"); if (PX && !x) { x = document.createElement("link"); x.rel = "stylesheet"; x.id = "themex"; x.href = "css/imz.css"; document.head.appendChild(x) } if (!PX && x) x.remove();
     let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove();
@@ -1413,7 +1422,7 @@ function drawQ() {
   if (QZ.now && answered) {
     const ok = it.o[q.pick].ok;
     fb = `<div class="qfb ${ok ? "ok" : "no"}"><b>${ok ? "✓ إجابة صحيحة، أحسنت!" : "✗ إجابة غير صحيحة"}</b>${ok ? "" : `<p>${it.o[q.pick].why || ""}</p>`}
-      <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth(it)}</details></div>`;
+      <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth(it)}</details>${qrepBtn(QZ.n + "|" + (q.idea || "") + "|" + (it.id || ""))}</div>`;
   }
   view().innerHTML = `<div class="card quiz">
     <div class="qtop"><span class="chip">${esc(quizTitle(QZ.n, QZ.kind, QZ.arg))}</span>${QZ.end ? `<span class="qclock">⏱️ <b id="qtimer">${fmtTime(QZ.end - Date.now())}</b></span>` : ""}</div>
@@ -1594,7 +1603,7 @@ function renderExamQ(u, id) {
     <div class="qopts">${q.o.map((o, i) => { const cls = picked == null ? "" : okp(i) ? "right" : i === picked ? "wrong" : "dim";
       return `<button class="qopt ${cls}" ${picked != null ? "disabled" : ""} onclick="A.xpick(${u},'${id}',${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
     ${picked != null ? `<div class="qfb ${ok ? "ok" : "no"}"><b>${ok ? "✓ إجابة صحيحة، أحسنت!" : "✗ إجابة غير صحيحة — الصحيح هو (" + AR[q.a] + ")"}</b>
-      <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpSwitch(q)}<div class="handwriting">${pickSteps(q).map(z => stepHtml(z)).join("")}</div></details></div>
+      <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpSwitch(q)}<div class="handwriting">${pickSteps(q).map(z => stepHtml(z)).join("")}</div></details>${qrepBtn(u + "|x|" + id)}</div>
       <div class="after"><button class="btn" onclick="A.xretry(${u},'${id}')">↻ أعد المحاولة</button>${nx ? `<button class="btn primary" onclick="location.replace('#/x/${u}/${nx.id}')">السؤال التالي ›</button>` : ""}</div>` : ""}
   </div>${examNums(u, q, Q)}`;
   math(view());

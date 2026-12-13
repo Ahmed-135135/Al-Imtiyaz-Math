@@ -108,6 +108,19 @@
   const unitOf = n => { const R = PR() && PR().units; return R && R[+String(n).split(".")[0]] };
   const pxOf = (n, id) => { const U = unitOf(n); return U && U.exams && (U.exams.q || []).find(x => String(x.id) === id) };
   const pxSrc = x => "اختبار " + (x.y || "") + (x.k ? " " + x.k : "") + (x.no ? " · س" + x.no : "");
+  /* مفتاح الإجابات: يُحفظ مع الاختبار في قاعدة البيانات لتُحسب الدرجة هناك، ولا يصل للطالب */
+  function keyOf(a) {
+    let Q = (a.qids || []).filter(q => !isE(q));
+    if (!(a.qids && a.qids.length)) { Q = []; (a.lessons || []).forEach(n => { const L = lessonOf(n); if (L && L.mcq) for (const k in L.mcq) (L.mcq[k] || []).forEach(x => Q.push(n + "|" + k + "|" + x.id)) }) }
+    const K = {}; for (const q of Q) { const it = itemOf(q); if (!it || !it.o) continue; const ix = it.o.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (!ix.length) return null; K[q] = ix }
+    return Q.length && !Object.keys(K).length ? null : K;
+  }
+  /* الاختبارات المفتوحة التي أُرسلت قبل التحديث: يُضاف مفتاحها تلقائياً عند فتح الصفحة */
+  async function fillKeys() {
+    try { const now = Date.now(), L = D.A.filter(a => !a.akey && "akey" in a && new Date(a.due_at).getTime() > now); if (!L.length) return;
+      if (PR() && PR().loadUnits) await PR().loadUnits();
+      for (const a of L) { const k = keyOf(a); if (!k) continue; const r = await sb.from("assignments").update({ akey: k }).eq("id", a.id); if (!r.error) a.akey = k } } catch (e) {}
+  }
   function itemOf(qid) {
     const [n, k, id] = String(qid).split("|"), L = lessonOf(n); if (!L) return null;
     const P = String(id).split(":");
@@ -244,7 +257,9 @@
       if (new Date(row.due_at) <= new Date(row.opens_at)) return er.textContent = "آخر موعد يجب أن يكون بعد وقت البدء.";
       if (st.e.length && !D.essayOK) return er.textContent = "لإرسال أسئلة مقالية نفّذ أولاً ملف supabase_assign_essay.sql في Supabase.";
       const b = el.querySelector("#ago"); b.disabled = true;
+      try { const k = keyOf(row); if (k) row.akey = k } catch (e) {}
       let { data, error } = await sb.from("assignments").insert(CIDS.map(c => Object.assign({}, row, { class_id: c }))).select();
+      if (error && /akey/.test(error.message)) { delete row.akey; ({ data, error } = await sb.from("assignments").insert(CIDS.map(c => Object.assign({}, row, { class_id: c }))).select()) } /* قبل تشغيل ملف SQL */
       if (error && /qids/.test(error.message)) { b.disabled = false; er.textContent = "نفّذ ملف supabase_assign_essay.sql في Supabase أولاً."; return }
       if (error) { b.disabled = false; er.textContent = /assignments/.test(error.message) ? "نفّذ ملف supabase_assign.sql في Supabase أولاً." : error.message; return }
       D.A.unshift(...data); drawOne(data[0].id, true);
@@ -437,7 +452,7 @@
   }
   async function mount(box, client, opt) {
     el = box; sb = client; el.innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-    try { await load(); if (opt && opt.archive) drawAll(); else if (opt && opt.grade) startQueue(opt.aid || null, opt.home ? () => { location.href = "teacher.html" } : opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open, false, opt.stu || null); else drawList() }
+    try { await load(); fillKeys(); if (opt && opt.archive) drawAll(); else if (opt && opt.grade) startQueue(opt.aid || null, opt.home ? () => { location.href = "teacher.html" } : opt.aid ? () => { const a = D.A.find(x => x.id === opt.aid); if (a && a.class_id) location.href = "class.html#/c/" + a.class_id + "/asg"; else drawList() } : null); else if (opt && opt.new) drawNew(opt.new, opt.cls || null); else if (opt && opt.open && D.A.some(x => x.id === opt.open)) drawOne(opt.open, false, opt.stu || null); else drawList() }
     catch (e) { el.innerHTML = `<div class="card"><h1 class="pt">تعذّر التحميل</h1><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_assign.sql</b> في Supabase ← SQL Editor.</p></div>` }
   }
   window.IMZ_ASSIGN = { mount };

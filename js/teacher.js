@@ -126,6 +126,20 @@ function sbTeacher() {
   async function essayCount() { try { const r = await sb.from("assignment_subs").select("id").eq("pending", true).not("submitted_at", "is", null); return r.error ? 0 : (r.data || []).length } catch (e) { return 0 } }
   /* من صفحة المتابعة: افتح الاختبار وإجابات الطالب */
   window.IMZ_TOPEN = (aid, code) => { TOPT = { open: aid, stu: code || null }; showTab("w") };
+  /* بلاغات الطلاب عن أخطاء الأسئلة */
+  async function qrepLoad() { try { const { data, error } = await sb.from("question_reports").select("*").eq("done", false).order("created_at", { ascending: false }); return error ? null : data || [] } catch (e) { return null } }
+  async function qrepCount() { const L = await qrepLoad(), b = $("#qrban"); if (!b || !L || !L.length) return; b.hidden = false; $("#qrbt").textContent = `عندك ${L.length} ${L.length === 1 ? "بلاغ" : "بلاغات"} عن أخطاء في الأسئلة` }
+  async function qrepList() {
+    const L = await qrepLoad() || [], m = document.createElement("div"); m.className = "qrm";
+    const where = r => { const [a, b, c] = String(r.qid).split("|"); return b === "x" ? "اختبار سابق · الوحدة " + a + " · س" + c : /^i\d+$/.test(b) ? "الدرس " + a + " · الفكرة " + b.slice(1) + " · تدريب " + c : b === "m" ? "الدرس " + a + " · الملزمة س" + c : b === "b" ? "الدرس " + a + " · الكتاب س" + c : "الدرس " + a + (b ? " · الفكرة " + b : "") + (c ? " · سؤال " + c : "") };
+    const paint = () => { m.innerHTML = `<div class="qrbox"><div class="qrh"><b>🚩 بلاغات الأسئلة (${L.length})</b><button class="btn sm" data-x>✕</button></div>${L.length ? L.map((r, i) => `<div class="qri"><div><b>${esc(r.name || r.code)}</b> <small>${new Date(r.created_at).toLocaleString("ar-QA", { dateStyle: "medium", timeStyle: "short" })}</small></div>
+        <div class="small">📍 ${esc(where(r))}</div>${r.note ? `<p class="qrnote">«${esc(r.note)}»</p>` : ""}
+        <div class="qra">${r.place ? `<a class="btn sm" href="index.html?teacher=1${esc(r.place)}" target="_blank">افتح السؤال ↗</a>` : ""}<button class="btn sm primary" data-d="${i}">✓ تم الإصلاح</button></div></div>`).join("") : `<p class="small">لا توجد بلاغات مفتوحة. 🎉</p>`}</div>`;
+      m.querySelector("[data-x]").onclick = () => { m.remove(); showTab("h") };
+      m.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { const r = L[+b.dataset.d]; b.disabled = true; const w = await sb.from("question_reports").update({ done: true }).eq("id", r.id); if (!w.error) { L.splice(+b.dataset.d, 1); paint() } else b.disabled = false }) };
+    m.onclick = e => { if (e.target === m) { m.remove(); showTab("h") } };
+    paint(); document.body.appendChild(m);
+  }
   function showTab(t) {
     if (t === "f" || t === "a") { t = "s"; SUB = "prog" }
     TAB = t; sessionStorage.setItem("imz_ttab", t);
@@ -140,6 +154,8 @@ function sbTeacher() {
       $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
       view.insertAdjacentHTML("beforeend", `<p class="small" style="text-align:center;margin-top:18px"><button class="lnk" id="tarch">🗂️ أرشيف الاختبارات</button></p>`);
       $("#tarch").onclick = () => { TOPT = { archive: true }; showTab("w") };
+      view.insertAdjacentHTML("afterbegin", `<button class="gban qrb" id="qrban" hidden>🚩 <span id="qrbt"></span><b>اعرضها ←</b></button>`);
+      $("#qrban").onclick = qrepList; qrepCount();
       essayCount().then(n => { const g = $("#gban"); if (g && n) { g.hidden = false; $("#gbt").textContent = `عندك ${n} ${n === 1 ? "حل ينتظر" : "حلول تنتظر"} تصحيحك` } });
     } else {
       /* التنقل صار في الشريط العلوي: 🏠 + أيقونات صغيرة، بدل صف الأيقونات الكبيرة */
