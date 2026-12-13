@@ -105,3 +105,9 @@ h1.pt{background:linear-gradient(var(--cu,var(--tit)),var(--cu,var(--tit)))!impo
 .roles button.on{background:linear-gradient(135deg,#9b5be0,#6a2db0)!important}
 .unit .un{white-space:nowrap}
 @media(min-width:561px){.units{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important}}
+
+/* أرقام الأسئلة وحروف الخيارات بألوان الثيم */
+.num:not(.done):not(.right):not(.wrong):not(.cur){background:linear-gradient(var(--cu,var(--acc)),var(--cu,var(--acc)))!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 10px color-mix(in srgb,var(--cu,var(--acc)) 25%,transparent)!important}
+.num.done{background:linear-gradient(color-mix(in srgb,var(--cu,var(--acc)) 45%,#fff),color-mix(in srgb,var(--cu,var(--acc)) 45%,#fff))!important}
+.qopt:not(.right):not(.wrong) .ql{background:linear-gradient(var(--cu,var(--acc)),var(--cu,var(--acc)))!important}
+.fny2{color:var(--acc)}

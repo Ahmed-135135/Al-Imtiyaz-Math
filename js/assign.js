@@ -168,7 +168,7 @@
   function qCard(qid, k, tools) {
     const it = itemOf(qid); if (!it) return "";
     return `<div class="qpv ${it.essay ? "es" : ""}" data-q="${esc(qid)}"><div class="qph"><b>${k + 1}</b><span class="qty">${it.essay ? "✍️ مقالي · " + EP + " درجات" : "☑️ اختياري"}</span><span class="small">الدرس ${esc(qid.split("|")[0])} · ${esc(ideaName(qid))}${it.src ? " · من " + it.src : ""}</span>${tools || ""}</div>
-      <div class="qpq">${it.q}</div>${it.essay ? "" : `<div class="qpo">${it.o.map((o, i) => `<span class="${o.ok ? "ok" : ""}">${"ABCD"[i]}) \\(${o.t}\\)${o.ok ? " ✓" : ""}</span>`).join("")}</div>`}
+      <div class="qpq">${it.q}</div>${it.essay ? "" : `<div class="qpo">${it.o.map((o, i) => `<span class="${o.ok ? "ok" : ""}">${["أ", "ب", "ج", "د"][i] || i + 1}) \\(${o.t}\\)${o.ok ? " ✓" : ""}</span>`).join("")}</div>`}
       <details><summary>${it.essay ? "الحل النموذجي" : "الحل"}</summary>${stepHtml(it.s)}</details></div>`;
   }
   async function drawNew(kind, cls) {

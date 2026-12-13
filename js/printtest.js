@@ -7,7 +7,7 @@ const C = window.IMTIYAZ_CONFIG;
 const REG = {};
 if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { REG[u.u] = u } };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const AR = ["A", "B", "C", "D"];
+const AR = ["أ", "ب", "ج", "د"];
 const SRC = { x: "الاختبارات السابقة", b: "تمارين الكتاب", m: "ملزمة الأستاذ", i: "التدريب على الأفكار" };
 
 function math(el) {
@@ -103,6 +103,9 @@ function keyHtml(T) {
 function printHtml(html) {
   let z = document.getElementById("pzone"); if (!z) { z = document.createElement("div"); z.id = "pzone"; document.body.appendChild(z) }
   z.innerHTML = html; math(z); document.body.classList.add("printing");
+  /* تذييل كل صفحة: رقم الصفحة واسم الاختبار واسم المنصة (Chrome وEdge؛ بعض متصفحات الجوال تتجاهله) */
+  const tt = ((z.querySelector(".qx-hc b, .ps-title h1, h1") || {}).textContent || "").trim().replace(/["\\]/g, "").slice(0, 70), an = String(C.appName || "الامتياز في الرياضيات").replace(/["\\]/g, "");
+  z.insertAdjacentHTML("afterbegin", `<style>@page{margin:12mm 12mm 16mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:9pt "IBM Plex Sans Arabic",sans-serif;color:#444}@bottom-left{content:"${tt}";font:8.5pt "IBM Plex Sans Arabic",sans-serif;color:#666}@bottom-right{content:"${an}";font:8.5pt "IBM Plex Sans Arabic",sans-serif;color:#666}}</style>`);
   const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done) };
   window.addEventListener("afterprint", done); setTimeout(() => window.print(), 250); setTimeout(done, 60000);
 }
@@ -183,11 +186,14 @@ function finalSheet(U, key, sopt) {
       <li>في أسئلة الاختيار من متعدد ظلّل الدائرة التي تمثل الإجابة الصحيحة، ولكل سؤال إجابة واحدة صحيحة فقط.</li>
       <li>في الأسئلة المقالية وضّح خطوات الحل كاملة في المساحة المخصصة.</li><li>تأكد من الإجابة عن جميع الأسئلة.</li></ul></div>`;
   const solHtml = q => `<div class="qx-sol handwriting"><span class="qx-sl">✍️ الحل</span><div class="qx-steps">${(q.s || []).map(t => t[0] === "@" ? `<span class="qx-st qx-tx">${t.slice(1)}</span>` : `<span class="qx-st">\\(\\displaystyle ${t}\\)</span>`).join(`<span class="qx-ar">⟸</span>`)}</div></div>`;
-  const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-b"></span>${key ? `<span class="qx-l">${AR[i]}</span>` : ""}<span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
+  const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-b"></span><span class="qx-l">${AR[i]}</span><span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
+  /* الخيارات القصيرة: أربعة في سطر — المتوسطة: ٢×٢ — الطويلة جداً: تحت بعضها */
+  const plen = o => o.replace(/\\(sin|cos|tan|sec|csc|cot|ln|log)/g, "www").replace(/\\(frac|dfrac|sqrt|left|right|cdot|pi|theta|infty)/g, "w").replace(/\\text\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+|[{}^_ \\]/g, "").length;
+  const oCls = q => { const L = Math.max(...q.o.map(plen)); return L <= 10 ? " o4" : L <= 34 ? " o2" : "" };
   const shortO = q => q.o.every(o => o.replace(/\\(sin|cos|tan|sec|ln|text\{[^}]*\})/g, "www").replace(/\\[a-z]+|[{}^_ ]/gi, "").length <= 9);
   const mHtml = `<div class="qx-part"><span>الجزء الأول</span><b>أسئلة الاختيار من متعدد</b><small>اختر الإجابة الصحيحة لكل مما يلي</small></div>` + M.map(q => `<div class="qx-q">
       <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
-      <div class="qx-opts${key ? " qk" : ""}">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
+      <div class="qx-opts${key ? " qk" : oCls(q)}">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
       ${key ? solHtml(q) : ""}</div>`).join("");
   const eHtml = `<div class="qx-part"><span>الجزء الثاني</span><b>الأسئلة المقالية</b><small>أجب عن الأسئلة التالية موضحاً خطوات الحل</small></div>` + E.map(q => `<div class="qx-q">
       <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>

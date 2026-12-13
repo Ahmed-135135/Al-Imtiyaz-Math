@@ -1374,7 +1374,7 @@ $("#imodal").onclick = e => { if (e.target.id === "imodal") $("#imodal").hidden 
 
 /* ---------- الأسئلة الاختيارية ---------- */
 let QZ = null, qzTimer = null;
-const AR = ["A", "B", "C", "D"];
+const AR = ["أ", "ب", "ج", "د"];
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function quizPool(n, kind, arg) {
   const L = lessonOf(n), ideas = kind === "i" ? [arg] : kind === "s" ? (lessonStages(L)[arg - 1] || {}).ideas || [] : L.ideas.map((d, k) => k + 1);
@@ -1517,8 +1517,17 @@ function renderFinalPaper(u) {
 function renderFinals(sem = 2) {
   const F = finalsList(sem), sn = sem === 1 ? "الأول" : "الثاني"; curLesson = null; setBar("اختبارات نهاية الفصل " + sn, "#/");
   view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي ${sn}</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
-    <div class="fnl">${F.map(U => { const Q = U.exams.q, m = Q.filter(q => q.t === "m").length, d = Q.filter(q => examState(U.u, q)).length, r = Q.filter(q => examState(U.u, q) === "right").length, pc = Math.round(100 * d / Q.length);
-      return `<button class="fnc" onclick="location.hash='#/x/${U.u}'"><span class="fny">${esc(U.exams.y || U.u)}</span><span class="fnt"><b>${esc(U.exams.t)}</b><small>${m} اختياري · ${Q.length - m} مقالي${d ? ` · حللت ${d} (${r} صحيحة)` : ""}</small><span class="fnp"><i style="width:${pc}%"></i></span></span><span class="go">‹</span></button>` }).join("")}</div>`;
+    <div class="fng">${F.map(U => { const Q = U.exams.q, M = Q.filter(q => q.t === "m"), m = M.length, d = Q.filter(q => examState(U.u, q)).length, pc = Math.round(100 * d / Q.length);
+      /* أفضل نتيجة في الاختياري: الحالية أو أي محاولة سابقة محفوظة */
+      const rm = M.filter(q => examState(U.u, q) === "right").length, H = (P.xhist && P.xhist[U.u] || []).filter(h => h.type === "m" && h.total);
+      const best = Math.max(M.some(q => examState(U.u, q) === "right" || examState(U.u, q) === "wrong") && m ? Math.round(100 * rm / m) : -1, ...H.map(h => Math.round(100 * h.right / h.total)));
+      const ts = Math.max(0, ...Q.map(q => (P.att[examKey(U.u, q.id)] || {}).t || 0), ...H.map(h => h.t || 0));
+      const st = d === 0 ? ["s-new", "لم يبدأ"] : d < Q.length ? ["s-go", `جارٍ · ${d} من ${Q.length}`] : ["s-ok", "✓ مكتمل"];
+      return `<button class="fnt2 ${st[0]}" onclick="location.hash='#/x/${U.u}'"><span class="fny2">${esc(U.exams.y || U.u)}</span><span class="fst ${st[0]}">${st[1]}</span>
+        <small class="fnm">${m} اختياري · ${Q.length - m} مقالي</small>
+        <span class="fnb">${best >= 0 ? `أفضل نتيجة في الاختياري: <b>${best}%</b>` : "&nbsp;"}</span>
+        <small class="fnd">${ts ? "آخر محاولة: " + new Date(ts).toLocaleDateString("ar-QA", { day: "numeric", month: "long" }) : "&nbsp;"}</small>
+        <span class="fnp"><i style="width:${pc}%"></i></span></button>` }).join("")}</div>`;
 }
 function examsOf(u) { const U = UNITS[u]; return U && U.exams ? U.exams.q : null }
 function examKey(u, id) { return "x" + u + "|" + id }

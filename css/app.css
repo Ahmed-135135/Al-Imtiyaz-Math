@@ -2060,3 +2060,17 @@ body.sidecol .sd-theme .st{display:none}
 .sd-theme .st{flex-direction:column;align-items:stretch}
 .lxpriv{display:block;text-align:center;margin-top:10px;font-size:.78rem;color:inherit;opacity:.8;text-decoration:underline}
 .qrep{text-align:center;margin:8px 0 0}.qrep .lnk{background:none;border:0;color:var(--mute,#6b7280);font:inherit;font-size:.8rem;text-decoration:underline;cursor:pointer;padding:4px}
+/* v229: بطاقات اختبارات نهاية الفصل + خيارات الورقة المطبوعة */
+.fng{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.fnt2{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:start;font:inherit;color:var(--ink);cursor:pointer;background:var(--card,#fff);border:1.5px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--sh);transition:transform .15s}
+.fnt2:hover{transform:translateY(-3px)}
+.fny2{font-size:1.9rem;font-weight:900;line-height:1;color:var(--acc)}
+.fst{font-size:.74rem;font-weight:800;border-radius:99px;padding:2px 10px;background:var(--soft);color:var(--mute)}
+.fst.s-go{background:#fff4e0;color:#9a5b00}.fst.s-ok{background:#e6f7ec;color:#1d783f}
+.fnm{color:var(--mute)}.fnb{font-size:.82rem}.fnb b{color:var(--acc)}.fnd{color:var(--mute);font-size:.74rem}
+.fnt2 .fnp{display:block;width:100%;height:7px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:4px}.fnt2 .fnp i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.fnt2.s-ok{border-color:#8ee7ae}.fnt2.s-ok .fnp i{background:var(--ok,#1d783f)}
+@media(max-width:560px){.fng{grid-template-columns:1fr 1fr;gap:9px}.fnt2{padding:11px}.fny2{font-size:1.55rem}.fnb{font-size:.74rem}}
+.qx-opts.o2{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;padding:4px 40px 10px 12px}
+.qx-opts.o4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 14px;padding:4px 40px 10px 12px}
+.qx-l{min-width:12px}
