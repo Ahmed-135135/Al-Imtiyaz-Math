@@ -68,8 +68,14 @@ function mergeP(a, b) {
   return m;
 }
 function saveP() { P.t = Date.now(); B.saveLocal(P); dirty = true; clearTimeout(syncT); syncT = setTimeout(sync, 15000) }
-async function sync() { if (!dirty || B.mode !== "firebase") return; dirty = false; const ok = await B.saveRemote(P, summary()); if (!ok) dirty = true }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync() });
+/* حفظ التقدّم في القاعدة: Firebase أو Supabase (كل دقيقة على الأكثر، وعند إغلاق الصفحة) */
+let lastRemote = 0;
+async function sync(force) {
+  if (!dirty || !P || !B.student || B.student.teacher || B.student.viewAs) return;
+  if (B.mode !== "firebase" && !(B.hasSB && B.student.code)) return;
+  if (!force && Date.now() - lastRemote < 60000) { clearTimeout(syncT); syncT = setTimeout(sync, 60000 - (Date.now() - lastRemote) + 500); return }
+  dirty = false; lastRemote = Date.now(); const ok = await B.saveRemote(P, summary()); if (!ok) dirty = true }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(true) });
 window.addEventListener("online", () => { $("#offline").hidden = true; sync() });
 window.addEventListener("offline", () => { $("#offline").hidden = false });
 
@@ -377,9 +383,19 @@ function bnav() {
 }
 async function logout() {
   if (B.student && B.student.teacher) { try { sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "teacher.html"; return }
+  if (B.student && B.student.viewAs) { try { sessionStorage.removeItem("imz_vas") } catch (e) {} location.href = "teacher.html"; return }
   await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
 const TMODE = () => !!(B.student && B.student.teacher);
 function teacherBanner() { return TMODE() ? `<div class="tbanner"><span><img class="emi" src="icons/teacher.webp" alt=""> <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a><a class="btn sm" href="class.html">✍️ الفصل الذكي</a></div>` : "" }
+/* شريط «تشاهد كـ فلان» — وضع العرض فقط */
+function vasBar() {
+  if (document.getElementById("vasbar")) return; document.body.classList.add("vmode");
+  const at = B.vasAt ? new Date(B.vasAt).toLocaleString("ar-QA", { dateStyle: "medium", timeStyle: "short" }) : null;
+  document.body.insertAdjacentHTML("afterbegin", `<div id="vasbar"><span>👁 تشاهد المنصة كـ <b>${esc(B.student.name)}</b> — للعرض فقط، لا يُحفظ شيء باسمه.${at ? ` <small>آخر تحديث لتقدّمه: ${at}</small>` : ` <small>لم يُرفع تقدّمه بعد — سيظهر بعد أن يفتح المنصة بالتحديث الجديد.</small>`}</span><button type="button" id="vasx">✕ خروج</button></div>`);
+  document.getElementById("vasx").onclick = () => { try { sessionStorage.removeItem("imz_vas") } catch (e) {} if (window.opener) window.close(); location.href = "teacher.html" };
+  window.addEventListener("imz-viewonly", () => toast("👁 للعرض فقط — لا يمكن الحل أو الإرسال باسم الطالب"));
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="class.html"]'); if (a) { e.preventDefault(); toast("صفحة الفصل الذكي تشاهدها من لوحتك ← الفصل الذكي") } }, true);
+}
 function setLast(label) { P.last = { h: location.hash, label, t: Date.now() }; saveP() }
 
 
@@ -624,9 +640,12 @@ function renderRegister() {
 window.renderRegister = renderRegister; window.renderLogin = () => renderLogin();
 /* الوحدات تُحمَّل في الخلفية من الإقلاع؛ الدخول ينتظرها، وصفحة الدخول لا تنتظر */
 let UREADY = Promise.resolve();
-async function startSession() { await UREADY; setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
+async function startSession() { await UREADY; if (!B.student.viewAs) setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
   const local = B.loadLocal(); const remote = await B.loadRemote();
   P = mergeP(local, remote); B.saveLocal(P);
+  if (B.student.viewAs) { if (!P.avatar && B.student.avatar) P.avatar = B.student.avatar; vasBar() }
+  else if (remote && local && JSON.stringify(remote).length !== JSON.stringify(P).length) { dirty = true; setTimeout(() => sync(true), 4000) } /* دمج جهازين: نرفع النسخة المدمجة */
+  else if (!remote && local) { dirty = true; setTimeout(() => sync(true), 4000) } /* أول رفع للتقدّم */
   if (asgOK()) mycFetch(true).then(() => { renderSideClass(); mycCard() }), mycLoop();
 }
 
@@ -1877,6 +1896,7 @@ async function renderAsg(id) {
     const b = $("#asgo"); b.disabled = true; b.textContent = "…";
     const unhide = () => { const ci = view().querySelector(".asgintro"), ld = $("#asgld"); if (ci) ci.style.visibility = ""; if (ld) ld.remove() };
     const attempt = (a.subs || []).filter(x => x.submitted_at).length + 1;
+    if (B.student && B.student.viewAs) return toast("👁 للعرض فقط — لا يمكن بدء الواجب باسم الطالب");
     let r; try { r = await B.sb.rpc("assign_start", { p_code: B.student.code, p_id: a.id, p_qids: asgPick(a, attempt) }) } catch (e) { r = { error: e } }
     const d = r && r.data;
     if (!d || !d.ok) { unhide(); b.disabled = false; b.textContent = "ابدأ ⬅"; toast({ done: "سلّمته من قبل.", closed: "انتهى موعد الاختبار.", notyet: "لم يبدأ بعد." }[d && d.err] || "تعذّر البدء — تأكد من الإنترنت."); return }
@@ -2057,7 +2077,11 @@ document.addEventListener("click", ev => { const m = $("#penmenu"); if (m && !m.
   let tm = /[?&]teacher=1/.test(location.search); try { tm = tm || sessionStorage.getItem("imz_tmode") === "1" } catch (e) {}
   if (tm && await B.teacherMode()) { try { sessionStorage.setItem("imz_tmode", "1") } catch (e) {} document.body.classList.add("tmode"); if (/[?&]teacher=1/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash) }
   else { if (tm) toast("سجّل دخولك في لوحة المعلم أولاً"); try { sessionStorage.removeItem("imz_tmode") } catch (e) {} }
-  const s = B.student && B.student.teacher ? B.student : await B.restore();
+  /* «ادخل كأنك الطالب»: index.html?as=رمز الطالب — من لوحة المعلم فقط */
+  { let vas = (location.search.match(/[?&]as=([\w-]+)/) || [])[1]; try { vas = vas || sessionStorage.getItem("imz_vas") } catch (e) {}
+    if (vas) { if (await B.viewAs(vas)) { try { sessionStorage.setItem("imz_vas", vas); sessionStorage.removeItem("imz_tmode") } catch (e) {} document.body.classList.remove("tmode"); if (/[?&]as=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash) }
+      else { try { sessionStorage.removeItem("imz_vas") } catch (e) {} toast("سجّل دخولك في لوحة المعلم أولاً"); B.student = null } } }
+  const s = B.student && (B.student.teacher || B.student.viewAs) ? B.student : await B.restore();
   if (s) { try { await startSession() } catch (e) {} }
   else { try { await Promise.race([UREADY, new Promise(r => setTimeout(r, 1200))]) } catch (e) {} } /* صفحة الدخول تظهر دون انتظار كل الوحدات */
   render();

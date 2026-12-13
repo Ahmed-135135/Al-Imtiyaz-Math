@@ -174,8 +174,18 @@
 
     /* التقدم: يُحفظ محلياً دائماً ويُزامَن مع السحابة */
     localKey() { return "imz_progress_" + (B.student ? B.student.uid : "x") },
-    loadLocal() { return LS.get(B.localKey(), null) },
-    saveLocal(P) { LS.set(B.localKey(), P) },
+    loadLocal() { return B.student && B.student.viewAs ? null : LS.get(B.localKey(), null) },
+    saveLocal(P) { if (B.student && B.student.viewAs) return; LS.set(B.localKey(), P) },
+    /* ---------- «ادخل كأنك الطالب»: المعلم يرى المنصة كما يراها طالب معيّن — للعرض فقط ---------- */
+    async viewAs(code) {
+      if (!await B.teacherMode()) return false;
+      const t = B.teacherClient(); if (!t) return false;
+      const { data: st } = await t.from("students").select("code,name,kind,status,avatar").eq("code", code).maybeSingle();
+      if (!st) return false;
+      let prog = null; try { const r = await t.from("student_progress").select("json,updated_at").eq("code", code).maybeSingle(); if (r.data) { prog = r.data.json; B.vasAt = r.data.updated_at } } catch (e) {}
+      B.student = { uid: "as:" + code, code, name: st.name || "طالب", reg: 1, guest: st.kind === "guest" ? 1 : 0, viewAs: 1, avatar: st.avatar || null };
+      B.vasProg = prog || null; return true;
+    },
     /* وضع المعلم: يتصفح كل المحتوى بجلسة المعلم، ولا تُرسل نتائجه ولا يُغيّر جلسة أي طالب على الجهاز */
     async teacherMode() {
       if (!window.supabase || !SBC.url || !SBC.key) return false;
@@ -187,11 +197,15 @@
       } catch (e) { return false }
     },
     async loadRemote() {
+      if (B.student && B.student.viewAs) return B.vasProg || null;
+      if (!hasFB && sb && B.student && B.student.code && !B.student.teacher) { try { const { data, error } = await sb.rpc("get_progress", { p_code: B.student.code }); return error ? null : data || null } catch (e) { return null } }
       if (!hasFB || !B.student || B.student.teacher) return null;
       try { const s = await FB.getDoc(FB.doc(db, "progress", B.student.uid)); return s.exists() ? JSON.parse(s.data().json || "null") : null }
       catch (e) { return null }
     },
     async saveRemote(P, summary) {
+      if (!B.student || B.student.viewAs || B.student.teacher) return false;
+      if (!hasFB && sb && B.student.code) { try { const { data, error } = await sb.rpc("save_progress", { p_code: B.student.code, p_json: P }); return !error && !!(data && data.ok) } catch (e) { return false } }
       if (!hasFB || !B.student) return false;
       try {
         await FB.setDoc(FB.doc(db, "progress", B.student.uid), {
@@ -207,7 +221,7 @@
   const OUT = "imz_outbox";
   let flushing = false;
   B.submit = function (r) {
-    if (!B.student || B.student.teacher) return;
+    if (!B.student || B.student.teacher || B.student.viewAs) return;
     const row = {
       student_name: B.student.name || "طالب",
       grade: B.student.grade || C.grade || "",
@@ -237,7 +251,7 @@
   const TOUT = "imz_tbox", ATT = SBC.attempts || "attempts";
   let tflushing = false;
   B.track = function (ev) {
-    if (!B.student || B.student.teacher) return;
+    if (!B.student || B.student.teacher || B.student.viewAs) return;
     const row = Object.assign({ code: B.student.code || "", name: B.student.name || "طالب", at: new Date().toISOString() }, ev);
     const q = LS.get(TOUT, []); q.push(row); LS.set(TOUT, q.slice(-3000));
     clearTimeout(B._tt); B._tt = setTimeout(() => B.flushTrack(), 1200);
@@ -280,6 +294,9 @@
     return data || [];
   };
   if (typeof window !== "undefined") window.addEventListener("online", () => B.flush());
+  /* في وضع «ادخل كأنك الطالب»: كل ما يكتب في القاعدة باسم الطالب ممنوع */
+  if (sb) { const _rpc = sb.rpc.bind(sb), RO = /^(my_assignments|assign_result|my_class|student_status|student_kind|get_progress|public_stats|is_teacher)$/;
+    sb.rpc = function (fn, args) { if (B.student && B.student.viewAs && !RO.test(fn)) { try { window.dispatchEvent(new CustomEvent("imz-viewonly")) } catch (e) {} return Promise.resolve({ data: null, error: { message: "viewonly" } }) } return _rpc(fn, args) } }
 
   window.IMTIYAZ_BACKEND = B;
 })();

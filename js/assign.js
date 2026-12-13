@@ -359,66 +359,99 @@
       "تجده في المنصة ← «📝 اختباراتي وواجباتي»:", new URL("./", location.href).href].join("\n");
   }
   /* صفحة الاختبار/الواجب — مختصرة: من حلّ ومن لم يحل، من يحتاج تصحيحاً، والأسئلة عند الطلب */
+  let ATAB = "s", AFIL = "all", ATAB_ID = null;
+  const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
+  const waNum = p => { const d = String(p || "").replace(/\D/g, ""); return d.length === 8 ? "974" + d : d };
   async function drawOne(id, fresh, stu) {
     view = "one";
     const a = D.A.find(x => x.id === id); if (!a) return drawList();
+    if (ATAB_ID !== id) { ATAB = "s"; AFIL = "all"; ATAB_ID = id }
+    if (stu) { ATAB = "s"; AFIL = "all" }
     try { if (PR()) await PR().loadUnits() } catch (e) {}
     const T = targets(a).slice().sort((x, y) => x.name.localeCompare(y.name, "ar")), hasE = a.qids && a.qids.some(isE), now = Date.now();
     const info = T.map(st => { const S = subsOf(a, st.code), done = S.filter(x => x.submitted_at), open = S.find(x => !x.submitted_at), last = done[done.length - 1] || null;
       return { st, done, open, last } });
     const DN = info.filter(x => x.last), NO = info.filter(x => !x.last), PE = DN.filter(x => x.last.pending);
-    const NEED = PE;
+    /* الطلاب مرتّبون: الأعلى درجة أولاً، ومن ينتظر التصحيح في الآخر */
+    DN.sort((x, y) => (x.last.pending ? -1 : x.last.score || 0) < (y.last.pending ? -1 : y.last.score || 0) ? 1 : -1);
     const sc = DN.filter(x => !x.last.pending && x.last.score != null).map(x => x.last.score), avg = sc.length ? Math.round(sc.reduce((p, v) => p + v, 0) / sc.length) : null;
+    const hi = sc.length ? Math.max(...sc) : null, lo = sc.length ? Math.min(...sc) : null;
+    const nG = sc.filter(v => v >= 80).length, nY = sc.filter(v => v >= 55 && v < 80).length, nR = sc.filter(v => v < 55).length;
     const o = new Date(a.opens_at).getTime(), d = new Date(a.due_at).getTime();
     const stt = now < o ? `<span class="ast wait">قادم · يبدأ ${fmtS(a.opens_at)}</span>` : now <= d ? `<span class="ast open">⏳ مفتوح · يتبقى ${left(a)}</span>` : `<span class="ast end">انتهى ${fmtS(a.due_at)}</span>`;
     const col = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
-    /* من أخطأ في كل سؤال (آخر محاولة لكل طالب) */
-    const WR = {}; DN.forEach(({ st, last: x }) => (x.qids || a.qids || []).forEach(q => { let w = false;
-      if (isE(q)) { const rv = x.review && x.review[q]; w = !x.pending && !(rv && rv.sc === EP) } else { const it = itemOf(q), v = x.answers ? x.answers[q] : null; w = !!it && !(v != null && it.o[v] && it.o[v].ok) }
-      if (w) (WR[q] = WR[q] || []).push({ name: st.name, sid: x.id }) }));
     const QS = a.qids || [];
+    /* من أخطأ في كل سؤال + توزيع الاختيارات */
+    const WR = {}, DIST = {};
+    DN.forEach(({ st, last: x }) => (x.qids || QS).forEach(q => { let w = false;
+      if (isE(q)) { const rv = x.review && x.review[q], v = x.pending ? "p" : String(rv && rv.sc || 0); (DIST[q] = DIST[q] || {})[v] = ((DIST[q] || {})[v] || 0) + 1; w = !x.pending && !(rv && rv.sc === EP) }
+      else { const it = itemOf(q), v = x.answers ? x.answers[q] : null, k = v == null ? "-" : String(v); (DIST[q] = DIST[q] || {})[k] = ((DIST[q] || {})[k] || 0) + 1; w = !!it && !(v != null && it.o[v] && it.o[v].ok) }
+      if (w) (WR[q] = WR[q] || []).push({ name: st.name, sid: x.id }) }));
+    const NQ = q => DN.filter(z => (z.last.qids || QS).includes(q)).length;
+    const RT = QS.filter(q => NQ(q) && (WR[q] || []).length * 2 >= NQ(q));
+    const low = DN.filter(x => !x.last.pending && x.last.score != null && x.last.score < 50);
+    const AR = ["أ", "ب", "ج", "د", "هـ"];
+
+    /* ---- تبويب الطلاب ---- */
+    const FIL = { all: ["الكل", DN.length + NO.length], low: ["أقل من 50%", low.length], pe: ["ينتظر التصحيح", PE.length], no: ["لم يحل", NO.length] };
+    const stuCard = x => { const L = x.last;
+      return `<button class="a4c a4b" data-ex="${L.id}"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="scd ${col(L.score)}"><b>${L.score}%</b><small>${L.correct} من ${L.total}</small></span>`}<span class="qms">${qMarks(a, L)}</span><small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""}</small><span class="a4go">إجاباته ‹</span></button>` };
+    const stuTab = () => { const list = AFIL === "low" ? low : AFIL === "pe" ? PE : AFIL === "no" ? [] : DN;
+      return `<div class="afil">${Object.keys(FIL).map(k => `<button class="pchip ${AFIL === k ? "on" : ""}" data-fil="${k}" ${FIL[k][1] || k === "all" ? "" : "disabled"}>${FIL[k][0]} <small>${FIL[k][1]}</small></button>`).join("")}</div>
+        ${AFIL !== "no" ? (list.length ? `<div class="a4g">${list.map(stuCard).join("")}</div>` : `<p class="small">لا يوجد طلاب هنا.</p>`) : ""}
+        ${AFIL === "all" || AFIL === "no" ? (NO.length ? `<div class="anot"><h4>❌ لم يحلّوا (${NO.length})</h4><div class="nchips">${NO.map(x => `<span class="nch">${avI(x.st)}${esc(x.st.name)}${x.open ? ` <small>⏳ بدأ ولم يسلّم</small>` : ""}</span>`).join("")}</div><button class="btn sm" id="arm">🔔 انسخ رسالة تذكير لهم</button></div>` : `<p class="okline">✅ سلّم الجميع.</p>`) : ""}` };
+
+    /* ---- تبويب الأسئلة ---- */
+    const qTab = () => !QS.length ? `<p class="small">لا تتوفر أسئلة هذا ${a.kind === "test" ? "الاختبار" : "الواجب"}.</p>` : `<div class="aqg">${QS.map((q, k) => { const it = itemOf(q), n = NQ(q), W = WR[q] || [], pc = n ? Math.round(100 * (n - W.length) / n) : null, Dq = DIST[q] || {};
+        let dist = "";
+        if (it && !isE(q) && n) dist = `<div class="aqdist">${(it.o || []).map((op, i) => { const c = Dq[String(i)] || 0; return `<div class="aqo ${op.ok ? "ok" : c ? "bad" : ""}"><span class="aql">${AR[i] || i + 1}</span><span class="aqot">\\(${op.t}\\)</span><span class="aqob"><i style="width:${n ? Math.round(100 * c / n) : 0}%"></i></span><b>${c}</b>${op.ok ? `<em>✓ الصحيح</em>` : ""}</div>` }).join("")}${Dq["-"] ? `<div class="aqo"><span class="aql">—</span><span class="aqot">لم يُجب</span><span class="aqob"><i style="width:${Math.round(100 * Dq["-"] / n)}%"></i></span><b>${Dq["-"]}</b></div>` : ""}</div>`;
+        else if (it && n) dist = `<div class="aqdist es">${[EP, ...Array.from({ length: EP - 1 }, (_, i) => EP - 1 - i), 0].filter((v, i, A) => A.indexOf(v) === i).map(v => `<span class="aqes">${v}/${EP}: <b>${Dq[String(v)] || 0}</b></span>`).join("")}${Dq.p ? `<span class="aqes">⏳ ينتظر: <b>${Dq.p}</b></span>` : ""}</div>`;
+        const lesson = String(q).split("|")[0], idea = +String(q).split("|")[1];
+        return `<div class="aqc"><div class="aqch"><b>س${k + 1}</b><span class="small">الدرس ${esc(lesson)} · ${esc(ideaName(q))}${isE(q) ? " · ✍️ مقالي" : ""}</span>${pc != null ? `<span class="aqpc ${pc >= 70 ? "g" : pc >= 40 ? "y" : "r"}">${pc}% صحيح</span>` : ""}</div>
+          <div class="aqtxt">${it ? it.q : "سؤال غير متوفر الآن"}</div>
+          ${pc != null ? `<div class="aqbar2"><i class="${pc >= 70 ? "g" : pc >= 40 ? "y" : "r"}" style="width:${pc}%"></i></div>` : ""}${dist}
+          <div class="aqw ${W.length ? "" : "ok"}">${W.length ? `❌ أخطأ: ${W.map(w => `<button class="wn" data-ws="${w.sid}">${esc(w.name)}</button>`).join("")}` : n ? "✅ لم يخطئ فيه أحد" : ""}</div>
+          <div class="aqact">${it ? `<details><summary>الحل</summary>${stepHtml(it.s)}</details>` : ""}${a.class_id ? `<a class="btn sm" href="class.html#/s/${a.class_id}/${esc(lesson)}/${idea > 0 ? idea - 1 : 0}" title="افتح الدرس في الفصل الذكي لتشرحه">🏫 اشرحه في الفصل الذكي</a>` : ""}</div></div>` }).join("")}</div>`;
+
+    /* ---- تبويب إعادة الشرح ---- */
+    const rtTab = () => { if (!RT.length) return `<p class="okline">✅ لا يوجد سؤال أخطأ فيه نصف الطلاب أو أكثر.</p>`;
+      const ids = [...new Set(RT.map(q => { try { return ideaName(q) } catch (e) { return "" } }).filter(Boolean))];
+      return `<p class="small">أسئلة أخطأ فيها نصف الطلاب أو أكثر: ${RT.map(q => `<button class="wn" data-gq="${QS.indexOf(q)}">س${QS.indexOf(q) + 1}</button>`).join(" ")}</p>
+        <div class="rtch">${ids.map(n => `<span class="rti">${esc(n)}</span>`).join("")}</div>${a.class_id ? `<button class="btn" id="artw">🎯 أرسل واجباً عليها للفصل</button>` : ""}` };
+
+    const tabBody = () => ATAB === "q" ? qTab() : ATAB === "r" ? rtTab() : stuTab();
     el.innerHTML = `<div class="card ahd"><div class="ahr"><button class="btn sm" id="abk">‹ رجوع</button><span class="atk">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"} · ${esc(cname(a.class_id))}</span>${stt}
           <details class="amenu"><summary title="خيارات">⋯</summary><div>
-            <button class="btn sm" id="acp">📋 نسخ رسالة الواتساب</button><button class="btn sm" id="aext">⏩ تمديد الموعد يوماً</button><button class="btn sm" id="arf">↻ تحديث</button><button class="btn sm" id="adel" style="color:#b91c1c">🗑 حذف</button></div></details></div>
-        <h1 class="pt" style="margin:6px 0 2px">${esc(a.title)}</h1><div class="small">الدروس ${esc(a.lessons.join("، "))} · ${a.nq} أسئلة${a.minutes ? " · " + a.minutes + " دقيقة" : ""}</div>
+            <button class="btn sm" id="acp">📋 نسخ رسالة الواتساب للمجموعة</button>
+            ${a.kind === "test" ? `<button class="btn sm" id="alow" ${low.length ? "" : "disabled"}>🔁 إعادة الاختبار لمن أقل من 50% (${low.length})</button>` : ""}
+            <button class="btn sm" id="axl" ${DN.length ? "" : "disabled"}>📊 كشف الدرجات (Excel)</button>
+            <button class="btn sm" id="apr" ${DN.length ? "" : "disabled"}>🖨️ اطبع كشف الدرجات</button>
+            <button class="btn sm" id="apar" ${DN.length ? "" : "disabled"}>🟢 النتيجة لأولياء الأمور</button>
+            <button class="btn sm" id="aext">⏩ تمديد الموعد يوماً</button><button class="btn sm" id="arf">↻ تحديث</button><button class="btn sm" id="adel" style="color:#b91c1c">🗑 حذف</button></div></details></div>
+        <h1 class="pt ahtitle">${esc(a.title)}</h1>
+        <div class="ahmeta"><span>📚 الدروس ${esc(a.lessons.join("، "))}</span><span>❓ ${a.nq} أسئلة</span>${a.minutes ? `<span>⏱️ ${a.minutes} دقيقة</span>` : ""}<span>📅 ${fmtS(a.opens_at)} ← ${fmtS(a.due_at)}</span></div>
         ${fresh ? `<p class="okmsg">✅ تم الإرسال. افتح «⋯» وانسخ رسالة الواتساب لمجموعة الفصل.</p>` : ""}
-        <div class="ak3"><div class="kk kok"><b>${DN.length}</b><span>✅ حلّ</span></div><div class="kk kno"><b>${NO.length}</b><span>❌ لم يحل</span></div><div class="kk kpe ${PE.length ? "on" : ""}"><b>${PE.length}</b><span>✍️ ينتظر تصحيحك</span></div>${avg != null ? `<div class="kk kav"><b>${avg}%</b><span>المتوسط</span></div>` : ""}</div>
-</div>
-      ${NEED.length ? `<div class="card aneed"><div class="gph"><h3>✍️ ينتظر تصحيحك (${NEED.length})</h3><button class="btn primary" id="aqall">ابدأ التصحيح ←</button></div><div class="a4g">${NEED.map(x =>
-          `<div class="a4c pe"><b>${esc(x.st.name)}</b><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button></span></div>`).join("")}</div></div>` : ""}
-      ${QS.length && DN.length ? `<div class="card aqres"><h3>📊 نتيجة كل سؤال</h3><div class="aqrl">${QS.map((q, k) => { const W = WR[q] || [], pc = Math.round(100 * (DN.length - W.length) / DN.length);
-          return `<button class="aqr" data-q="${k}"><b>س${k + 1}</b><span class="aqbar"><i class="${pc >= 70 ? "g" : pc >= 40 ? "y" : "r"}" style="width:${pc}%"></i></span><span class="aqt">${W.length ? `✗ أخطأ ${W.length} من ${DN.length}` : "✓ لم يخطئ أحد"}</span></button><div class="aqd" data-qd="${k}" hidden></div>` }).join("")}</div></div>` : ""}
-      ${(() => { const RT = QS.filter(q => DN.length && (WR[q] || []).length * 2 >= DN.length); if (!RT.length) return "";
-          const ids = [...new Set(RT.map(q => { try { return ideaName(q) } catch (e) { return "" } }).filter(Boolean))];
-          return `<div class="card areteach"><h3>📌 يحتاج إعادة شرح</h3><p class="small">أسئلة أخطأ فيها نصف الطلاب أو أكثر: ${RT.map(q => "س" + (QS.indexOf(q) + 1)).join("، ")}</p>
-            <div class="rtch">${ids.map(n => `<span class="rti">${esc(n)}</span>`).join("")}</div>${a.class_id ? `<button class="btn" id="artw">🎯 أرسل واجباً عليها للفصل</button>` : ""}</div>` })()}
-      <div class="acols2"><div class="card"><h3>✅ حلّوا (${DN.length})</h3>${DN.length ? `<div class="a4g">${DN.map(x => { const L = x.last;
-          return `<button class="a4c a4b" data-ex="${L.id}"><b>${esc(x.st.name)}</b>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="rsc ${col(L.score)}">${L.correct} من ${L.total} · ${L.score}%</span>`}<span class="qms">${qMarks(a, L)}</span><small>${fmtS(L.submitted_at)}${L.late ? " · ⏰ متأخر" : ""}${x.done.length > 1 ? " · محاولة " + x.done.length : ""} · <u>إجاباته ▾</u></small></button>` }).join("")}</div>` : `<p class="empty">لم يسلّم أحد بعد.</p>`}</div>
-        <div class="card"><h3>❌ لم يحلّوا (${NO.length})</h3>${NO.length ? `<div class="nchips">${NO.map(x => `<span class="nch">${esc(x.st.name)}${x.open ? ` <small>⏳ بدأ ولم يسلّم</small>` : ""}</span>`).join("")}</div>
-          <button class="btn" id="arm" style="margin-top:10px">🔔 انسخ رسالة تذكير لهم</button>` : `<p class="okmsg">🎉 سلّم الجميع.</p>`}</div></div>
+        <div class="ak3"><div class="kk kok"><b>${DN.length}</b><span>✅ حلّ</span></div><div class="kk kno"><b>${NO.length}</b><span>❌ لم يحل</span></div><div class="kk kpe ${PE.length ? "on" : ""}"><b>${PE.length}</b><span>✍️ ينتظر تصحيحك</span></div>${avg != null ? `<div class="kk kav"><b>${avg}%</b><span>المتوسط</span></div><div class="kk khi"><b>${hi}%</b><span>⬆ أعلى درجة</span></div><div class="kk klo"><b>${lo}%</b><span>⬇ أقل درجة</span></div>` : ""}</div>
+        ${sc.length ? `<div class="adist"><div class="adbar">${nG ? `<i class="g" style="flex:${nG}"></i>` : ""}${nY ? `<i class="y" style="flex:${nY}"></i>` : ""}${nR ? `<i class="r" style="flex:${nR}"></i>` : ""}</div><div class="adlg"><span class="g">ممتاز (80% فأكثر): <b>${nG}</b></span><span class="y">جيد (55–79%): <b>${nY}</b></span><span class="r">يحتاج دعماً (أقل من 55%): <b>${nR}</b></span></div></div>` : ""}
+      </div>
+      ${PE.length ? `<div class="card aneed"><div class="gph"><h3>✍️ ينتظر تصحيحك (${PE.length})</h3><button class="btn primary" id="aqall">ابدأ التصحيح ← ${PE.length > 1 ? "واحداً تلو الآخر" : ""}</button></div><div class="a4g">${PE.map(x =>
+          `<div class="a4c pe"><span class="a4n">${avI(x.st)}<b>${esc(x.st.name)}</b></span><small>له أسئلة مقالية لم تُصحَّح</small><span class="a4cb"><button class="btn sm primary" data-gr="${x.last.id}">✍️ صحّح</button></span></div>`).join("")}</div></div>` : ""}
+      <div class="card rtabs"><div class="rtabh" role="tablist">
+          <button class="${ATAB === "s" ? "on" : ""}" data-tab="s">👥 الطلاب <small>${DN.length + NO.length}</small></button>
+          <button class="${ATAB === "q" ? "on" : ""}" data-tab="q">❓ الأسئلة <small>${QS.length}</small></button>
+          <button class="${ATAB === "r" ? "on" : ""}" data-tab="r">📌 إعادة الشرح ${RT.length ? `<small class="bad">${RT.length}</small>` : ""}</button></div>
+        <div class="atabb" id="atabb">${tabBody()}</div></div>
       <div class="amod" id="amod" hidden></div>`;
     const M = el.querySelector("#amod");
     const closeM = () => { M.hidden = true; M.innerHTML = ""; document.body.style.overflow = "" };
     const openM = html => { M.innerHTML = `<div class="ambox">${html}</div>`; M.hidden = false; document.body.style.overflow = "hidden"; M.onclick = e => { if (e.target === M) closeM() };
       M.querySelectorAll("[data-x]").forEach(b => b.onclick = closeM); if (PR()) PR().math(M) };
-    /* إجابات طالب مع التنقل بين الطلاب */
-    const openStu = sid => { const i = DN.findIndex(x => x.last.id === sid), x = DN[i]; if (!x) return; const L = x.last, retake = (a.retake_codes || []).includes(x.st.code);
-      openM(`<div class="amh"><b>${esc(x.st.name)}</b>${L.pending ? `<span class="rsc p">✍️ ينتظر التصحيح</span>` : `<span class="rsc ${col(L.score)}">${L.correct} من ${L.total} · ${L.score}%</span>`}
-          <span class="amn"><button class="btn sm" data-pv ${i ? "" : "disabled"}>➡ السابق</button><button class="btn sm" data-nx ${i < DN.length - 1 ? "" : "disabled"}>التالي ⬅</button></span><button class="btn sm" data-x>✕</button></div>
-        <div class="amb">${ansHtml(a, L)}</div>
-        <div class="amf">${hasE ? `<button class="btn primary" data-gr="${L.id}">✍️ ${L.pending ? "صحّح المقالي" : "التصحيح"}</button>` : ""}${a.kind === "test" ? `<button class="btn" data-rt="${x.st.code}">${retake ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"}</button>` : ""}</div>`);
-      const pv = M.querySelector("[data-pv]"), nx = M.querySelector("[data-nx]");
-      pv.onclick = () => i && openStu(DN[i - 1].last.id); nx.onclick = () => i < DN.length - 1 && openStu(DN[i + 1].last.id);
-      M.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => { closeM(); drawGrade(a, b.dataset.gr) });
-      M.querySelectorAll("[data-rt]").forEach(b => b.onclick = async () => { const c = b.dataset.rt, S2 = new Set(a.retake_codes || []); S2.has(c) ? S2.delete(c) : S2.add(c);
-        const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; openStu(sid) } }) };
-    const openQs = () => { openM(`<div class="amh"><b>📋 أسئلة ${a.kind === "test" ? "الاختبار" : "الواجب"} (${QS.length})</b><button class="btn sm" data-x>✕</button></div>
-        <div class="amb">${QS.map((q, k) => { const W = WR[q] || [];
-          return `<div class="aqi">${qCard(q, k, "")}<div class="aqw ${W.length ? "" : "ok"}">${W.length ? `❌ أخطأ ${W.length}: ${W.map(w => `<button class="wn" data-op="${w.sid}">${esc(w.name)}</button>`).join("")}` : DN.length ? "✅ لم يخطئ فيه أحد" : ""}</div></div>` }).join("")}</div>`);
-      M.querySelectorAll("[data-op]").forEach(b => b.onclick = () => openStu(b.dataset.op)) };
-    el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => openStu(b.dataset.op));
-    el.querySelectorAll(".aneed [data-gr]").forEach(b => b.onclick = () => drawGrade(a, b.dataset.gr));
-    const qa = el.querySelector("#aqall"); if (qa) qa.onclick = () => startQueue(a.id, () => drawOne(a.id));
+    /* التصحيح: يبدأ من الطالب المختار ثم ينتقل للتالي تلقائياً */
+    const gradeFrom = sid => { const s = D.S.find(y => y.id === sid); if (!s || !s.pending) return drawGrade(a, sid);
+      const L = pendList(a.id).map(x => x.id); Q = { L: [sid, ...L.filter(x => x !== sid)], i: 0, aid: a.id, back: () => drawOne(a.id) }; nextQ() };
+    const body = () => el.querySelector("#atabb");
+    const retakeBind = root => root.querySelectorAll("[data-rt]").forEach(b => b.onclick = async () => { const c = b.dataset.rt, S2 = new Set(a.retake_codes || []); S2.has(c) ? S2.delete(c) : S2.add(c);
+        const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; b.textContent = S2.has(c) ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"; gtoast(S2.has(c) ? "✅ يستطيع إعادة الاختبار" : "أُلغيت الإعادة") } });
     /* الضغط على الطالب: إجاباته تظهر تحت بطاقته مباشرة */
     const expand = sid => { const card = el.querySelector(`.a4b[data-ex="${sid}"]`); if (!card) return; const old = el.querySelector(".a4x"), was = old && old.dataset.for === sid; if (old) old.remove(); el.querySelectorAll(".a4b.on").forEach(c => c.classList.remove("on")); if (was) return;
       const x = DN.find(z => z.last.id === sid); if (!x) return; const L = x.last, retake = (a.retake_codes || []).includes(x.st.code);
@@ -427,26 +460,50 @@
         <div class="amf">${hasE ? `<button class="btn primary sm" data-gr="${L.id}">${L.pending ? "✍️ صحّح المقالي" : "✏️ عدّل التصحيح"}</button>` : ""}${a.kind === "test" ? `<button class="btn sm" data-rt="${x.st.code}">${retake ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"}</button>` : ""}</div></div>`);
       const X = el.querySelector(".a4x"); try { if (PR()) PR().math(X) } catch (e) {}
       X.querySelector("[data-xx]").onclick = () => expand(sid);
-      X.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => drawGrade(a, b.dataset.gr));
-      X.querySelectorAll("[data-rt]").forEach(b => b.onclick = async () => { const c = b.dataset.rt, S2 = new Set(a.retake_codes || []); S2.has(c) ? S2.delete(c) : S2.add(c);
-        const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; b.textContent = S2.has(c) ? "إلغاء الإعادة" : "🔁 اسمح له بإعادة الاختبار"; gtoast(S2.has(c) ? "✅ يستطيع إعادة الاختبار" : "أُلغيت الإعادة") } });
+      X.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => gradeFrom(b.dataset.gr)); retakeBind(X);
       X.scrollIntoView({ block: "nearest", behavior: "smooth" }) };
-    el.querySelectorAll(".a4b[data-ex]").forEach(b => b.onclick = () => expand(b.dataset.ex));
+    const bindBody = () => { const B = body(); try { if (PR()) PR().math(B) } catch (e) {}
+      B.querySelectorAll("[data-fil]").forEach(b => b.onclick = () => { AFIL = b.dataset.fil; B.innerHTML = tabBody(); bindBody() });
+      B.querySelectorAll(".a4b[data-ex]").forEach(b => b.onclick = () => expand(b.dataset.ex));
+      B.querySelectorAll("[data-ws]").forEach(w => w.onclick = () => { ATAB = "s"; AFIL = "all"; setTab(); setTimeout(() => { expand(w.dataset.ws); const c = el.querySelector(".a4x"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }, 30) });
+      B.querySelectorAll("[data-gq]").forEach(w => w.onclick = () => { ATAB = "q"; setTab(); const c = el.querySelectorAll(".aqc")[+w.dataset.gq]; if (c) { c.classList.add("hl"); c.scrollIntoView({ block: "center", behavior: "smooth" }) } });
+      const rm = B.querySelector("#arm"); if (rm) rm.onclick = e => copy(remindMsg(a, NO.map(x => x.st.name)), e.target);
+      const rtw = B.querySelector("#artw"); if (rtw) rtw.onclick = async () => { const LS = [...new Set(RT.map(q => String(q).split("|")[0]))];
+        await drawNew("hw", a.class_id); el.querySelectorAll(".aschk input").forEach(c => { if (LS.includes(c.value)) { c.checked = true; c.dispatchEvent(new Event("change")) } }) } };
+    const setTab = () => { el.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === ATAB)); body().innerHTML = tabBody(); bindBody() };
+    el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ATAB = b.dataset.tab; setTab() });
+    bindBody();
+    el.querySelectorAll(".aneed [data-gr]").forEach(b => b.onclick = () => gradeFrom(b.dataset.gr));
+    const qa = el.querySelector("#aqall"); if (qa) qa.onclick = () => startQueue(a.id, () => drawOne(a.id));
     /* فُتح من صفحة المتابعة: افتح إجابات الطالب مباشرة */
     if (stu) { const x = DN.find(z => z.st.code === stu); if (x) setTimeout(() => { expand(x.last.id); const c = el.querySelector(`.a4b[data-ex="${x.last.id}"]`); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }) }, 60) }
-    /* نتيجة كل سؤال: نص السؤال ومن أخطأ فيه */
-    el.querySelectorAll(".aqr").forEach(b => b.onclick = () => { const k = +b.dataset.q, d = el.querySelector(`[data-qd="${k}"]`), q = QS[k], W = WR[q] || [];
-      if (!d.hidden) { d.hidden = true; b.classList.remove("on"); return } b.classList.add("on");
-      let qc = ""; try { qc = qCard(q, k, "") } catch (e) { qc = `<p class="small">تعذّر عرض السؤال.</p>` }
-      d.innerHTML = qc + `<div class="aqw ${W.length ? "" : "ok"}">${W.length ? `❌ أخطأ: ${W.map(w => `<button class="wn" data-ws="${w.sid}">${esc(w.name)}</button>`).join("")}` : "✅ لم يخطئ فيه أحد"}</div>`;
-      d.hidden = false; try { if (PR()) PR().math(d) } catch (e) {}
-      d.querySelectorAll("[data-ws]").forEach(w => w.onclick = () => { expand(w.dataset.ws); const c = el.querySelector(".a4x"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }) });
-    const rtw = el.querySelector("#artw"); if (rtw) rtw.onclick = async () => { const LS = [...new Set(QS.filter(q => (WR[q] || []).length * 2 >= DN.length).map(q => String(q).split("|")[0]))];
-      await drawNew("hw", a.class_id); el.querySelectorAll(".aschk input").forEach(c => { if (LS.includes(c.value)) { c.checked = true; c.dispatchEvent(new Event("change")) } }) };
+
+    /* ---- الأفعال الجماعية ---- */
+    const closeMenu = () => { const m = el.querySelector(".amenu"); if (m) m.open = false };
+    const lowB = el.querySelector("#alow"); if (lowB) lowB.onclick = async () => { closeMenu(); if (!low.length) return;
+      if (!confirm(`السماح بإعادة الاختبار لـ ${low.length} ${low.length === 1 ? "طالب" : "طلاب"} درجتهم أقل من 50%؟\n\n${low.map(x => "• " + x.st.name + " (" + x.last.score + "%)").join("\n")}`)) return;
+      const S2 = new Set(a.retake_codes || []); low.forEach(x => S2.add(x.st.code));
+      const r = await sb.from("assignments").update({ retake_codes: [...S2] }).eq("id", a.id); if (!r.error) { a.retake_codes = [...S2]; gtoast(`✅ يستطيع ${low.length} إعادة الاختبار — أرسل لهم رسالة تذكير`) } else gtoast("تعذّر الحفظ") };
+    const rowsOf = () => DN.map(x => { const L = x.last, row = { "الطالب": x.st.name, "الدرجة %": L.pending ? "ينتظر التصحيح" : L.score, "الصحيح": L.correct, "من": L.total, "وقت التسليم": fmtS(L.submitted_at), "متأخر": L.late ? "نعم" : "", "المحاولات": x.done.length };
+      (L.qids || QS).forEach((q, k) => { let v = "✗"; try { if (isE(q)) { const rv = L.review && L.review[q]; v = L.pending ? "⏳" : (rv && rv.sc || 0) + "/" + EP } else { const it = itemOf(q), c = L.answers ? L.answers[q] : null; if (it && c != null && it.o[c] && it.o[c].ok) v = "✓" } } catch (e) {} row["س" + (k + 1)] = v }); return row })
+      .concat(NO.map(x => ({ "الطالب": x.st.name, "الدرجة %": "لم يحل" })));
+    el.querySelector("#axl").onclick = async () => { closeMenu();
+      try { if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/xlsx.mini.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+        const R = rowsOf(), ws = XLSX.utils.json_to_sheet(R), wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+        ws["!cols"] = Object.keys(R[0] || {}).map(k => ({ wch: k === "الطالب" ? 24 : k.length < 4 ? 6 : 14 })); XLSX.utils.book_append_sheet(wb, ws, "الدرجات");
+        XLSX.writeFile(wb, "grades-" + new Date().toISOString().slice(0, 10) + ".xlsx") } catch (e) { gtoast("تعذّر تجهيز ملف Excel") } };
+    el.querySelector("#apr").onclick = () => { closeMenu(); const R = rowsOf(), H = Object.keys(R[0] || {}).filter(k => k !== "المحاولات" && k !== "متأخر");
+      const html = `<div class="psheet gsheet"><div class="ps-head"><div class="ps-brand"><b>${esc(C.appName || "الامتياز في الرياضيات")}</b><small>${esc(C.teacher || "")}</small></div><div class="ps-title"><h1>كشف درجات: ${esc(a.title)}</h1><p>${esc(cname(a.class_id))} · ${fmtS(a.due_at)}${avg != null ? " · المتوسط " + avg + "%" : ""}</p></div><div class="ps-no">حلّ<b>${DN.length}/${DN.length + NO.length}</b></div></div>
+        <table class="gtbl"><thead><tr><th>#</th>${H.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${R.map((r, i) => `<tr><td>${i + 1}</td>${H.map(h => `<td>${esc(r[h] == null ? "" : r[h])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      if (PR() && PR().print) PR().print(html) };
+    el.querySelector("#apar").onclick = () => { closeMenu();
+      const msg = x => { const L = x.last; return `السلام عليكم ورحمة الله،\nنتيجة ${x.st.name} في ${a.kind === "test" ? "اختبار" : "واجب"} «${a.title}»:\n${L.pending ? "✍️ في انتظار تصحيح الأسئلة المقالية." : `📊 ${L.score}% (${L.correct} من ${L.total})`}${avg != null && !L.pending ? `\nمتوسط الفصل: ${avg}%` : ""}\n\n${C.teacher || "أ. أحمد حمدان"}` };
+      openM(`<div class="amh"><b>🟢 النتيجة لأولياء الأمور</b><button class="btn sm" data-x>✕</button></div><p class="small">اضغط زر كل طالب، فتُفتح محادثة واتساب مع ولي أمره والرسالة جاهزة.</p>
+        <div class="apar">${DN.map(x => { const ph = waNum(x.st.parent_phone); return `<div class="apr1">${avI(x.st)}<b>${esc(x.st.name)}</b>${x.last.pending ? `<span class="rsc p">ينتظر التصحيح</span>` : `<span class="rsc ${col(x.last.score)}">${x.last.score}%</span>`}${ph ? `<a class="btn sm wa" target="_blank" rel="noopener" data-sent href="https://wa.me/${ph}?text=${encodeURIComponent(msg(x))}">🟢 أرسل</a>` : `<span class="small">لا يوجد رقم ولي أمر</span>`}</div>` }).join("")}</div>`);
+      M.querySelectorAll("[data-sent]").forEach(b => b.addEventListener("click", () => { b.textContent = "✓ فُتحت"; b.classList.add("done") })) };
     el.querySelector("#abk").onclick = async () => { if (a.class_id) { location.href = "class.html#/c/" + a.class_id + "/asg"; return } try { await load() } catch (e) {} drawAll() };
     el.querySelector("#arf").onclick = async () => { try { await load() } catch (e) {} drawOne(a.id) };
     el.querySelector("#acp").onclick = e => copy(groupMsg(a), e.target);
-    const rm = el.querySelector("#arm"); if (rm) rm.onclick = e => copy(remindMsg(a, NO.map(x => x.st.name)), e.target);
     el.querySelector("#aext").onclick = async () => { const nd = new Date(new Date(a.due_at).getTime() + 864e5).toISOString(); const r = await sb.from("assignments").update({ due_at: nd }).eq("id", a.id); if (!r.error) { a.due_at = nd; drawOne(a.id) } };
     el.querySelector("#adel").onclick = async () => { if (!confirm("حذف «" + a.title + "» وكل حلول الطلاب فيه؟")) return; const r = await sb.from("assignments").delete().eq("id", a.id); if (!r.error) { D.A = D.A.filter(x => x.id !== a.id); drawList() } };
   }

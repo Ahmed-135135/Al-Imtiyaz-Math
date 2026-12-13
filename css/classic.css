@@ -1705,5 +1705,10 @@ body.sidecol .sd-theme .st{display:none}
 .qx-opts.o2{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;padding:4px 40px 10px 12px}
 .qx-opts.o4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 14px;padding:4px 40px 10px 12px}
 .qx-l{min-width:12px}
+/* v230: شريط «تشاهد كـ طالب» */
+#vasbar{position:fixed;top:0;left:0;right:0;min-height:40px;box-sizing:border-box;z-index:90;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#b91c1c;color:#fff;padding:7px 12px;font-size:.85rem;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+#vasbar small{opacity:.85;margin-inline-start:6px}
+#vasbar button{flex:none;border:0;border-radius:10px;background:#fff;color:#b91c1c;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}
+body.vmode{padding-top:40px}body.vmode .bar{top:40px}body.vmode .side{top:40px}@media(max-width:560px){#vasbar{font-size:.74rem;min-height:52px}#vasbar small{display:none}body.vmode{padding-top:52px}body.vmode .bar,body.vmode .side{top:52px}}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
