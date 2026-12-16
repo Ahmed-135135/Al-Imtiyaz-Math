@@ -782,14 +782,23 @@ function renderMzPages(n) {
         <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}</em></a>` }).join("")}</div>`;
   setLast("الدرس " + n + ": الملزمة");
 }
-const MZO = new Set();
+const MZO = {}; const MZI = {}; /* اللوحات المفتوحة لكل سؤال: k اختيارات، w مساحة الحل، s الحل — وحلّ الطالب بالقلم */
 function mzCard(n, id) {
-  const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), op = MZO.has(id), vid = videoFor(n, "mz", id);
+  const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), o = MZO[id] || {}, any = o.k || o.w || o.s, vid = videoFor(n, "mz", id);
   return `<div class="card mzq ${st}" id="mzq-${id}"><div class="mzqh"><span class="lnum">${esc(q.l)}</span>${st === "right" ? `<span class="mzst ok">✔ صحيح</span>` : st === "wrong" ? `<span class="mzst no">✖ أعد حلّه</span>` : ""}</div>
     <div class="qtext">${q.q}</div>
-    ${q.ck ? `<div class="mzck"><b>🎯 تحقّق من إجابتك:</b><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${a.ck != null ? (o.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
-    <div class="mzact"><button class="btn sm ${op ? "on" : ""}" onclick="A.mzs('${n}','${id}')">📘 ${op ? "أخفِ الحل" : "الحل خطوة بخطوة"}</button><a class="btn sm" href="#/m/${n}/${id}">✍️ حلّه في مساحة الحل</a>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح الحل</button>` : ""}</div>
-    ${op ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}</div>`;
+    <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}</div>
+    ${o.k && q.ck ? `<div class="mzck"><b>اختر الناتج الذي وصلت إليه:</b><div class="ckops">${q.ck.o.map((x, k) => `<button class="ckop ${a.ck != null ? (x.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${x.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
+    ${o.w ? `<div class="ltink mzw"><div class="ltitb" data-z="${id}"></div><div class="ltipad" data-z="${id}"></div></div>` : ""}
+    ${o.s ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}
+    ${any ? `<div class="mzback"><button class="btn sm" onclick="A.mzx('${n}','${id}')">↩ رجوع للسؤال</button></div>` : ""}</div>`;
+}
+function mzMount(root) {
+  if (!window.Ink) return;
+  root.querySelectorAll(".ltipad[data-z]").forEach(el => { const id = el.dataset.z, d = MZI[id], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
+    const I = new Ink(el, { h: Math.max(d && d.h || 0, u(260)), bg: "grid", color: "#111827", w: 4, growBy: u(110), growAt: u(60), moreBy: u(130) });
+    if (d && d.s) I.load(d.s, d.h); I.onchange = x => { MZI[id] = x.data() };
+    Ink.toolbar(I, root.querySelector(`.ltitb[data-z="${id}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
 }
 function renderMzPage(n, pg) {
   const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
@@ -798,9 +807,9 @@ function renderMzPage(n, pg) {
   pp.ids.forEach(id => { const g = L.mz.g.find(G => G.ids.includes(id)); if (g !== lastG) { lastG = g; if (pp.gs.length > 1 || (g.d && !/^ص /.test(g.d))) h += `<div class="mzgh"><b>${esc(g.t)}</b>${g.d && !/^ص /.test(g.d) ? `<small>${g.d}</small>` : ""}</div>` } h += mzCard(n, id) });
   const pv = P0[ix - 1], nx = P0[ix + 1];
   h += `<div class="mznav">${pv ? `<a class="btn" href="#/l/${n}/mz/${pv.pg}">‹ ص ${pv.pg}</a>` : "<span></span>"}<a class="btn" href="#/l/${n}/mz">كل الصفحات</a>${nx ? `<a class="btn primary" href="#/l/${n}/mz/${nx.pg}">ص ${nx.pg} ›</a>` : "<span></span>"}</div>`;
-  view().innerHTML = h; math(view()); window.scrollTo(0, 0);
+  view().innerHTML = h; math(view()); mzMount(view()); window.scrollTo(0, 0);
 }
-function mzRefresh(n, id) { const el = document.getElementById("mzq-" + id); if (!el) return; el.outerHTML = mzCard(n, id); const nw = document.getElementById("mzq-" + id); if (nw) math(nw) }
+function mzRefresh(n, id) { const el = document.getElementById("mzq-" + id); if (!el) return; el.outerHTML = mzCard(n, id); const nw = document.getElementById("mzq-" + id); if (nw) { math(nw); mzMount(nw) } }
 function mzCur(n, id) { const q = lessonOf(n).mz.q[id]; if (!CUR || CUR.key !== n + "|m|" + id) CUR = { kind: "mz", n, id, key: n + "|m|" + id, steps: pickSteps(q), q, t0: Date.now(), A: {} }; return CUR }
 function renderLesson(n, tab, pg) {
   const L = lessonOf(n); if (!L) { location.hash = "#/"; return }
@@ -1356,8 +1365,9 @@ window.A = {
     const from = fresh.length ? fresh : others; if (from.length) { A.pick(from[Math.floor(Math.random() * from.length)].id); window.scrollTo(0, 0) }
   },
   mzk(n, id, k) { const C0 = mzCur(n, id), q = C0.q, a = att(C0.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
-    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", MZO.has(id))) } saveP(); mzRefresh(n, id) },
-  mzs(n, id) { mzCur(n, id); if (MZO.has(id)) MZO.delete(id); else { MZO.add(id); const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", !!(MZO[id] && MZO[id].s))) } saveP(); mzRefresh(n, id) },
+  mzt(n, id, k) { mzCur(n, id); const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+  mzx(n, id) { delete MZO[id]; mzRefresh(n, id); const el = document.getElementById("mzq-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }) },
   mzr(n, id, r) { const C0 = mzCur(n, id), a = att(C0.key); a.r = r; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!r, "self", true)) } else if (C0.logged === 1 && !r !== !C0.lastOk && !C0.autoDone) errUpdate(curEv(!!r, "self", true), Date.now());
     C0.lastOk = !!r; saveP(); mzRefresh(n, id); toast(r ? "أحسنت! 🌟" : "لا بأس — راجع خطوات الحل ثم أعد المحاولة 💪") },

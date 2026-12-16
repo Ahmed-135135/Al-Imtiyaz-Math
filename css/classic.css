@@ -1792,5 +1792,6 @@ body .lshort a.lsbk{background:#fff1e6!important;border-color:#f8c9a6!important;
 .mzact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mzact .btn.on{background:#e8f7ee;border-color:#15803d;color:#15803d}
 .mzsol{margin-top:10px;border-top:1px dashed #d1d5db;padding-top:8px}.mzsol .selfrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .mznav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0}
+.mzw{margin-top:10px}.mzback{display:flex;justify-content:center;margin-top:10px;padding-top:8px;border-top:1px dashed #d1d5db}.mzback .btn{background:#f3f4f6}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
