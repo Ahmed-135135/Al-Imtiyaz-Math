@@ -1802,7 +1802,7 @@ async function mycCard() {
         <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>
         <em class="${todo.length ? "on" : ""}">${todo.length ? left(soon) : "اعرض النتائج"}</em></span>${todo.length ? `<i class="badge">${todo.length}</i>` : ""}</a>
     </div>
-    ${c ? `<div class="stmini"><a href="class.html#sh"><span class="sgic pimg"><img class="" src="icons/e/explain.webp" alt=""></span><b>شروح الأستاذ</b></a><a href="class.html#mine"><span class="sgic pimg"><img class="" src="icons/e/solve.webp" alt=""></span><b>تصحيحاتي</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>تدرّب على ما شُرح</b></a></div>` : ""}
+    ${c ? `<div class="stmini"><a href="class.html#sh"><span class="sgic pimg"><img class="" src="icons/e/explain.webp" alt=""></span><b>شاهد الشرح</b></a><a href="class.html#mine"><span class="sgic pimg"><img class="" src="icons/e/solve.webp" alt=""></span><b>ردّ الأستاذ</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>حلّ بنفسك</b></a></div>` : ""}
     ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}`;
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
   if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);

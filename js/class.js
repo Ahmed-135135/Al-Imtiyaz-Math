@@ -22,7 +22,7 @@
   const tex = t => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false }) } catch (e) { return esc(t) } };
   const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
-    $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
+    $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "ردّ الأستاذ");
     $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
     $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم"><img class="" src="icons/e/logout.webp" alt="">خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[\s\S]*?<\/a>/g, "");
@@ -447,7 +447,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const row = { class_id: S.cls, lesson: S.n, g: S.g, qid: S.board.qid || null, pages: S.board.pages, cur: S.page || 0, video: S.board.video || null, updated_at: new Date().toISOString() };
       LS.set("cl_board_bak", row);
       let r = await db().from("class_boards").upsert(row, { onConflict: "class_id,lesson,g" });
-      if (r.error && /cur/.test(r.error.message || "")) { delete row.cur; r = await db().from("class_boards").upsert(row, { onConflict: "class_id,lesson,g" }) }
+      if (r.error && /cur/.test(r.error.message || "")) { delete row.cur; r = await db().from("class_boards").upsert(row, { onConflict: "class_id,lesson,g" }); if (!S._curWarn) { S._curWarn = 1; toast("⚠ البث المباشر يعرض الصفحة الأولى فقط: شغّل ملف SQL الخاص بالتحديث v241", 7000) } }
       const el = $("#savest"); if (el) el.textContent = r.error ? "⚠ لم يُحفظ" : "✓ محفوظ";
       if (r.error) { S.dirty = true; toast("تعذّر حفظ الشرح — سيُعاد المحاولة"); clearTimeout(S._sv); S._sv = setTimeout(saveBoard, 8000) }
     }
@@ -684,7 +684,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const d = r.data || {};
       if (!d.ok) { await B.logout(); location.reload(); return }
       S.me = d;
-      if (d.reviews && d.reviews.length) { LS.set("cl_rev_seen_" + code(), d.reviews[0].at); if (!first) toast("✍️ وصل تصحيح الأستاذ لحلك — افتح «تصحيحاتي»", 4500); S.newRev = (S.newRev || 0) + d.reviews.length }
+      if (d.reviews && d.reviews.length) { LS.set("cl_rev_seen_" + code(), d.reviews[0].at); if (!first) toast("✍️ وصل تصحيح الأستاذ لحلك — افتح «ردّ الأستاذ»", 4500); S.newRev = (S.newRev || 0) + d.reviews.length }
       /* زر الإيقاف أُزيل: الفصل الذكي يعمل دائماً للطلاب */
       if (!d.class) return msg("⏳ لم تُضف إلى فصل بعد", "سيضيفك الأستاذ إلى فصلك، ثم تظهر لك الحصة هنا تلقائياً.");
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
@@ -718,9 +718,9 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           : lv.mode === "teach" && G ? `<div class="card livec lvwrap"><span class="live">● بث مباشر</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><div id="lvb" class="lvb"><p class="empty">ستظهر هنا سبّورة الأستاذ…</p></div><small class="lvn" id="lvn"></small></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
         <div class="s3t">
-          <a class="s3" href="#" onclick="CL.slist();return false" style="--c:#1e4fb8"><img src="icons/e/explain.webp" alt=""><b>شرح الأستاذ</b><small>شاهد الشرح</small></a>
-          <a class="s3" href="#" onclick="CL.sself();return false" style="--c:#0f766e"><img src="icons/m/finals.webp" alt=""><b>تدرّب على ما شُرح</b><small>حلّ بنفسك</small></a>
-          <a class="s3" href="#" onclick="CL.smine();return false" style="--c:#c2410c"><img src="icons/e/solve.webp" alt=""><b>تصحيحاتي</b><small>ردّ الأستاذ</small><span class="nb" id="revb">${S.newRev || ""}</span></a>
+          <a class="s3" href="#" onclick="CL.slist();return false" style="--c:#1e4fb8"><img src="icons/e/explain.webp" alt=""><b>شاهد الشرح</b><small>شرح الأستاذ بخطه</small></a>
+          <a class="s3" href="#" onclick="CL.sself();return false" style="--c:#0f766e"><img src="icons/m/finals.webp" alt=""><b>حلّ بنفسك</b><small>تدرّب على ما شُرح</small></a>
+          <a class="s3" href="#" onclick="CL.smine();return false" style="--c:#c2410c"><img src="icons/e/solve.webp" alt=""><b>ردّ الأستاذ</b><small>تصحيح حلولك</small><span class="nb" id="revb">${S.newRev || ""}</span></a>
         </div>`;
       S.lvAt = null; if (lv.mode === "teach" && G) liveBoard();
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
@@ -753,7 +753,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       $("#se1").onclick = () => { x(); sself() }; $("#se2").onclick = () => { x(); home() }; $("#se3").onclick = x;
     }
     async function sself() {
-      S.page = "self"; S.self = null; bar("تدرّب على ما شُرح", SBACK);
+      S.page = "self"; S.self = null; bar("حلّ بنفسك", SBACK);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, g: (r.data || []).map(b => b.g) }), () => ({ n, g: [] }))));
       const has = R0.filter(x => x.g.length); if (S.page !== "self") return;
@@ -892,7 +892,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     }
     /* قائمة الدروس التي شرحها الأستاذ لفصل الطالب */
     async function slist() {
-      S.page = "slist"; bar("شرح الأستاذ", SBACK);
+      S.page = "slist"; bar("شاهد الشرح", SBACK);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
       const has = R0.filter(x => x.k);
@@ -900,7 +900,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`;
     }
     async function boards(n, g) {
-      S.page = "boards"; bar("شرح الأستاذ — الدرس " + n, g == null ? () => CL.slist() : () => CL.sboards(n));
+      S.page = "boards"; bar("شاهد الشرح — الدرس " + n, g == null ? () => CL.slist() : () => CL.sboards(n));
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       if (!S._bd || S._bd.n !== n || g == null) { const [r, L] = await Promise.all([rpc("class_boards_for", { p_code: code(), p_lesson: n }), lesson(n)]); S._bd = { n, rows: r.data || [], L } }
       const { rows, L } = S._bd, G = groups(L);
@@ -953,7 +953,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     }
     const MST = { ok: ["✔", "صحيح"], minor: ["⚠", "خطأ بسيط"], wrong: ["✖", "خطأ"], wait: ["⏳", "لم يُصحَّح بعد"] };
     async function mine() {
-      S.page = "mine"; S.newRev = 0; bar("تصحيحاتي", SBACK);
+      S.page = "mine"; S.newRev = 0; bar("ردّ الأستاذ", SBACK);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const all = [];
       const RR = await Promise.all(LESSONS.map(n => rpc("class_my_subs", { p_code: code(), p_lesson: n }).then(r => ({ n, d: r.data || [] }), () => ({ n, d: [] }))));
