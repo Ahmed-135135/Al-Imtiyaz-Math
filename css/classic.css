@@ -1743,5 +1743,26 @@ body.vmode{padding-top:40px}body.vmode .bar{top:40px}body.vmode .side{top:40px}@
 @media(min-width:760px){.gates{grid-template-columns:repeat(3,1fr)}.gate.gst{grid-column:auto;flex-direction:column;justify-content:center;text-align:center;min-height:150px}.gst span{flex:none}.gst .gch{display:none}.gates.g1{grid-template-columns:1fr}}
 .sthead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 12px}.sthead .pt{margin:0}.sthead .stp{color:var(--mut,#6b7280);font-size:.9rem;flex:1}.sthead .stp b{color:var(--u4,#8a1538)}
 .sd-inst{background:none;border:0;width:100%;font:inherit;color:inherit;cursor:pointer;text-align:start}
+/* v243 — اختبر نفسك: مفتاح الوضعين + شريط الاختبار + ألوان ثابتة لبطاقات الدرس */
+.mdsw{display:flex;gap:6px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:5px;margin:0 0 12px}
+.mdsw button{flex:1;border:0;background:none;font:inherit;font-weight:700;padding:9px;border-radius:10px;cursor:pointer;color:inherit}
+.mdsw button.on{background:#6d28d9;color:#fff}
+.ltbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px}
+.ltbar .ltc{display:flex;align-items:center;gap:6px;background:#f5f3ff;border-radius:10px;padding:4px 8px}
+.ltbar .ltc button{width:28px;height:28px;border-radius:8px;border:1px solid #ddd6fe;background:#fff;font:inherit;font-weight:700;cursor:pointer}.ltbar .ltc button:disabled{opacity:.35}
+.ltbar .ltc b{min-width:18px;text-align:center}.ltbar .tsp{flex:1}.ltrec2{width:100%;color:#6b7280}
+.lmode{cursor:default}.lmb{display:flex;gap:8px;margin-top:8px;width:100%}
+.lmb button{flex:1;display:flex;flex-direction:column;gap:2px;border:1.5px solid #ddd6fe;background:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer;color:#4c1d95}
+.lmb button small{font-weight:400;opacity:.75;font-size:.75rem}.lmb button.on{background:#6d28d9;border-color:#6d28d9;color:#fff}
+body .ltiles .ltile.tr{--c1:#3b82f6;--c2:#1e4fb8;--edge:#163a8a;border-color:#bfd3fb}
+body .ltiles .ltile.mz{--c1:#22a06b;--c2:#15803d;--edge:#0f5e2c;border-color:#b5e5c8}
+body .ltiles .ltile.bk{--c1:#f08a3c;--c2:#c2410c;--edge:#8a2e08;border-color:#f8c9a6}
+body .ltiles .ltile.ts{--c1:#8b5cf6;--c2:#6d28d9;--edge:#4c1d95;border-color:#d9ccfb}
+body .ltiles .ltile.tr .lti{color:#1e4fb8!important}body .ltiles .ltile.mz .lti{color:#15803d!important}body .ltiles .ltile.bk .lti{color:#c2410c!important}body .ltiles .ltile.ts .lti{color:#6d28d9!important}
+.lendc.main .lmb button small,.lmb button small{display:block;color:inherit!important}
+.lmode{background:#6d28d9!important;border-color:#6d28d9!important}
+.lmb button.on{background:#fff;color:#4c1d95;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+body .lshort a.lsmz{background:#e8f7ee!important;border-color:#b5e5c8!important;color:#15803d!important}
+body .lshort a.lsbk{background:#fff1e6!important;border-color:#f8c9a6!important;color:#c2410c!important}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

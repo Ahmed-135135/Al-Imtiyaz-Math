@@ -791,9 +791,9 @@ function renderLesson(n, tab, pg) {
     };
     h += `<div class="ltlabel">اختر ما تريد مذاكرته</div><div class="ltiles">
       ${L.ideas ? tile("tr", "#/l/" + n + "/ideas", IC.t, "التدريبات", (L.ideas.length) + (L.ideas.length > 10 ? " فكرة" : L.ideas.length > 2 ? " أفكار" : " فكرة") + " · حللت " + ig + " من " + it, ig, it) : ""}
-      ${L.mz ? tile("mz", "#/l/" + n + "/mz", IC.m, "الملزمة", mo.length + " سؤالاً · حللت " + mRight, mRight, mo.length) : ""}
-      ${L.book ? tile("bk", "#/l/" + n + "/book", IC.b, "الكتاب المدرسي", bo.length + " تمريناً · حللت " + bRight, bRight, bo.length) : ""}
-      ${L.ideas ? tile("ts", "#/lt/" + n, IC.x, "أنشئ اختباراً", "اختر عدد الأسئلة · حلّه هنا أو اطبعه", 0, 0) : ""}
+      ${L.mz ? tile("mz", "#/l/" + n + "/mz", IC.m, "الملزمة", "أسئلة الأستاذ · " + mo.length + " سؤالاً · حللت " + mRight, mRight, mo.length) : ""}
+      ${L.book ? tile("bk", "#/l/" + n + "/book", IC.b, "الكتاب المدرسي", "تمارين الكتاب · " + bo.length + " تمريناً · حللت " + bRight, bRight, bo.length) : ""}
+      ${L.ideas ? tile("ts", "#/lt/" + n, IC.x, "اختبر نفسك", "تدريب أو اختبار على الدرس كله · وللطباعة", 0, 0) : ""}
     </div>`;
     setLast("الدرس " + n + ": " + L.t);
     view().innerHTML = h; return;
@@ -807,7 +807,7 @@ function renderLesson(n, tab, pg) {
     h = `<div class="lnx" style="--uc:${col}"><div class="lnxt"><small>تقدّمك في الدرس</small><b>${pct}%</b></div><span class="ltp"><i style="width:${pct}%"></i></span>
         ${nxd ? `<button class="lnxb" onclick="location.hash='#/t/${n}/${nx}/0'"><small>التالي لك</small><b>💡 ${esc(nxd.n)}</b><span>‹</span></button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>
       <h1 class="pt" style="margin-bottom:2px">${esc(L.t)}</h1>
-      <div class="lshort">${L.mz ? `<a href="#/l/${n}/mz">📘 الملزمة</a>` : ""}${L.book ? `<a href="#/l/${n}/book">📗 الكتاب المدرسي</a>` : ""}</div>
+      <div class="lshort">${L.mz ? `<a class="lsmz" href="#/l/${n}/mz">📗 الملزمة</a>` : ""}${L.book ? `<a class="lsbk" href="#/l/${n}/book">📙 الكتاب المدرسي</a>` : ""}</div>
       <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
         return `<button class="stt2 ${si === sel ? "on" : ""}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
     const st = stages[sel];
@@ -818,8 +818,8 @@ function renderLesson(n, tab, pg) {
           <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("") + `</div>`;
     const lt = quizBest(n + "|T"), ltr = P.quiz[n + "|T"];
     h += `<div class="lend" style="--uc:${col}"><h3>🏁 ختام الدرس</h3><div class="lendg">
-        <button class="lendc" onclick="location.hash='#/r/${n}'"><span class="ico3d">🎲</span><b>مراجعة الدرس كاملاً</b><small>أسئلة مخلوطة من كل الأفكار مع الحل</small></button>
-        <button class="lendc main" onclick="location.hash='#/lt/${n}'"><span class="ico3d">📝</span><b>أنشئ اختباراً على الدرس</b><small>${ltr ? "حاولت " + ltr.n + (ltr.n > 2 && ltr.n < 11 ? " مرات" : " مرة") + " · أفضل نتيجة " + lt + "%" : "اختر عدد الأسئلة · حلّه هنا أو اطبعه"}</small></button></div></div>`;
+        <div class="lendc main lmode"><span class="ico3d">📝</span><b>اختبر نفسك في الدرس</b><small>أسئلة مخلوطة من كل أفكار الدرس${ltr ? " · أفضل نتيجة " + lt + "%" : ""}</small>
+          <div class="lmb"><button onclick="location.hash='#/r/${n}'">🎲 وضع التدريب<small>الحل بعد كل سؤال</small></button><button class="on" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار<small>درجة في النهاية · وللطباعة</small></button></div></div></div></div>`;
     setLast("الدرس " + n + ": التدريبات");
     view().innerHTML = h; math(view()); return;
   }
@@ -899,7 +899,7 @@ function curEv(ok, grading, saw) {
   return { kind: CUR.kind, grading, n: CUR.n, i: tr ? CUR.i : (CUR.q.idea || 0), l: tr ? CUR.l : 0, qid: tr ? CUR.ex.id : CUR.id, key: CUR.key, ok, hints: a.h || 0, saw, secs: (Date.now() - (CUR.t0 || Date.now())) / 1000, label: lab };
 }
 /* شريط ثابت في صفحات التدريب: رجوع خطوة · إنهاء التدريب · الرئيسية */
-const tendRow = () => `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'"><img class="emi" src="icons/e/home.webp" alt=""> الرئيسية</button></div>`;
+const tendRow = () => (CUR && CUR.kind === "review" && !CUR.stage ? modeSw(CUR.n, "r") : "") + `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'"><img class="emi" src="icons/e/home.webp" alt=""> الرئيسية</button></div>`;
 function renderTrain(n, i, l, review, qid) {
   const L = lessonOf(n); if (!L || !L.ideas) { location.hash = "#/"; return }
   curLesson = n; const stg = review === true ? 0 : +review || 0; /* true = مراجعة الدرس كاملاً */
@@ -1284,8 +1284,9 @@ window.A = {
   stmenu(ev, n, si) { ev.stopPropagation(); const one = stDirect(n, si); if (one) { lvClose(); location.hash = one; return } const k = n + "|" + si; if (lvKey === k && !$("#lvmenu").hidden && !HOVER) { lvClose(); return } stBuild(ev.currentTarget, n, si) },
   sthover(ev, n, si) { if (stDirect(n, si)) return; clearTimeout(lvTimer); const b = ev.currentTarget; lvTimer = setTimeout(() => stBuild(b, n, si), 150) },
   lvleave() { clearTimeout(lvTimer); lvTimer = setTimeout(() => { if (!$("#lvmenu").matches(":hover")) lvClose() }, 250) },
-  ltN(k, d) { const { M, E } = ltPool(LT.n), mx = k === "nm" ? M.length : E.length; LT[k] = Math.max(0, Math.min(mx, LT[k] + d)); render() },
-  ltGo() { LT.T = ltMake(LT.n, LT.nm, LT.ne); LT.mode = "ready"; LT.pick = {}; LT.self = {}; LT.saved = 0; render() },
+  ltN(k, d) { const { M, E } = ltPool(LT.n), mx = k === "nm" ? M.length : E.length, v = Math.max(0, Math.min(mx, LT[k] + d)); if (v === LT[k] || (LT.nm + LT.ne - LT[k] + v) < 1) return;
+    if (Object.keys(LT.pick || {}).length && !confirm("تغيير عدد الأسئلة ينشئ اختباراً جديداً وتُمسح إجاباتك الحالية. متابعة؟")) return; LT[k] = v; A.ltGo() },
+  ltGo() { LT.T = ltMake(LT.n, LT.nm, LT.ne); LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.saved = 0; render(); window.scrollTo(0, 0) },
   ltBack() { LT.mode = "build"; render() },
   ltSolve() { LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.saved = 0; render() },
   ltPick(j, i) { LT.pick[j] = i; const y = window.scrollY; render(); window.scrollTo(0, y) },
@@ -1712,13 +1713,17 @@ function ltMake(n, nm, ne) {
   return { cfg: { title: "اختبار الدرس " + n, lessons: [n] }, cu: C.units.find(x => x.u == String(n).split(".")[0]) || { name: "", lessons: [[n, L.t]] }, m, e, no: String(1000 + Math.floor(Math.random() * 9000)),
     date: new Date().toLocaleDateString("ar-QA-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) };
 }
+/* «اختبر نفسك»: وضعان للدرس نفسه — تدريب (الحل بعد كل سؤال) أو اختبار (درجة في النهاية) */
+const modeSw = (n, on) => `<div class="mdsw"><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار</button></div>`;
 function renderLT(n) {
   const L = lessonOf(n); if (!L || !L.ideas) { location.hash = "#/"; return }
-  curLesson = n; setBar("أنشئ اختباراً — الدرس " + n, "#/l/" + n + "/ideas");
+  curLesson = n; setBar("اختبر نفسك — الدرس " + n, "#/l/" + n);
   if (!LT || LT.n !== n || PREV_ROUTE.indexOf("#/lt/") !== 0) LT = { n, nm: 3, ne: 1, T: null, mode: "build" };
   const { M, E } = ltPool(n); LT.nm = Math.min(LT.nm, M.length); LT.ne = Math.min(LT.ne, E.length);
   const rec = P.quiz[n + "|T"], col = UCV(String(n).split(".")[0]);
-  if (LT.mode === "build" || !LT.T) {
+  /* الدخول مباشرة إلى الاختبار (3 اختياري + 1 مقالي)، والتحكم بالعدد والطباعة من الشريط أعلاه */
+  if (LT.mode === "build" || LT.mode === "ready" || !LT.T) { if (LT.nm + LT.ne === 0) LT.nm = Math.min(3, M.length); LT.T = ltMake(n, LT.nm, LT.ne); LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.saved = 0 }
+  if (false) {
     view().innerHTML = `<div class="card ltb" style="--uc:${col}"><h1 class="pt">📝 أنشئ اختباراً على الدرس ${n}</h1><p class="sub">${esc(L.t)} — اختر عدد الأسئلة، فتُختار لك أسئلة مختلطة من أفكار الدرس في كل مرة.</p>
       <div class="ltn"><div><label>☑️ الأسئلة الاختيارية</label><div class="pstep"><button onclick="A.ltN('nm',-1)">−</button><b>${LT.nm}</b><button onclick="A.ltN('nm',1)">+</button></div><small>المتاح ${M.length}</small></div>
         <div><label>✍️ الأسئلة المقالية</label><div class="pstep"><button onclick="A.ltN('ne',-1)">−</button><b>${LT.ne}</b><button onclick="A.ltN('ne',1)">+</button></div><small>المتاح ${E.length}</small></div></div>
@@ -1728,7 +1733,7 @@ function renderLT(n) {
     return;
   }
   const T = LT.T, N = T.m.length + T.e.length;
-  if (LT.mode === "ready") {
+  if (false) {
     view().innerHTML = `<div class="card ltb" style="--uc:${col}"><h1 class="pt">✅ اختبارك جاهز — نموذج ${T.no}</h1><p class="sub">${N} ${N > 2 && N < 11 ? "أسئلة" : "سؤالاً"}: ${T.m.length} اختياري و${T.e.length} مقالي. نفس الأسئلة في الحل هنا وفي الورقة المطبوعة.</p>
       <div class="ltact"><button class="ltbig go" onclick="A.ltSolve()"><span class="ico3d">▶️</span><b>حلّه الآن</b><small>على المنصة · يُصحَّح فوراً</small></button>
         <button class="ltbig pr" onclick="A.ltPrint(0)"><span class="ico3d">🖨️</span><b>اطبعه</b><small>ورقة اختبار · أو احفظه PDF</small></button>
@@ -1751,10 +1756,15 @@ function renderLT(n) {
         <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
       : `<p class="small ltw">✏️ اكتب حلّك كاملاً في ورقتك أو دفترك، وبعد إنهاء الاختبار يظهر لك الحل النموذجي لتقارن.</p>`}</div>` }).join("");
   const left = T.m.filter((q, j) => LT.pick[j] == null).length, eLeft = T.e.filter((q, j) => LT.self[j] == null).length;
-  view().innerHTML = `<div class="card lthead" style="--uc:${col}"><b>اختبار الدرس ${n} — نموذج ${T.no}</b>${done ? `<span class="ltsc">${sc.got} من ${N}${eLeft ? " (قيّم المقالي)" : ""} · ${sc.pct}%</span>` : `<span class="small">${left ? "بقي " + left + " اختياري دون إجابة" : "✓ أجبت عن كل الاختياري"}</span>`}</div>
+  const tbar = done ? "" : `<div class="card ltbar" style="--uc:${col}">
+      <div class="ltc"><span>☑️ اختياري</span><button onclick="A.ltN('nm',-1)" ${LT.nm <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.nm}</b><button onclick="A.ltN('nm',1)" ${LT.nm >= M.length ? "disabled" : ""}>+</button></div>
+      <div class="ltc"><span>✍️ مقالي</span><button onclick="A.ltN('ne',-1)" ${LT.ne <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.ne}</b><button onclick="A.ltN('ne',1)" ${LT.ne >= E.length ? "disabled" : ""}>+</button></div>
+      <span class="tsp"></span><button class="btn sm" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm" onclick="A.ltPrint(0)">🖨️ اطبع</button><button class="btn sm" onclick="A.ltPrint(1)">🔑 نموذج الإجابة</button>
+      ${rec ? `<small class="ltrec2">آخر نتيجة ${rec.last}% · أفضل ${rec.best}%</small>` : ""}</div>`;
+  view().innerHTML = modeSw(n, "t") + tbar + `<div class="card lthead" style="--uc:${col}"><b>اختبار الدرس ${n} — نموذج ${T.no}</b>${done ? `<span class="ltsc">${sc.got} من ${N}${eLeft ? " (قيّم المقالي)" : ""} · ${sc.pct}%</span>` : `<span class="small">${left ? "بقي " + left + " اختياري دون إجابة" : "✓ أجبت عن كل الاختياري"}</span>`}</div>
     ${mH}${eH}
     <div class="pp-act">${done ? `<button class="btn primary lg" onclick="A.ltGo()">🎲 اختبار جديد</button><button class="btn lg" onclick="A.ltPrint(1)">🔑 اطبع نموذج الإجابة</button><button class="btn lg" onclick="location.hash='#/l/${n}/ideas'">‹ رجوع للدرس</button>`
-      : `<button class="btn primary lg" onclick="A.ltFinish()">✓ أنهيت — صحّح</button><button class="btn lg" onclick="A.ltPrint(0)">🖨️ اطبعه</button>`}</div>`;
+      : `<button class="btn primary lg" onclick="A.ltFinish()">✓ أنهيت — صحّح</button>`}</div>`;
   math(view());
 }
 function ltScore() { const T = LT.T, N = T.m.length + T.e.length; let got = 0;

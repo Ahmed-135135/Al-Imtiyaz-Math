@@ -148,6 +148,7 @@ function sbTeacher() {
       view.innerHTML = `<div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>لوحة المعلم</small></div></div><div class="thome">
         <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
         <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
+        <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الفصل الذكي</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
@@ -155,6 +156,7 @@ function sbTeacher() {
 
       view.insertAdjacentHTML("afterbegin", `<button class="gban qrb" id="qrban" hidden>🚩 <span id="qrbt"></span><b>اعرضها ←</b></button>`);
       $("#qrban").onclick = qrepList; qrepCount();
+      sb.from("class_subs").select("id").eq("kind", "e").is("reviewed_at", null).then(r => { const n = r && !r.error ? (r.data || []).length : 0, e = $("#ccnt"); if (e && n) { e.hidden = false; e.textContent = n } }, () => {});
       essayCount().then(n => { const g = $("#gban"); if (g && n) { g.hidden = false; $("#gbt").textContent = `عندك ${n} ${n === 1 ? "حل ينتظر" : "حلول تنتظر"} تصحيحك` } });
     } else {
       /* التنقل صار في الشريط العلوي: 🏠 + أيقونات صغيرة، بدل صف الأيقونات الكبيرة */

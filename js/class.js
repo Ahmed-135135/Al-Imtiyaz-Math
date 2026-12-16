@@ -202,6 +202,7 @@
       if (was && was !== S.inSess) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
       document.body.classList.toggle("board-mode", h[0] === "s");
       if (h[0] === "m") return manage();
+      if (h[0] === "rv") return pendPage();
       if (h[0] === "c" && h[1]) { if (h[2]) { S.cpanel = h[2]; S.cpcls = h[1] } return classPage(h[1]) }
       if (h[0] === "s" && h[1]) return session(h[1], h[2], +h[3] || 0);
       if (h[0] === "v" && h[1]) return boardView(h[1], h[2], +h[3] || 0);
@@ -212,8 +213,25 @@
       view().innerHTML = `<div class="hero"><h1>✍️ الفصل الذكي</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
           return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
+          <a class="ccard add rvt" href="#/rv"><b>✍️ ينتظر تصحيحك <span class="nb" id="pendn"></span></b><small>كل حلول الطلاب المقالية التي لم تُصحَّح بعد</small></a>
           <a class="ccard add" href="#/m"><b>⚙️ إدارة الفصول والطلاب</b><small>إنشاء الفصول وتوزيع الطلاب</small></a></div>
         ${!classes.length ? `<p class="empty">لا توجد فصول بعد. ابدأ من «إدارة الفصول والطلاب».</p>` : ""}`;
+      pendLoad().then(L => { const e = $("#pendn"); if (e && L.length) e.textContent = L.length });
+    }
+    /* ---------- ينتظر تصحيحك: كل الحلول المقالية غير المصحَّحة من كل الفصول والدروس ---------- */
+    async function pendLoad() {
+      const r = await db().from("class_subs").select("id,class_id,code,lesson,g,qid,kind,self_ok,created_at,reviewed_at").eq("kind", "e").is("reviewed_at", null).order("created_at", { ascending: true });
+      if (r.error) return []; const ok = new Set(members.map(m => m.code));
+      return (r.data || []).filter(x => ok.has(x.code) && (!HU || isReg(students.find(st => st.code === x.code) || {})));
+    }
+    async function pendPage() {
+      bar("✍️ ينتظر تصحيحك", "#/"); view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+      const L = await pendLoad(); S.rvq = L.map(x => x.id); S.subs = [];
+      if (!L.length) { view().innerHTML = `<div class="card center"><p>🎉 لا توجد حلول تنتظر التصحيح.</p></div>`; return }
+      const by = {}; L.forEach(x => (by[x.class_id] = by[x.class_id] || []).push(x));
+      view().innerHTML = `<div class="card"><div class="trow"><h2 style="margin:0">✍️ ${L.length} ${L.length === 1 ? "حل ينتظر" : L.length < 11 ? "حلول تنتظر" : "حلاً ينتظر"} تصحيحك</h2><span class="tsp"></span><button class="btn primary" onclick="CL.rvq(0)">ابدأ التصحيح من الأقدم ←</button></div>
+        <p class="small">الأقدم أولاً. بعد حفظ كل تصحيح ينتقل «التالي» إلى الحل الذي بعده.</p></div>` +
+        `<div id="dlg" class="dlg" hidden></div>` + Object.entries(by).map(([cid, A]) => `<div class="card"><h3 style="margin:0 0 8px;color:${ccol(classes.find(c => c.id === cid))}">${esc(cname(cid) || "فصل")} <small>(${A.length})</small></h3><div class="qlist">${A.map(x => `<button class="qi" onclick="CL.rvq(${S.rvq.indexOf(x.id)})"><b>${avC(x.code)}${esc(sname(x.code))}</b><span>الدرس ${esc(x.lesson)} · ${fmtT(x.created_at)}</span><small>${x.self_ok === true ? "قيّم حله: صحيح" : x.self_ok === false ? "قيّم حله: خطأ" : ""}</small></button>`).join("")}</div></div>`).join("");
     }
     /* ---------- إدارة الفصول والطلاب ---------- */
     let mf = "all", mq = "", openCls = null;
@@ -558,14 +576,15 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (mtab === "m" || mtab === "all") math(el);
     }
     /* ---------- تصحيح حل الطالب ---------- */
-    async function rev(id) {
+    async function rev(id, q) {
       const r = await db().from("class_subs").select("*").eq("id", id); const s = r.data && r.data[0]; if (!s) return toast("تعذّر فتح الحل");
-      const p = pool(S.L, S.g, null), it = p.M.concat(p.E).find(x => x.id === s.qid);
+      let LL = S.L, gg = S.g; if (q) { try { LL = await lesson(s.lesson) } catch (e) { LL = null } gg = s.g }
+      const p = LL ? pool(LL, gg, null) : { M: [], E: [] }, it = p.M.concat(p.E).find(x => x.id === s.qid);
       const d = $("#dlg"); d.hidden = false; d.classList.add("full");
       const rv = s.review || {};
       d.innerHTML = `<div class="dbox rv"><div class="rvh"><b class="rvn">${avC(s.code)}${esc(sname(s.code))}</b><span class="small">${fmtT(s.created_at)}</span>
           <button class="btn sm" id="anon">📺 اعرض دون اسم</button><button class="btn sm" onclick="CL.dlgx()">✕</button></div>
-        <div class="rvq">${it ? it.q : ""}</div>
+        ${q ? `<div class="small">${esc(cname(s.class_id))} · الدرس ${esc(s.lesson)} · ${(S.rvq || []).indexOf(s.id) + 1} من ${(S.rvq || []).length}</div>` : ""}<div class="rvq">${it ? it.q : ""}</div>
         <div class="rvcols"><div class="rvans"><div class="rvlab">✍️ حل الطالب</div><div id="rtb"></div><div id="rink" class="board"></div><button class="btn sm rvmore" id="rmore">＋ زيادة مساحة الحل</button></div>
           <div class="rvsol"><div class="rvlab">📘 الحل النموذجي</div>${it ? steps(it.s) : ""}</div></div>
         <div class="rvm"><button class="mk ${rv.m === "ok" ? "on" : ""}" data-m="ok">✔ صحيح</button><button class="mk ${rv.m === "minor" ? "on" : ""}" data-m="minor">⚠ خطأ بسيط</button><button class="mk ${rv.m === "wrong" ? "on" : ""}" data-m="wrong">✖ خطأ</button>
@@ -593,6 +612,12 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         const x = S.subs.find(y => y.id === s.id); if (x) { x.review = review; x.reviewed_at = new Date().toISOString() }
         toast("وصل التصحيح إلى الطالب ✓"); return true;
       };
+      if (q) {
+        const nxt = () => { const i = S.rvq.indexOf(s.id); return S.rvq[i + 1] };
+        $("#rsave").onclick = async () => { if (await save()) { dlgx(); pendPage() } };
+        $("#rnext").onclick = async () => { if (m && !(await save())) return; const n = nxt(); if (n) rev(n, 1); else { dlgx(); toast("انتهت الحلول المنتظرة ✓"); pendPage() } };
+        return;
+      }
       $("#rsave").onclick = async () => { if (await save()) { dlgx(); drawMon() } };
       $("#rnext").onclick = async () => {
         if (m && !(await save())) return;
@@ -604,6 +629,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     const flushSafe = async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } };
     const api = {
       start,
+      rvq: i => { const id = (S.rvq || [])[i]; if (id) rev(id, 1) },
       flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
       tout: async () => { if (!confirm("تسجيل خروج المعلم من الفصل الذكي والمنصة ولوحة المعلم؟")) return; try { await flushSafe() } catch (e) {} try { await db().auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
@@ -1008,7 +1034,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
     side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
-    chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c),
+    chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c), rvq: i => Teacher.rvq(i),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
     snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()
