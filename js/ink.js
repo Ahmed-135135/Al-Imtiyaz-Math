@@ -178,7 +178,7 @@
       if (mv) { mv = null; I._chg(); return }
       if (I.cur) { if (I.cur.p.length >= 2) I.strokes.push(I.cur); I.cur = null; I.draw(); I._chg() }
       // الكتابة قرب نهاية الصفحة: أضف مساحة تلقائياً
-      if (start && I.opt.autoGrow !== false) { const r = I._pt(e); if (r[1] > I.h - 160) I.more(400) }
+      if (start && I.opt.autoGrow !== false) { const r = I._pt(e); if (r[1] > I.h - (I.opt.growAt || 160)) I.more(I.opt.growBy || 400) }
     };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
   };
@@ -214,7 +214,7 @@
       else if (b.dataset.w) { I.w = +b.dataset.w; if (I.tool === "erase") I.tool = "pen" }
       else if (b.dataset.a === "undo") I.undo();
       else if (b.dataset.a === "redo") I.redoOne();
-      else if (b.dataset.a === "more") I.more(500);
+      else if (b.dataset.a === "more") I.more(I.opt.moreBy || 500);
       else if (b.dataset.a === "bg") I.setBg(I.bg === "grid" ? "lines" : I.bg === "lines" ? "plain" : "grid");
       else if (b.dataset.a === "clear") { if (confirm("مسح كل ما كُتب في هذه الصفحة؟")) I.clear() }
       else if (o.onextra) o.onextra(b.dataset.a);

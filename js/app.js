@@ -444,7 +444,7 @@ function renderSide() {
       <a class="sd-item dup sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
       ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
-      ${matchMedia("(display-mode: standalone)").matches || TMODE() ? "" : `<button class="sd-item sd-inst" onclick="A.install()"><span class="si">📲</span><span class="st">ثبّت التطبيق على جهازك</span></button>`}
+      ${(() => { try { return localStorage.getItem("imz_installed") === "1" || matchMedia("(display-mode: standalone)").matches } catch (e) { return false } })() || TMODE() ? "" : `<button class="sd-item sd-inst" onclick="A.install()"><span class="si">📲</span><span class="st">ثبّت التطبيق على جهازك</span></button>`}
     </nav>
     <button class="sd-out" onclick="A.logout()"><span class="si"><img class="icimg" src="icons/e/logout.webp" alt=""></span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
   document.body.classList.toggle("sidecol", SIDE_COLLAPSED && DESK.matches);
@@ -1390,8 +1390,12 @@ async function meAsg() {
 /* ---------- تثبيت التطبيق على أي جهاز ---------- */
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e });
-window.addEventListener("appinstalled", () => { deferredPrompt = null; document.querySelectorAll(".instbar").forEach(x => x.remove()); toast("تم تثبيت التطبيق ✓") });
-const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+/* بعد التثبيت لا يظهر شريط التثبيت مرة أخرى على هذا الجهاز */
+const markInstalled = () => { try { localStorage.setItem("imz_installed", "1") } catch (e) {} document.querySelectorAll(".instbar,.sd-inst").forEach(x => x.remove()) };
+window.addEventListener("appinstalled", () => { deferredPrompt = null; markInstalled(); toast("تم تثبيت التطبيق ✓") });
+const isStandalone = () => ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone === true
+  || /android-app:/.test(document.referrer) || (() => { try { return localStorage.getItem("imz_installed") === "1" } catch (e) { return false } })();
+if (["standalone", "fullscreen", "minimal-ui"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone === true) markInstalled();
 function deviceKind() {
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
@@ -1413,13 +1417,14 @@ const INSTALL_STEPS = {
 };
 A.instLater = btn => { try { localStorage.setItem("imz_inst_later", Date.now()) } catch (e) {} const b = btn.closest(".instbar"); if (b) b.remove() };
 A.install = async () => {
-  if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice } catch (e) {} deferredPrompt = null; return }
+  if (deferredPrompt) { deferredPrompt.prompt(); try { const c = await deferredPrompt.userChoice; if (c && c.outcome === "accepted") markInstalled() } catch (e) {} deferredPrompt = null; return }
   const k = deviceKind(), names = { ios: "الآيفون والآيباد", samsung: "متصفح سامسونج", huawei: "أجهزة هواوي", android: "أندرويد", macsafari: "ماك", desktop: "الكمبيوتر" };
   $("#ititle").textContent = "تثبيت التطبيق على " + names[k];
-  $("#ibody").innerHTML = `<ol>${INSTALL_STEPS[k].map(x => `<li>${x}</li>`).join("")}</ol>`;
+  $("#ibody").innerHTML = `<ol>${INSTALL_STEPS[k].map(x => `<li>${x}</li>`).join("")}</ol><button class="btn primary" onclick="A.instDone()">✓ ثبّتّه على جهازي</button>`;
   $("#imodal").hidden = false;
 };
 $("#iclose").onclick = () => $("#imodal").hidden = true;
+A.instDone = () => { markInstalled(); $("#imodal").hidden = true; toast("لن يظهر شريط التثبيت مرة أخرى ✓") };
 $("#aclose").onclick = () => $("#amodal").hidden = true;
 $("#amodal").onclick = e => { if (e.target.id === "amodal") $("#amodal").hidden = true };
 $("#imodal").onclick = e => { if (e.target.id === "imodal") $("#imodal").hidden = true };
