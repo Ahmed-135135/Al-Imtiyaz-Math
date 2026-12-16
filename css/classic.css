@@ -1793,5 +1793,17 @@ body .lshort a.lsbk{background:#fff1e6!important;border-color:#f8c9a6!important;
 .mzsol{margin-top:10px;border-top:1px dashed #d1d5db;padding-top:8px}.mzsol .selfrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .mznav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0}
 .mzw{margin-top:10px}.mzback{display:flex;justify-content:center;margin-top:10px;padding-top:8px;border-top:1px dashed #d1d5db}.mzback .btn{background:#f3f4f6}
+/* v247 — سلّم الفكرة */
+.ladder{counter-reset:lad}.ladder>button{position:relative;padding-inline-start:46px!important}
+.ladder>button::before{counter-increment:lad;content:counter(lad);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:#6d28d9;color:#fff;font-weight:800;font-size:.8rem;display:grid;place-items:center}
+.ladder>button.lock{opacity:.55;cursor:not-allowed}.ladder>button.lock::before{background:#9ca3af}
+/* v247 — أنشئ اختبارك + الاختبارات السابقة */
+.ltpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px}.ltpick b{white-space:nowrap}
+.ltsel{flex:1;min-width:220px;font:inherit;font-weight:700;padding:9px 12px;border-radius:12px;border:1.5px solid #ddd6fe;background:#fff;color:#4c1d95}
+.pxu{display:grid;gap:12px}.pxc{display:block;text-decoration:none;color:inherit;border-inline-start:5px solid var(--uc)}
+.pxh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}.pxh b{font-size:1.05rem}.pxh span{color:#6b7280;font-size:.85rem}
+.pxl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pxl span{background:#f3f4f6;border-radius:10px;padding:3px 10px;font-size:.8rem;font-weight:700}.pxl i{font-style:normal;color:var(--uc);margin-inline-start:4px}
+.pxc .lprog{display:block;height:6px;border-radius:6px;background:#eee;overflow:hidden}.pxc .lprog i{display:block;height:100%;background:var(--uc)}
+.ladder>button{width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
