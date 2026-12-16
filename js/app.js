@@ -762,11 +762,52 @@ function renderUnit(u) {
       <button class="ubc pr" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><b>أنشئ اختباراً على الوحدة</b><small>اختر الدروس وعدد الأسئلة · للطباعة</small></button></div>`;
 }
 
+/* =================================================================
+   الملزمة بالصفحات (تجربة على الدرس 4.1 قبل التعميم):
+   صفحات الملزمة كبطاقات ← عند فتح صفحة تظهر كل أسئلتها، والتحقق والحل والتقييم داخل الصفحة
+   ================================================================= */
+const MZP_ON = ["4.1"];
+const MZP = n => MZP_ON.includes(n);
+function mzPages(L) { const M = L.mz, pages = {}, order = [];
+  M.g.forEach(g => g.ids.forEach(id => { const q = M.q[id]; if (!q) return; const p = +q.pg || 0; if (!pages[p]) { pages[p] = { pg: p, ids: [], gs: [] }; order.push(p) } pages[p].ids.push(id); if (!pages[p].gs.includes(g)) pages[p].gs.push(g) }));
+  return order.sort((a, b) => a - b).map(p => pages[p]) }
+function renderMzPages(n) {
+  const L = lessonOf(n), P0 = mzPages(L); curLesson = n; setBar("الملزمة — الدرس " + n, "#/l/" + n);
+  const stat = pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length; return { r, w, all: pp.ids.length } };
+  const tot = P0.reduce((a, pp) => a + pp.ids.length, 0), totR = P0.reduce((a, pp) => a + stat(pp).r, 0), nx = P0.find(pp => stat(pp).r < pp.ids.length);
+  view().innerHTML = `<h1 class="pt" style="margin-bottom:4px">الملزمة — ${esc(L.t)}</h1><p class="sub">نفس صفحات ملزمتك وأسئلتها وترقيمها. افتح الصفحة التي تحلّ منها.</p>
+    ${nx ? `<a class="card mzgo" href="#/l/${n}/mz/${nx.pg}"><span>▶ تابع من <b>ص ${nx.pg}</b></span><small>حللت ${totR} من ${tot}</small></a>` : `<div class="card mzgo done"><span>🌟 أنهيت كل صفحات الملزمة</span><small>${totR} من ${tot}</small></div>`}
+    <div class="mzpg">${P0.map(pp => { const st = stat(pp), full = st.r === st.all, pc = Math.round(100 * st.r / st.all);
+      return `<a class="mzp ${full ? "full" : ""} ${nx && nx.pg === pp.pg ? "cur" : ""}" href="#/l/${n}/mz/${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${esc(pp.gs.map(g => g.t).join(" · "))}</small>
+        <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}</em></a>` }).join("")}</div>`;
+  setLast("الدرس " + n + ": الملزمة");
+}
+const MZO = new Set();
+function mzCard(n, id) {
+  const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), op = MZO.has(id), vid = videoFor(n, "mz", id);
+  return `<div class="card mzq ${st}" id="mzq-${id}"><div class="mzqh"><span class="lnum">${esc(q.l)}</span>${st === "right" ? `<span class="mzst ok">✔ صحيح</span>` : st === "wrong" ? `<span class="mzst no">✖ أعد حلّه</span>` : ""}</div>
+    <div class="qtext">${q.q}</div>
+    ${q.ck ? `<div class="mzck"><b>🎯 تحقّق من إجابتك:</b><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${a.ck != null ? (o.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
+    <div class="mzact"><button class="btn sm ${op ? "on" : ""}" onclick="A.mzs('${n}','${id}')">📘 ${op ? "أخفِ الحل" : "الحل خطوة بخطوة"}</button><a class="btn sm" href="#/m/${n}/${id}">✍️ حلّه في مساحة الحل</a>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح الحل</button>` : ""}</div>
+    ${op ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}</div>`;
+}
+function renderMzPage(n, pg) {
+  const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
+  const pp = P0[ix]; curLesson = n; setBar("الملزمة ص " + pg, "#/l/" + n + "/mz"); setLast("الدرس " + n + ": الملزمة ص " + pg);
+  let lastG = null, h = `<h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc(pp.gs.map(g => g.t).join(" · "))}</h1>`;
+  pp.ids.forEach(id => { const g = L.mz.g.find(G => G.ids.includes(id)); if (g !== lastG) { lastG = g; if (pp.gs.length > 1 || (g.d && !/^ص /.test(g.d))) h += `<div class="mzgh"><b>${esc(g.t)}</b>${g.d && !/^ص /.test(g.d) ? `<small>${g.d}</small>` : ""}</div>` } h += mzCard(n, id) });
+  const pv = P0[ix - 1], nx = P0[ix + 1];
+  h += `<div class="mznav">${pv ? `<a class="btn" href="#/l/${n}/mz/${pv.pg}">‹ ص ${pv.pg}</a>` : "<span></span>"}<a class="btn" href="#/l/${n}/mz">كل الصفحات</a>${nx ? `<a class="btn primary" href="#/l/${n}/mz/${nx.pg}">ص ${nx.pg} ›</a>` : "<span></span>"}</div>`;
+  view().innerHTML = h; math(view()); window.scrollTo(0, 0);
+}
+function mzRefresh(n, id) { const el = document.getElementById("mzq-" + id); if (!el) return; el.outerHTML = mzCard(n, id); const nw = document.getElementById("mzq-" + id); if (nw) math(nw) }
+function mzCur(n, id) { const q = lessonOf(n).mz.q[id]; if (!CUR || CUR.key !== n + "|m|" + id) CUR = { kind: "mz", n, id, key: n + "|m|" + id, steps: pickSteps(q), q, t0: Date.now(), A: {} }; return CUR }
 function renderLesson(n, tab, pg) {
   const L = lessonOf(n); if (!L) { location.hash = "#/"; return }
   const u = n.split(".")[0]; curLesson = n;
   if (tab !== "ideas" && tab !== "book" && tab !== "mz") tab = "";
   if (tab === "ideas" && !L.ideas) tab = "";
+  if (tab === "mz" && L.mz && MZP(n)) return pg ? renderMzPage(n, +pg) : renderMzPages(n);
   setBar("الدرس " + n, tab === "ideas" || !tab ? "#/u/" + u : L.ideas ? "#/l/" + n + "/ideas" : "#/u/" + u);
   const pct = lessonPct(n);
   const bo = bookOrder(L), bRight = bo.filter(x => bookState(n, x) === "right").length;
@@ -947,7 +988,7 @@ function renderBookQ(n, id, src) {
   const q = D.q[id], order = D.g.flatMap(g => g.ids), ix = order.indexOf(id), g = D.g.find(g => g.ids.includes(id)), R = mz ? "#/m/" : "#/b/", stF = mz ? mzState : bookState;
   CUR = { kind: mz ? "mz" : "book", n, id, key: n + (mz ? "|m|" : "|b|") + id, steps: pickSteps(q), q, t0: Date.now() };
   setPos(n, { kind: mz ? "mz" : "book", id });
-  setBar(mz ? "الملزمة ص " + q.pg + " — سؤال " + q.l : "الدرس " + n + " — تمرين " + q.l, "#/l/" + n + (mz ? "/mz" : "/book")); setLast(mz ? "الدرس " + n + ": سؤال " + q.l + " من الملزمة (ص " + q.pg + ")" : "الدرس " + n + ": تمرين " + q.l + " من الكتاب");
+  setBar(mz ? "الملزمة ص " + q.pg + " — سؤال " + q.l : "الدرس " + n + " — تمرين " + q.l, "#/l/" + n + (mz ? "/mz" + (MZP(n) ? "/" + q.pg : "") : "/book")); setLast(mz ? "الدرس " + n + ": سؤال " + q.l + " من الملزمة (ص " + q.pg + ")" : "الدرس " + n + ": تمرين " + q.l + " من الكتاب");
   const idea = q.idea && L.ideas ? L.ideas[q.idea - 1] : null, vid = videoFor(n, mz ? "mz" : "book", id), sa = att(CUR.key);
   view().innerHTML = `<div class="card qcard">
       <div class="bknav"><button class="btn" ${ix <= 0 ? "disabled" : ""} onclick="location.replace('${R}${n}/${order[ix - 1]}')">‹ السابق</button>
@@ -1314,6 +1355,13 @@ window.A = {
     const others = CUR.pool.filter(x => x.id !== CUR.ex.id), fresh = others.filter(x => trainState(CUR.n, CUR.i, x.id) !== "right");
     const from = fresh.length ? fresh : others; if (from.length) { A.pick(from[Math.floor(Math.random() * from.length)].id); window.scrollTo(0, 0) }
   },
+  mzk(n, id, k) { const C0 = mzCur(n, id), q = C0.q, a = att(C0.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
+    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", MZO.has(id))) } saveP(); mzRefresh(n, id) },
+  mzs(n, id) { mzCur(n, id); if (MZO.has(id)) MZO.delete(id); else { MZO.add(id); const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+  mzr(n, id, r) { const C0 = mzCur(n, id), a = att(C0.key); a.r = r; a.t = Date.now();
+    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!r, "self", true)) } else if (C0.logged === 1 && !r !== !C0.lastOk && !C0.autoDone) errUpdate(curEv(!!r, "self", true), Date.now());
+    C0.lastOk = !!r; saveP(); mzRefresh(n, id); toast(r ? "أحسنت! 🌟" : "لا بأس — راجع خطوات الحل ثم أعد المحاولة 💪") },
+  mzv(n, id) { const v = videoFor(n, "mz", id), q = lessonOf(n).mz.q[id]; if (v) openVideo(v, "سؤال " + q.l, n + "|m" + id) },
   ck(k) {
     const q = CUR.q; if (!q || !q.ck) return;
     const a = att(CUR.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
