@@ -29,7 +29,7 @@
   }
   /* ---------- بيانات الدروس ---------- */
   const UNITS = {};
-  window.IMTIYAZ = { registerUnit(u) { UNITS[u.u] = u } };
+  window.IMTIYAZ = { registerUnit(u) { if (window.IMZ_CLEAN && !(u = window.IMZ_CLEAN(u))) return; UNITS[u.u] = u } };
   const loading = {};
   function loadUnit(u) {
     if (UNITS[u]) return Promise.resolve(UNITS[u]);

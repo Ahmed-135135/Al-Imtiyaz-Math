@@ -5,7 +5,7 @@
 const C = window.IMTIYAZ_CONFIG;
 /* في صفحة المعلم لا يوجد app.js، فنسجّل الوحدات هنا */
 const REG = {};
-if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { REG[u.u] = u } };
+if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { if (window.IMZ_CLEAN && !(u = window.IMZ_CLEAN(u))) return; REG[u.u] = u } };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const AR = ["أ", "ب", "ج", "د"];
 const SRC = { x: "الاختبارات السابقة", b: "تمارين الكتاب", m: "ملزمة الأستاذ", i: "التدريب على الأفكار" };

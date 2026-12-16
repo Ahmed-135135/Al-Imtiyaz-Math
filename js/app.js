@@ -3,7 +3,7 @@
 "use strict";
 const C = window.IMTIYAZ_CONFIG, B = window.IMTIYAZ_BACKEND, V = window.IMTIYAZ_VIDEOS || {};
 const UNITS = {};
-window.IMTIYAZ = { registerUnit(u) { UNITS[u.u] = u } };
+window.IMTIYAZ = { registerUnit(u) { if (window.IMZ_CLEAN && !(u = window.IMZ_CLEAN(u))) return; UNITS[u.u] = u } };
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -375,7 +375,7 @@ function bnav() {
     nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
     nv.hidden = false; document.body.classList.add("hasbnav"); return;
   }
-  it.push([hc ? hc.h : "#/", "▶️", "تابع", /^#\/(t|r|b|m)\//.test(r)]);
+  it.push(["#/st", '<img class="icimg" src="icons/m/finals.webp" alt="">', "تدريباتي", /^#\/(st|u|l|i|t|r|b|m|mz|q|x|fe|fe1|xp|lt)(\/|$)/.test(r)]);
   if (asgOK()) { it.push(["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "فصلي", false]); it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]) }
   it.push(["#/me", "📊", "تقريري", /^#\/me/.test(r)]);
   nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
@@ -444,6 +444,7 @@ function renderSide() {
       <a class="sd-item dup sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
       ${asgOK() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">فصلي</span><i class="badge" hidden></i></a><a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
       <a class="sd-item sd-print ${location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="#/p"><span class="si">🖨️</span><span class="st">أنشئ اختبارك واطبعه</span></a>
+      ${matchMedia("(display-mode: standalone)").matches || TMODE() ? "" : `<button class="sd-item sd-inst" onclick="A.install()"><span class="si">📲</span><span class="st">ثبّت التطبيق على جهازك</span></button>`}
     </nav>
     <button class="sd-out" onclick="A.logout()"><span class="si"><img class="icimg" src="icons/e/logout.webp" alt=""></span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
   document.body.classList.toggle("sidecol", SIDE_COLLAPSED && DESK.matches);
@@ -671,22 +672,58 @@ function weekStats() {
 function uCard(cls, href, img, badge, title, meta, pc, done) {
   return `<button class="unit uim ${cls} ${done ? "udone" : ""}" onclick="location.hash='${href}'">${img ? `<img class="uimg" src="${img}" alt="">` : ""}<span class="ubx"><span class="un">${badge}${done ? ' <em class="uok">✓</em>' : ""}</span><b>${title}</b><small>${meta}</small></span><div class="prog"><i style="width:${pc}%"></i></div></button>`;
 }
+/* =================================================================
+   الصفحة الأولى: ترحيب + «مهمتك الآن» + ثلاثة أبواب فقط
+   ================================================================= */
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
+  const TM = TMODE(), ok = asgOK(), ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
+  const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
+  view().innerHTML = teacherBanner() + guestBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
+      <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])}</b><small>${esc(C.grade)}</small></div>
+      ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
+    <div id="mission">${missionHtml(null, [])}</div>
+    <div class="gates ${ok ? "" : "g1"}" id="gates">
+      ${ok ? `<a class="gate gcls" href="class.html" id="gcls"><img src="icons/smart.webp" alt=""><b>فصلي</b><small id="gclsS">…</small></a>
+      <a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
+      <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>تدريباتي</b><small>الوحدات والاختبارات السابقة وتقريري</small></span><i class="gch">‹</i></a>
+    </div>${TM ? "" : installOnce()}`;
+  if (ok) homeLive();
+}
+/* أولوية «مهمتك الآن»: حصة الآن ← مطلوب من الأستاذ ← تابع من حيث توقفت ← ابدأ */
+function missionHtml(c, todo) {
+  const lv = c && c.live && c.live.mode !== "idle";
+  if (lv) return `<a class="mission live" href="class.html"><small>🔴 الحصة الآن</small><b>الأستاذ يشرح الآن${c.live.lesson ? " — الدرس " + esc(c.live.lesson) : ""}</b><span>${esc(c.name)}</span><em>انضم للحصة ‹</em></a>`;
+  if (todo.length) { const a = todo.slice().sort((x, y) => new Date(x.due_at) - new Date(y.due_at))[0], h = (new Date(a.due_at).getTime() - asgNow()) / 36e5;
+    const when = h < 0 ? "انتهى موعده — سلّمه الآن" : h < 1 ? "ينتهي خلال أقل من ساعة" : h < 24 ? "ينتهي اليوم" : h < 48 ? "ينتهي غداً" : "ينتهي بعد " + Math.round(h / 24) + " أيام";
+    const st = asgState(a);
+    return `<a class="mission" href="#/as/${a.id}"><small>مهمتك الآن${todo.length > 1 ? ` · ${todo.length} مطلوبة` : ""}</small><b>${a.kind === "test" ? "اختبار" : "واجب"}: ${esc(a.title)}</b><span>${a.nq} أسئلة${a.minutes ? " · " + a.minutes + " دقيقة" : ""} · ${when}</span><em>${st === "doing" ? "أكمل الآن" : "ابدأ الآن"} ‹</em></a>` }
+  const hc = TMODE() ? null : homeContinue();
+  if (hc) return `<a class="mission soft" href="${hc.h}"><small>مهمتك الآن</small><b>تابع من حيث توقفت</b><span>${esc(hc.label)}</span><em>تابع ‹</em></a>`;
+  const f = C.units.find(cu => UNITS[cu.u] && Object.keys(UNITS[cu.u].lessons).length), n = f && f.lessons.find(([k]) => UNITS[f.u].lessons[k]);
+  return n ? `<a class="mission soft" href="#/l/${n[0]}"><small>مهمتك الآن</small><b>ابدأ رحلتك: الدرس ${esc(n[0])}</b><span>${esc(n[1] || "")}</span><em>ابدأ ‹</em></a>` : "";
+}
+async function homeLive() {
+  const [d, L] = await Promise.all([mycFetch(), asgFetch()]); if (!$("#gates")) return;
+  const c = d && d.class, lv = c && c.live && c.live.mode !== "idle", todo = (L || []).filter(a => ["open", "doing", "late", "retake"].includes(asgState(a)));
+  const m = $("#mission"); if (m) m.innerHTML = missionHtml(c, todo);
+  const g = $("#gates"); g.classList.toggle("dim", !!lv);
+  const cs = $("#gclsS"); if (cs) cs.textContent = lv ? "الحصة الآن" : c ? c.name : "لم تُضف إلى فصل بعد";
+  const gc = $("#gcls"); if (gc) { gc.classList.toggle("live", !!lv); if (!c) gc.removeAttribute("href"); gc.querySelector(".gbadge") || (lv && gc.insertAdjacentHTML("beforeend", `<i class="gbadge red">●</i>`)) }
+  const as = $("#gasgS"); if (as) as.textContent = todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : "مطلوبة"}` : "لا يوجد مطلوب";
+  const ga = $("#gasg"); if (ga && todo.length && !ga.querySelector(".gbadge")) ga.insertAdjacentHTML("beforeend", `<i class="gbadge">${todo.length}</i>`);
+  const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
+  if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
+  MYC.live = key;
+}
+/* «تدريباتي»: الفصلان، والوحدات، واختبارات نهاية الفصل، وتقريري */
+function renderStudy() {
+  curLesson = null; setBar("تدريباتي", "#/");
   if (SEM === 1 && reviewList().length) return renderSem1Home();
   const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   const TM = TMODE(), hc = TM ? null : homeContinue(), w = weekStats(); /* المعلم: لا «تابع التدريب» ولا إحصاءات */
-  setTimeout(() => { asgCard(); mycCard() }, 0);
-  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + (reviewList().length ? semSwitch() : "") + `<div class="hero"><img class="hcap" src="${UIMG("cap")}" alt="">
-      <div class="hrow"><div class="hwho"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button><div><div class="hello">مرحباً ${esc(TMODE() ? B.student.name : B.student.name.split(" ")[0])} <span class="ico3d">👋</span></div>
-        <small class="hg">${esc(C.grade)}</small></div></div>
-        ${TM ? "" : `<div class="lpct"><small>تقدّمك في الفصل الثاني</small><b>${pct}%</b></div>`}</div>
-      ${TM ? "" : `<div class="lprog"><i style="width:${pct}%"></i></div>`}
-      ${hc ? `<a class="contbig" href="${hc.h}"><span class="cbi">▶</span><span><b>تابع التدريب</b><small>${esc(hc.label)}</small></span></a>` : ""}
-    </div>
-    <!-- الإحصاءات ودفتر الأخطاء انتقلت إلى «تقريري» (الشريط السفلي والقائمة) -->
-    ${installHtml()}
+  view().innerHTML = teacherBanner() + (reviewList().length ? semSwitch() : "") + `<div class="sthead"><h1 class="pt">تدريباتي</h1><span class="stp">تقدّمك في الفصل الثاني <b>${pct}%</b></span><a class="btn sm" href="#/me">تقريري ودفتر أخطائي ‹</a></div>
     <div class="units">${C.units.map(cu => {
       const U = UNITS[cu.u];
       if (!U) return "";
@@ -697,10 +734,14 @@ function renderHome() {
     }).join("")}${C.units.some(cu => !UNITS[cu.u]) ? `<div class="soonline">⏳ قريباً: ${C.units.filter(cu => !UNITS[cu.u]).map(cu => esc(cu.name)).join(" · ")}</div>` : ""}${finalsList().length ? uCard("ufin", "#/fe", UIMG("fin"), "نهاية الفصل", "اختبارات نهاية الفصل الدراسي الثاني", `${finalsList().length} اختبارات · <span class="ltr nw">${Math.min(...finalsList().map(U => +U.u || 0))} – ${Math.max(...finalsList().map(U => +U.u || 0))}</span>`, Math.round(finalsList().reduce((a, U) => a + examPct(U.u), 0) / finalsList().length)) : ""}</div>`;
 }
 
+function studyTail() {}
+/* شريط التثبيت يظهر مرة واحدة فقط في الصفحة الأولى (ويبقى التثبيت متاحاً من القائمة) */
+let INST_NOW = false; /* يبقى ظاهراً طوال الزيارة الأولى، ثم لا يعود */
+function installOnce() { let seen = 0; try { seen = +localStorage.getItem("imz_inst_seen") } catch (e) {} if (seen && !INST_NOW) return ""; const h = installHtml(); if (h) { INST_NOW = true; try { localStorage.setItem("imz_inst_seen", Date.now()) } catch (e) {} } return h }
 function renderUnit(u) {
   const cu = C.units.find(x => x.u == u), U = UNITS[u];
   if (!U) { location.hash = "#/"; return }
-  curLesson = null; setBar(cu.name, "#/");
+  curLesson = null; setBar(cu.name, "#/st");
   /* الدروس مربعات متجاورة بلون الوحدة الفاتح، وشريط علوي بلونها القوي فيه التقدّم و«تابع» */
   const col = UCV(u), av = cu.lessons.filter(([n]) => U.lessons[n]);
   const up = av.length ? Math.round(av.reduce((a, [n]) => a + lessonPct(n), 0) / av.length) : 0;
@@ -1198,7 +1239,7 @@ window.A = {
     const PX = k === "imz" || k === "pastel"; let x = document.getElementById("themex"); if (PX && !x) { x = document.createElement("link"); x.rel = "stylesheet"; x.id = "themex"; x.href = "css/imz.css"; document.head.appendChild(x) } if (!PX && x) x.remove();
     let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove();
     document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : k === "imz" || k === "pastel" ? (i ? "#4a1f86" : "#7b3fc4") : i ? "#5e0f27" : "#8a1538"); renderSide(); render(); toast("تم التحويل إلى ألوان «" + { imz: "الامتياز", pastel: "باستيل", new: "دافئ", classic: "هادئ" }[k] + "»") },
-  sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderHome() },
+  sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderStudy(); studyTail() },
   s1t() { window.S1T_draw && S1T_draw() },
   s1gen() { const PR = window.IMTIYAZ_PRINT, st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
     const M = shuffle(P.filter(q => q.t === "m")).slice(0, st.nm), E = shuffle(P.filter(q => q.t === "e")).slice(0, st.ne);
@@ -1498,15 +1539,15 @@ function reviewList() { return Object.values(UNITS).filter(U => U.kind === "revi
 const semSwitch = () => `<div class="semsw" role="tablist"><button class="${SEM === 1 ? "on" : ""}" onclick="A.sem(1)">الفصل الأول</button><button class="${SEM === 2 ? "on" : ""}" onclick="A.sem(2)">الفصل الثاني</button></div>`;
 function renderSem1Home() {
   const R = reviewList(), F = finalsList(1), ic = ["📘", "📗", "📙"];
-  setTimeout(() => { asgCard(); mycCard() }, 0);
-  view().innerHTML = teacherBanner() + guestBanner() + (asgOK() ? `<div id="myClass" class="sttop"></div>` : "") + semSwitch() + `<div class="hero s1hero"><div class="hello">الفصل الدراسي الأول <span class="ico3d">🎯</span></div><small class="hg">مراجعة نهائية قبل الاختبار: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</small></div>
+  curLesson = null; setBar("تدريباتي", "#/");
+  view().innerHTML = teacherBanner() + semSwitch() + `<div class="sthead"><h1 class="pt">تدريباتي — الفصل الأول</h1><span class="stp">مراجعة نهائية: قواعد كل وحدة وأسئلتها، واختبارات الأعوام السابقة.</span></div>
     <div class="ltlabel">مراجعة سريعة لكل وحدة</div>
     <div class="units">${R.map((U, k) => `<button class="unit u${4 + k} s1u s1u${U.unitNo}" style="--s1c:${S1V(U.unitNo)}" onclick="location.hash='#/x/${U.u}'"><span class="un"><span class="ico3d">${ic[k] || "📘"}</span> الوحدة ${U.unitNo}</span><b>${esc(U.title)}</b><small>القواعد + ${U.exams.q.length} سؤالاً بتصحيح فوري</small><div class="prog"><i style="width:${examPct(U.u)}%"></i></div></button>`).join("")}
     ${F.length ? `<button class="unit ufin" onclick="location.hash='#/fe1'"><span class="un"><span class="ico3d">🎓</span> اختبارات نهاية الفصل</span><b>اختبارات نهاية الفصل الدراسي الأول</b><small>${F.length} اختبارات · ${F.map(U => U.exams.y).join(" · ")}</small><div class="prog"><i style="width:${Math.round(F.reduce((a, U) => a + examPct(U.u), 0) / F.length)}%"></i></div></button>` : ""}
     <button class="unit u8" onclick="location.hash='#/s1t'"><span class="un"><span class="ico3d">🖨️</span> أنشئ اختباراً</span><b>اختبار مختلط للطباعة</b><small>اختر الوحدات وعدد الأسئلة · مع نموذج الإجابة</small></button></div>`;
 }
 function renderSem1Test() {
-  const PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("أنشئ اختباراً — الفصل الأول", "#/");
+  const PR = window.IMTIYAZ_PRINT; curLesson = null; setBar("أنشئ اختباراً — الفصل الأول", "#/st");
   if (!PR) { location.hash = "#/"; return }
   const st = window.S1T || (window.S1T = { u: { 1: 1, 2: 1, 3: 1 }, src: { exam: 1, review: 1 }, nm: 10, ne: 5 });
   const pool = () => Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
@@ -1534,7 +1575,7 @@ function renderFinalPaper(u) {
   $("#xpk").onclick = () => PR.print(PR.finalSheet(U, true));
 }
 function renderFinals(sem = 2) {
-  const F = finalsList(sem), sn = sem === 1 ? "الأول" : "الثاني"; curLesson = null; setBar("اختبارات نهاية الفصل " + sn, "#/");
+  const F = finalsList(sem), sn = sem === 1 ? "الأول" : "الثاني"; curLesson = null; setBar("اختبارات نهاية الفصل " + sn, "#/st");
   view().innerHTML = `<h1 class="pt">🎓 اختبارات نهاية الفصل الدراسي ${sn}</h1><p class="sub">اختبارات الأعوام السابقة كاملة، الأحدث أولاً. كل اختبار مستقل بنتيجته.</p>
     <div class="fng">${F.map(U => { const Q = U.exams.q, M = Q.filter(q => q.t === "m"), m = M.length, d = Q.filter(q => examState(U.u, q)).length, pc = Math.round(100 * d / Q.length);
       /* أفضل نتيجة في الاختياري: الحالية أو أي محاولة سابقة محفوظة */
@@ -1587,7 +1628,7 @@ function renderExams(u) {
   const Q = examsOf(u); if (!Q) { location.hash = "#/"; return }
   const cu = { name: uname(u) }, type = XTAB[u] || "m", fin = isFinal(u);
   const RV = UNITS[u].kind === "review";
-  curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, RV ? "#/" : fin ? (UNITS[u].sem === 1 ? "#/fe1" : "#/fe") : "#/u/" + u);
+  curLesson = null; setBar(fin ? UNITS[u].exams.t : UNITS[u].exams.t + " — " + cu.name, RV ? "#/st" : fin ? (UNITS[u].sem === 1 ? "#/fe1" : "#/fe") : "#/u/" + u);
   const ys = [...new Set(Q.map(q => q.y))], right = Q.filter(q => examState(u, q) === "right").length;
   view().innerHTML = `<h1 class="pt">📝 ${esc(UNITS[u].exams.t)}</h1><p class="sub">${RV ? "راجع قواعد الوحدة، ثم حلّ الأسئلة: كل سؤال يُصحَّح فوراً ومعه الحل. اضغط على أي رقم." : fin ? "أسئلة الاختبار كاملة: الاختياري يُصحَّح فوراً، والمقالي تقارن حلّك بالحل النموذجي. اضغط على أي رقم لتحلّ السؤال." : esc(cu.name) + " — أسئلة الوحدة من الاختبارات السابقة (" + ys[0] + " – " + ys[ys.length - 1] + ") مرتّبة حسب الأعوام. اضغط على أي رقم لتحلّ السؤال."}</p>
     ${RV ? (() => { const col = S1V(UNITS[u].unitNo), pc = examPct(u); return `<div class="ustrip" style="--uc:${col}"><div class="ust"><small>الفصل الأول · الوحدة ${UNITS[u].unitNo}</small><b>${esc(UNITS[u].title)}</b></div><div class="usp"><small>حللت من الأسئلة</small><b>${pc}%</b><span class="ltp"><i style="width:${pc}%"></i></span></div></div>` })() : ""}
@@ -1769,7 +1810,7 @@ async function mycCard() {
   if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
   MYC.live = key;
 }
-function mycLoop() { clearInterval(MYC.t); if (!asgOK()) return; MYC.t = setInterval(async () => { if (document.hidden) return; await mycFetch(true); mycCard(); renderSideClass() }, 30000) }
+function mycLoop() { clearInterval(MYC.t); if (!asgOK()) return; MYC.t = setInterval(async () => { if (document.hidden) return; await mycFetch(true); mycCard(); if ($("#gates")) homeLive(); renderSideClass() }, 30000) }
 function renderSideClass() { const e = $("#sdClass"); if (!e || !MYC.d) return; const c = MYC.d.class; e.style.setProperty("--cc", mycColor()); e.querySelector(".st").textContent = c ? "فصلي: " + c.name : "فصلي"; const n = mycUnseen(), b = e.querySelector(".badge"); if (b) { b.hidden = !n; b.textContent = n } }
 async function renderNews() {
   curLesson = null; setBar("رسائل الأستاذ", "#/");
@@ -1994,7 +2035,7 @@ const freeFinal = (sem = 2) => { const F = finalsList(sem); return F.length ? F[
 function guestOK(h) {
   try {
     switch (h[0]) {
-      case "": case undefined: case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
+      case "": case undefined: case "st": case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
       case "i": case "t": return ideaOK(h[1], h[2]);
       case "q": return h[2] === "i" ? ideaOK(h[1], h[3]) : +h[3] === 1;  /* تحقّق الفكرة يتبع الأفكار، والمرحلة/الدرس: الأول فقط */
       case "m": { const L = lessonOf(h[1]); return !!L && halfOK(mzOrder(L), h[2]) }
@@ -2059,6 +2100,7 @@ function render() {
       case "me": W = null; return renderMe();
       case "news": W = null; return renderNews();
       case "as": W = null; return h[1] ? renderAsg(h[1]) : renderAsgList();
+      case "st": W = null; renderStudy(); return studyTail();
       case "w": return goRetrain(h[1] ? decodeURIComponent(h.slice(1).join("/")) : "");
       default: return renderHome();
     }

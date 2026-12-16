@@ -54,7 +54,7 @@
   if (!tok || !SBC.url || !window.supabase) { view.innerHTML = `<div class="card"><h1 class="pt">الرابط غير صحيح</h1><p>اطلب من المعلم إرسال رابط التقرير مرة أخرى.</p></div>`; return }
   const sb = window.supabase.createClient(SBC.url, SBC.key, { auth: { persistSession: false, autoRefreshToken: false } });
   /* بيانات الدروس (لنص السؤال والإجابة الصحيحة) */
-  const UN = {}; if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { UN[u.u] = u } };
+  const UN = {}; if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { if (window.IMZ_CLEAN && !(u = window.IMZ_CLEAN(u))) return; UN[u.u] = u } };
   const loadU = u => UN[u] ? Promise.resolve() : new Promise(res => { const cu = (C.units || []).find(x => x.u == u); if (!cu || !cu.file) return res();
     const sc = document.createElement("script"); sc.src = cu.file; sc.onload = res; sc.onerror = res; document.head.appendChild(sc) });
   const math = el => { try { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} };
