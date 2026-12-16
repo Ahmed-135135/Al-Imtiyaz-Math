@@ -156,13 +156,17 @@ function mount(el, opts) {
     const r = el.querySelector("#pres");
     r.innerHTML = `<div class="card pprev"><div class="pp-bar"><b>معاينة — نموذج ${T.no}</b><span>${T.m.length + T.e.length} سؤالاً</span></div>
       <div class="pp-act">${teacher ? `<button class="btn primary lg" id="pprint">🖨️ اطبع الاختبار للطلاب</button><button class="btn lg pkeyb" id="pkey">🔑 اطبع نموذج الإجابة (لك)</button>`
-        : `<button class="btn primary lg" id="pprint">🖨️ اطبع أو احفظ PDF</button>`}<button class="btn lg" id="pnew">🎲 أسئلة أخرى</button></div>
+        : `<button class="btn primary lg" id="psolve">✍️ حلّه الآن على المنصة</button><button class="btn lg" id="pprint">🖨️ اطبع أو احفظ PDF</button>`}<button class="btn lg" id="pnew">🎲 أسئلة أخرى</button></div>
       ${teacher ? `<p class="pb-hint">للإرسال عبر واتساب: اضغط «اطبع الاختبار» واختر «حفظ بصيغة PDF» بدل الطابعة، ثم أرسل الملف. نموذج الإجابة يحمل الرقم نفسه (${T.no}) لتطابقه مع الاختبار.</p>` : `<p class="pb-hint">على الجوال: اختر «حفظ بصيغة PDF» أو «طباعة» من نافذة المشاركة.</p>`}
       <div class="pp-paper">${sheetHtml(T, teacher ? "teacher" : "student")}</div>
       ${teacher ? `<details class="pp-key"><summary>🔑 عرض نموذج الإجابة هنا</summary><div class="pp-paper">${keyHtml(T)}</div></details>` : ""}</div>`;
     math(r);
     r.querySelector("#pprint").onclick = () => printHtml(sheetHtml(T, teacher ? "teacher" : "student"));
     if (teacher) r.querySelector("#pkey").onclick = () => printHtml(keyHtml(T));
+    else if (window.IMZ_TX) r.querySelector("#psolve").onclick = () => { let first = true; const back = location.hash;
+      window.IMZ_TX({ title: (T.cfg.title || "اختبارك") + "", back,
+        make: () => { if (!first) T = makeTest(T.cfg); first = false; return { m: T.m.map(q => Object.assign({}, q)), e: T.e.map(q => Object.assign({}, q)), no: T.no, cfg: T.cfg, cu: T.cu, date: T.date } },
+        print: (X, key) => printHtml(key ? keyHtml(X).replace("نموذج الإجابة — للمعلم فقط", "نموذج الإجابة") : sheetHtml(X, "student")) }) };
     r.querySelector("#pnew").onclick = () => { T = makeTest(T.cfg); show() };
     setTimeout(() => r.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };

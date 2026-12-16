@@ -1245,8 +1245,15 @@ window.A = {
     const M = shuffle(P.filter(q => q.t === "m")).slice(0, st.nm), E = shuffle(P.filter(q => q.t === "e")).slice(0, st.ne);
     if (!M.length && !E.length) { toast("اختر وحدة ومصدراً على الأقل"); return }
     const q = [...M, ...E].map((x, i) => Object.assign({}, x, { no: String(i + 1) })), U = { u: "", sem: 1, exams: { y: new Date().getFullYear(), q } }, o = { title: "اختبار تدريبي — الفصل الدراسي الأول", year: "" };
-    $("#s1out").innerHTML = `<div class="card pprev"><div class="pp-act"><button class="btn primary lg" id="s1p">🖨️ اطبع الورقة أو احفظها PDF</button><button class="btn lg" id="s1k">🔑 اطبع نموذج الإجابة</button></div><div class="pp-paper qxpaper">${PR.finalSheet(U, false, o)}</div></div>`;
+    window.S1T_last = { M, E, U, o };
+    $("#s1out").innerHTML = `<div class="card pprev"><div class="pp-act"><button class="btn primary lg" onclick="A.s1solve()">✍️ حلّه الآن على المنصة</button><button class="btn lg" id="s1p">🖨️ اطبع الورقة أو احفظها PDF</button><button class="btn lg" id="s1k">🔑 اطبع نموذج الإجابة</button></div><div class="pp-paper qxpaper">${PR.finalSheet(U, false, o)}</div></div>`;
     PR.math($("#s1out")); $("#s1p").onclick = () => PR.print(PR.finalSheet(U, false, o)); $("#s1k").onclick = () => PR.print(PR.finalSheet(U, true, o)); $("#s1out").scrollIntoView({ behavior: "smooth" }) },
+  s1solve() { const PR = window.IMTIYAZ_PRINT, L0 = window.S1T_last; if (!L0) return; let first = true;
+    const conv = x => x.t === "m" ? { id: x.id, q: x.q, o: x.o, a: x.a, alt: x.alt, s: x.s, law: x.law, tag: (x.k || "") + " " + (x.y || "") } : { id: x.id, q: x.q, s: x.s, law: x.law, tag: (x.k || "") + " " + (x.y || "") };
+    window.IMZ_TX({ title: "اختبار تدريبي — الفصل الأول", back: "#/s1t",
+      make: () => { let M = L0.M, E = L0.E; if (!first) { const st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1])); M = shuffle(P.filter(q => q.t === "m")).slice(0, M.length); E = shuffle(P.filter(q => q.t === "e")).slice(0, E.length) } first = false;
+        return { m: M.map(conv), e: E.map(conv), no: String(1000 + Math.floor(Math.random() * 9000)), _raw: M.concat(E) } },
+      print: (T, key) => { const q = T._raw.map((x, i) => Object.assign({}, x, { no: String(i + 1) })), U = { u: "", sem: 1, exams: { y: new Date().getFullYear(), q } }; PR.print(PR.finalSheet(U, !!key, L0.o)) } }) },
   rule() { RULE_OPEN = !RULE_OPEN; const b = document.getElementById("rulebox"), t = document.querySelector(".rulebtn"); if (b) { b.hidden = !RULE_OPEN; if (RULE_OPEN) fitEq(b) } if (t) { t.classList.toggle("on", RULE_OPEN); t.setAttribute("aria-expanded", RULE_OPEN) } },
   xtab(u, t, where) { XTAB[u] = t; if (where === "list") { renderExams(u); return } const el = $("#xnums"), id = location.hash.split("/")[3], Q = examsOf(u), q = Q.find(x => x.id === id); if (el && q) el.outerHTML = examNums(u, q, Q), XTAB[u] = t; },
   ibpL(btn, m) { try { localStorage.setItem(IBP_KEY, m) } catch (e) {} const w = btn.closest(".ibp-both"); w.dataset.m = m; w.querySelectorAll(".ibp-sw button").forEach((b, i) => b.classList.toggle("on", (i === 0) === (m === "t"))); if (window.IMZ_IBP) IMZ_IBP.arrows(w, true) },
@@ -1286,14 +1293,15 @@ window.A = {
   lvleave() { clearTimeout(lvTimer); lvTimer = setTimeout(() => { if (!$("#lvmenu").matches(":hover")) lvClose() }, 250) },
   ltN(k, d) { const { M, E } = ltPool(LT.n), mx = k === "nm" ? M.length : E.length, v = Math.max(0, Math.min(mx, LT[k] + d)); if (v === LT[k] || (LT.nm + LT.ne - LT[k] + v) < 1) return;
     if (Object.keys(LT.pick || {}).length && !confirm("تغيير عدد الأسئلة ينشئ اختباراً جديداً وتُمسح إجاباتك الحالية. متابعة؟")) return; LT[k] = v; A.ltGo() },
-  ltGo() { LT.T = ltMake(LT.n, LT.nm, LT.ne); LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.saved = 0; render(); window.scrollTo(0, 0) },
+  ltGo() { if (LT.ext && Object.keys(LT.pick).length + Object.keys(LT.ink || {}).length && LT.mode !== "result" && !confirm("ستُنشأ أسئلة جديدة وتُمسح إجاباتك. متابعة؟")) return;
+    LT.T = LT.ext ? LT.ext.make() : ltMake(LT.n, LT.nm, LT.ne); LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.ink = {}; LT.saved = 0; render(); window.scrollTo(0, 0) },
   ltBack() { LT.mode = "build"; render() },
   ltSolve() { LT.mode = "solve"; LT.pick = {}; LT.self = {}; LT.saved = 0; render() },
   ltPick(j, i) { LT.pick[j] = i; const y = window.scrollY; render(); window.scrollTo(0, y) },
   ltFinish() { const left = LT.T.m.filter((q, j) => LT.pick[j] == null).length; if (left && !confirm("بقي " + left + " سؤالاً اختيارياً دون إجابة. هل تريد إنهاء الاختبار؟")) return;
-    LT.mode = "result"; LT.T.m.forEach((q, j) => { const p = LT.pick[j]; if (q.src === "i" && !(p === q.a)) P.qerr[q.id] = (P.qerr[q.id] || 0) + 1 }); ltSave(); render() },
+    LT.mode = "result"; LT.T.m.forEach((q, j) => { const p = LT.pick[j]; if (q.src === "i" && !(p === q.a)) P.qerr[q.id] = (P.qerr[q.id] || 0) + 1 }); ltSave(); render(); window.scrollTo(0, 0) },
   ltSelf(j, v) { LT.self[j] = v; ltSave(); const y = window.scrollY; render(); window.scrollTo(0, y) },
-  ltPrint(key) { const PR = window.IMTIYAZ_PRINT; if (!PR) return toast("تعذّر تحميل أداة الطباعة"); const T = LT.T;
+  ltPrint(key) { const PR = window.IMTIYAZ_PRINT; if (!PR) return toast("تعذّر تحميل أداة الطباعة"); const T = LT.T; if (LT.ext && LT.ext.print) return LT.ext.print(T, key);
     PR.print(key ? PR._key(T).replace("نموذج الإجابة — للمعلم فقط", "نموذج الإجابة") : PR._sheet(T, "student")) },
   stage(n, si) { OPEN_STAGE[n] = si; const y = window.scrollY; render(); window.scrollTo(0, y) },
   video(n, i) { const d = lessonOf(n).ideas[i - 1]; openVideo(videoFor(n, "ideas", i), d.n, n + "|i" + i) },
@@ -1741,36 +1749,66 @@ function renderLT(n) {
       <div class="pp-act"><button class="btn" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn" onclick="A.ltBack()">✏️ غيّر عدد الأسئلة</button></div></div>`;
     return;
   }
-  /* الحل على المنصة */
-  const done = LT.mode === "result", sc = ltScore();
-  let k = 0;
-  const mH = T.m.map((q, j) => { const p = LT.pick[j], ok = p === q.a || (q.alt || []).includes(p);
-    return `<div class="card ltq ${done ? (ok ? "ok" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">☑️ اختياري${done ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : "✖ 0"}</b>` : ""}</div>
-      <div class="qtext">${q.q}</div><div class="qopts">${q.o.map((o, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
-        return `<button class="qopt ${c}" ${done ? "disabled" : ""} onclick="A.ltPick(${j},${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
-      ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</details>` : ""}</div>` }).join("");
-  const eH = T.e.map((q, j) => { const v = LT.self[j];
-    return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">✍️ مقالي${done ? " · " + esc(q.tag) : ""}</span>${done && v != null ? `<b class="ltm">${v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
-      <div class="qtext">${q.q}</div>
-      ${done ? `<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</div>
-        <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
-      : `<p class="small ltw">✏️ اكتب حلّك كاملاً في ورقتك أو دفترك، وبعد إنهاء الاختبار يظهر لك الحل النموذجي لتقارن.</p>`}</div>` }).join("");
-  const left = T.m.filter((q, j) => LT.pick[j] == null).length, eLeft = T.e.filter((q, j) => LT.self[j] == null).length;
-  const tbar = done ? "" : `<div class="card ltbar" style="--uc:${col}">
+  const tbar = LT.mode === "result" ? "" : `<div class="card ltbar" style="--uc:${col}">
       <div class="ltc"><span>☑️ اختياري</span><button onclick="A.ltN('nm',-1)" ${LT.nm <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.nm}</b><button onclick="A.ltN('nm',1)" ${LT.nm >= M.length ? "disabled" : ""}>+</button></div>
       <div class="ltc"><span>✍️ مقالي</span><button onclick="A.ltN('ne',-1)" ${LT.ne <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.ne}</b><button onclick="A.ltN('ne',1)" ${LT.ne >= E.length ? "disabled" : ""}>+</button></div>
       <span class="tsp"></span><button class="btn sm" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm" onclick="A.ltPrint(0)">🖨️ اطبع</button><button class="btn sm" onclick="A.ltPrint(1)">🔑 نموذج الإجابة</button>
       ${rec ? `<small class="ltrec2">آخر نتيجة ${rec.last}% · أفضل ${rec.best}%</small>` : ""}</div>`;
-  view().innerHTML = modeSw(n, "t") + tbar + `<div class="card lthead" style="--uc:${col}"><b>اختبار الدرس ${n} — نموذج ${T.no}</b>${done ? `<span class="ltsc">${sc.got} من ${N}${eLeft ? " (قيّم المقالي)" : ""} · ${sc.pct}%</span>` : `<span class="small">${left ? "بقي " + left + " اختياري دون إجابة" : "✓ أجبت عن كل الاختياري"}</span>`}</div>
-    ${mH}${eH}
-    <div class="pp-act">${done ? `<button class="btn primary lg" onclick="A.ltGo()">🎲 اختبار جديد</button><button class="btn lg" onclick="A.ltPrint(1)">🔑 اطبع نموذج الإجابة</button><button class="btn lg" onclick="location.hash='#/l/${n}/ideas'">‹ رجوع للدرس</button>`
+  ltView({ top: modeSw(n, "t") + tbar, col, title: `اختبار الدرس ${n} — نموذج ${T.no}`, back: `#/l/${n}/ideas`, backT: "‹ رجوع للدرس" });
+}
+/* =================================================================
+   محرّك الاختبار الإلكتروني الموحّد (اختبر نفسك، أنشئ اختبارك، اختبار الفصل الأول):
+   يحلّ الطالب الاختياري ويكتب المقالي بالقلم، ولا تظهر أي نتيجة قبل «أنهيت»،
+   ثم تظهر نتيجة الاختياري فوراً، وبعد تقييم المقالي تظهر الدرجة النهائية
+   ================================================================= */
+/* يبدأ اختباراً إلكترونياً من أي مصدر: make() تعيد {m, e, no} */
+window.IMZ_TX = (ext) => { const T = ext.make(); if (!T || !(T.m.length + T.e.length)) return toast("لا توجد أسئلة كافية — غيّر الاختيار");
+  LT = { n: "tx", ext, T, mode: "solve", pick: {}, self: {}, ink: {}, saved: 0 }; if (location.hash === "#/tx") render(); else location.hash = "#/tx" };
+function renderTX() {
+  if (!LT || !LT.ext || !LT.T) { location.hash = "#/"; return }
+  curLesson = null; setBar(LT.ext.title, LT.ext.back);
+  const done = LT.mode === "result";
+  const top = done ? "" : `<div class="card ltbar"><b>${esc(LT.ext.title)}</b><span class="tsp"></span><button class="btn sm" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm" onclick="A.ltPrint(0)">🖨️ اطبع</button><button class="btn sm" onclick="A.ltPrint(1)">🔑 نموذج الإجابة</button></div>`;
+  ltView({ top, col: "#6d28d9", title: LT.ext.title + " — نموذج " + LT.T.no, back: LT.ext.back, backT: "‹ رجوع" });
+}
+const fmtH = x => { const w = Math.floor(x), h = x - w >= .5; return h ? (w ? w + "½" : "½") : String(w) };
+function ltView(o) {
+  const T = LT.T, N = T.m.length + T.e.length, done = LT.mode === "result", sc = ltScore(); LT.ink = LT.ink || {};
+  let k = 0;
+  const mH = T.m.map((q, j) => { const p = LT.pick[j], ok = p === q.a || (q.alt || []).includes(p);
+    return `<div class="card ltq ${done ? (ok ? "ok" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">☑️ اختياري${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : p == null ? "— 0" : "✖ 0"}</b>` : ""}</div>
+      <div class="qtext">${q.q}</div><div class="qopts">${q.o.map((x, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
+        return `<button class="qopt ${c}" ${done ? "disabled" : ""} onclick="A.ltPick(${j},${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${x}\\)</span></button>` }).join("")}</div>
+      ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</details>` : ""}</div>` }).join("");
+  const eH = T.e.map((q, j) => { const v = LT.self[j], has = LT.ink[j] && LT.ink[j].s && LT.ink[j].s.length;
+    return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">✍️ مقالي${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${v == null ? "⏳ قيّمه" : v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
+      <div class="qtext">${q.q}</div>
+      ${done ? `${has ? `<div class="ltmine"><b>حلّك</b><div class="ltipv" data-j="${j}"></div></div>` : ""}<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</div>
+        <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
+      : `<div class="ltink"><div class="ltitb" data-j="${j}"></div><div class="ltipad" data-j="${j}"></div><p class="small ltw">✏️ اكتب حلّك هنا بالقلم أو بإصبعك (أو في ورقتك)، وبعد «أنهيت» يظهر لك الحل النموذجي لتقارن وتقيّم.</p></div>`}</div>` }).join("");
+  const mGot = T.m.filter((q, j) => LT.pick[j] === q.a || (q.alt || []).includes(LT.pick[j])).length;
+  const left = T.m.filter((q, j) => LT.pick[j] == null).length, eLeft = T.e.filter((q, j) => LT.self[j] == null).length;
+  const res = !done ? "" : `<div class="card ltres ${eLeft ? "" : sc.pct >= 75 ? "hi" : sc.pct >= 50 ? "mid" : "lo"}">
+      ${T.m.length ? `<div><small>نتيجة الاختياري</small><b>${mGot} / ${T.m.length}</b></div>` : ""}
+      ${T.e.length ? `<div><small>المقالي</small><b>${eLeft ? `⏳ قيّم ${eLeft}` : fmtH(T.e.reduce((a, q, j) => a + (LT.self[j] || 0), 0)) + " / " + T.e.length}</b></div>` : ""}
+      <div class="ltfin"><small>الدرجة النهائية</small><b>${eLeft ? "تظهر بعد تقييم المقالي" : `${fmtH(sc.got)} / ${N} · ${sc.pct}%`}</b></div></div>`;
+  view().innerHTML = o.top + `<div class="card lthead" style="--uc:${o.col}"><b>${esc(o.title)}</b>${done ? "" : `<span class="small">${left ? "بقي " + left + " اختياري دون إجابة" : T.m.length ? "✓ أجبت عن كل الاختياري" : ""}</span>`}</div>
+    ${res}${mH}${eH}
+    <div class="pp-act">${done ? `<button class="btn primary lg" onclick="A.ltGo()">🎲 اختبار جديد</button><button class="btn lg" onclick="A.ltPrint(1)">🔑 اطبع نموذج الإجابة</button><button class="btn lg" onclick="location.hash='${o.back}'">${o.backT}</button>`
       : `<button class="btn primary lg" onclick="A.ltFinish()">✓ أنهيت — صحّح</button>`}</div>`;
   math(view());
+  if (window.Ink) {
+    view().querySelectorAll(".ltipad").forEach(el => { const j = +el.dataset.j, d = LT.ink[j], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
+      const I = new Ink(el, { h: Math.max(d && d.h || 0, u(240)), bg: "grid", color: "#111827", w: 4, growBy: u(110), growAt: u(60), moreBy: u(130) });
+      if (d && d.s) I.load(d.s, d.h); I.onchange = x => { LT.ink[j] = x.data() };
+      Ink.toolbar(I, view().querySelector(`.ltitb[data-j="${j}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
+    view().querySelectorAll(".ltipv").forEach(el => { const d = LT.ink[+el.dataset.j]; if (d) Ink.view(el, d, { bg: "grid", crop: true }) });
+  } else view().querySelectorAll(".ltink").forEach(el => el.innerHTML = `<p class="small ltw">✏️ اكتب حلّك كاملاً في ورقتك، وبعد «أنهيت» يظهر لك الحل النموذجي لتقارن وتقيّم.</p>`);
 }
 function ltScore() { const T = LT.T, N = T.m.length + T.e.length; let got = 0;
   T.m.forEach((q, j) => { const p = LT.pick[j]; if (p === q.a || (q.alt || []).includes(p)) got++ }); T.e.forEach((q, j) => { got += LT.self[j] || 0 });
   return { got, pct: N ? Math.round(100 * got / N) : 0 } }
-function ltSave() { const k = LT.n + "|T", sc = ltScore(), prev = P.quiz[k] || {};
+function ltSave() { if (LT.ext) return; const k = LT.n + "|T", sc = ltScore(), prev = P.quiz[k] || {};
   if (LT.saved) { P.quiz[k] = Object.assign({}, prev, { last: sc.pct, best: Math.max(LT.prevBest || 0, sc.pct), t: Date.now() }) }
   else { LT.saved = 1; LT.prevBest = prev.best || 0; P.quiz[k] = { best: Math.max(prev.best || 0, sc.pct), last: sc.pct, n: (prev.n || 0) + 1, pass: !!(prev.pass || sc.pct >= 75), t: Date.now() } }
   P.quiz[k].pass = !!(P.quiz[k].pass || P.quiz[k].last >= 75); saveP() }
@@ -2043,7 +2081,7 @@ const freeFinal = (sem = 2) => { const F = finalsList(sem); return F.length ? F[
 function guestOK(h) {
   try {
     switch (h[0]) {
-      case "": case undefined: case "st": case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
+      case "": case undefined: case "st": case "tx": case "u": case "l": case "mz": case "me": case "fe": case "fe1": return true;
       case "i": case "t": return ideaOK(h[1], h[2]);
       case "q": return h[2] === "i" ? ideaOK(h[1], h[3]) : +h[3] === 1;  /* تحقّق الفكرة يتبع الأفكار، والمرحلة/الدرس: الأول فقط */
       case "m": { const L = lessonOf(h[1]); return !!L && halfOK(mzOrder(L), h[2]) }
@@ -2109,6 +2147,7 @@ function render() {
       case "news": W = null; return renderNews();
       case "as": W = null; return h[1] ? renderAsg(h[1]) : renderAsgList();
       case "st": W = null; renderStudy(); return studyTail();
+      case "tx": W = null; return renderTX();
       case "w": return goRetrain(h[1] ? decodeURIComponent(h.slice(1).join("/")) : "");
       default: return renderHome();
     }

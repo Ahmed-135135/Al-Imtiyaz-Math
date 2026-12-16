@@ -25,7 +25,7 @@
     };
     I._ro = window.ResizeObserver ? new ResizeObserver(() => { const w = Math.round(wrap.getBoundingClientRect().width); if (w && w !== I._lw) { I._lw = w; I.resize() } }) : null;
     if (I._ro) I._ro.observe(wrap); else window.addEventListener("resize", I.resize);
-    if (I.edit) I._bind();
+    if (I.edit) I._bind(); else { I.cv.style.touchAction = "pan-x pan-y pinch-zoom"; I.cv.style.cursor = "default" } /* العرض فقط: لا يمنع التمرير باللمس */
     I.resize();
   }
   const P = Ink.prototype;
