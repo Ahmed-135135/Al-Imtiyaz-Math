@@ -23,7 +23,7 @@
   const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
     $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "تصحيحاتي");
-    $("#barBack").hidden = !back; $("#barBack").onclick = () => { location.hash = back };
+    $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
     $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم"><img class="" src="icons/e/logout.webp" alt="">خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[^<]*<\/a>/g, "");
   }
@@ -665,6 +665,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
      ================================================================= */
   const Student = (() => {
     const S = { me: null, live: null, seq: null, st: null, pollT: null, page: "home", it: null, t0: 0, ink: null, photo: null, hints: 0 };
+    /* سهم الرجوع في صفحات الطالب الفرعية: إلى صفحة المنصة التي جاء منها، وإلا إلى رئيسية الفصل */
+    const SBACK = () => { let r = ""; try { r = new URL(document.referrer).pathname } catch (e) {} if (S.fromApp && /\/(index\.html)?$/.test(r) && history.length > 1) history.back(); else CL.shome() };
     const rpc = (n, a) => B.sb.rpc(n, a);
     const code = () => B.student.code;
     async function start() {
@@ -672,7 +674,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
-      const hh = location.hash; if ((hh === "#mine" || hh === "#sh" || hh === "#pr") && S.page === "home") { history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : hh === "#pr" ? sself() : slist() }
+      const hh = location.hash; if ((hh === "#mine" || hh === "#sh" || hh === "#pr") && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : hh === "#pr" ? sself() : slist() }
     }
     async function tick(first) {
       if (document.hidden && !first) return;
@@ -737,7 +739,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       $("#se1").onclick = () => { x(); sself() }; $("#se2").onclick = () => { x(); home() }; $("#se3").onclick = x;
     }
     async function sself() {
-      S.page = "self"; S.self = null; bar("تدرّب على ما شُرح", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      S.page = "self"; S.self = null; bar("تدرّب على ما شُرح", SBACK, `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, g: (r.data || []).map(b => b.g) }), () => ({ n, g: [] }))));
       const has = R0.filter(x => x.g.length); if (S.page !== "self") return;
@@ -876,7 +878,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     }
     /* قائمة الدروس التي شرحها الأستاذ لفصل الطالب */
     async function slist() {
-      S.page = "slist"; bar("شرح الأستاذ", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      S.page = "slist"; bar("شرح الأستاذ", SBACK, `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
       const has = R0.filter(x => x.k);
@@ -937,7 +939,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     }
     const MST = { ok: ["✔", "صحيح"], minor: ["⚠", "خطأ بسيط"], wrong: ["✖", "خطأ"], wait: ["⏳", "لم يُصحَّح بعد"] };
     async function mine() {
-      S.page = "mine"; S.newRev = 0; bar("تصحيحاتي", "", `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
+      S.page = "mine"; S.newRev = 0; bar("تصحيحاتي", SBACK, `<button class="bbtn" onclick="CL.shome()">الرئيسية</button>`);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const all = [];
       const RR = await Promise.all(LESSONS.map(n => rpc("class_my_subs", { p_code: code(), p_lesson: n }).then(r => ({ n, d: r.data || [] }), () => ({ n, d: [] }))));

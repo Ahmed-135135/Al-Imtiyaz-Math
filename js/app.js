@@ -1360,7 +1360,7 @@ function renderMe() {
   const dots = x => `<span class="edots">${[0, 1].map(j => `<i class="${x.ok[j] ? "on" : ""}"></i>`).join("")}</span>`;
   const qz = Object.entries(P.quiz || {}).filter(([k]) => lessonOf(k.split("|")[0])).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 8);
   const qn = k => { try { const [n, t] = k.split("|"); return quizTitle(n, t[0], t.slice(1)) } catch (e) { return k } };
-  let h = `<h1 class="pt">📊 تقريري</h1><p class="sub">مستواك الحقيقي في كل فكرة، وأخطاؤك التي تحتاج إعادة تدريب.</p>
+  let h = `<h1 class="pt">📊 تقريري</h1><p class="sub">أخطاؤك التي تحتاج إعادة تدريب، والأفكار التي تحتاج تدريباً أكثر.</p>
   <div class="card measg"><h2 style="margin:0 0 8px;font-size:1.15rem">📝 اختباراتي ودرجاتي</h2><div id="meAsg"><p class="small">جارٍ التحميل…</p></div></div>
   <div class="card errcard"><div class="trow"><h2>📕 دفتر الأخطاء <span class="errb">${E.length}</span></h2><span class="tsp"></span>${E.length ? `<button class="btn primary" onclick="location.hash='#/w'">🔁 أعد التدريب على أخطائي</button>` : ""}</div>
     <p class="sub" style="margin:4px 0 8px">كل سؤال تخطئ فيه يبقى هنا حتى تحلّ صحيحاً مرتين في يومين مختلفين على نفس الفكرة. ستأتيك <b>أسئلة جديدة</b> من نفس الفكرة، لا نفس السؤال.</p>
@@ -1368,14 +1368,7 @@ function renderMe() {
       : `<div class="mdone">🌟 لا توجد أخطاء معلّقة. استمر!</div>`}
   </div>`;
   if (weak.length) h += `<div class="card"><h2 style="margin:0 0 8px">🎯 يحتاج تدريباً أكثر</h2>${weak.map(x => `<button class="erow" onclick="location.hash='#/i/${x.n}/${x.i}'"><span class="lvdot ${LVC[x.r.lv][1]}"></span><span class="et">الدرس ${x.n} · ${esc(x.d.n)} <small>${Math.round(100 * x.r.p)}% · ${LVC[x.r.lv][0]}${x.r.src === "self" ? " (تقييم ذاتي)" : ""}</small></span><span class="go">‹</span></button>`).join("")}</div>`;
-  h += `<div class="card"><h2 style="margin:0 0 4px">مستواك في الأفكار</h2><p class="sub" style="margin:0 0 8px"><span class="lvdot g"></span> متمكّن <span class="lvdot y"></span> جيد <span class="lvdot r"></span> يحتاج تدريب <span class="lvdot"></span> لم تتدرّب بعد — اضغط على أي فكرة للتدريب عليها</p>`;
-  for (const cu of C.units) { const U = UNITS[cu.u]; if (!U) continue;
-    const ls = cu.lessons.filter(([n]) => U.lessons[n] && U.lessons[n].ideas); if (!ls.length) continue;
-    h += `<details class="meu" ${ls.some(([n]) => lv.some(x => x.n === n)) ? "open" : ""}><summary>${esc(cu.name)} — ${esc(cu.title)}</summary>${ls.map(([n]) => { const L = U.lessons[n], pc = lessonPct(n);
-      return `<div class="mel"><div class="melh"><b>${n} ${esc(L.t)}</b><span>${pc}%</span></div><div class="ltp"><i style="width:${pc}%"></i></div><div class="mechips">${L.ideas.map((d, k) => { const r = ideaLevel(n, k + 1);
-        return `<button class="mechip ${r ? LVC[r.lv][1] : ""}" title="${esc(d.n)}${r ? " — " + LVC[r.lv][0] + " " + Math.round(100 * r.p) + "%" : ""}" onclick="location.hash='#/i/${n}/${k + 1}'">${esc(d.n)}</button>` }).join("")}</div></div>` }).join("")}</details>`;
-  }
-  h += `</div>`;
+  /* «مستواك في الأفكار» أُلغي من تقرير الطالب */
   if (qz.length) h += `<div class="card"><h2 style="margin:0 0 8px">📝 آخر نتائج الاختبارات القصيرة</h2>${qz.map(([k, q]) => { const N = QCFG[k.split("|")[1][0]] ? QCFG[k.split("|")[1][0]].n : 0;
     return `<div class="qzrow"><span>${esc(qn(k))}</span><span class="sc2 ${q.pass ? "g" : "r"}">آخر ${q.last}${N ? "/" + N : ""} · الأفضل ${q.best}</span></div>` }).join("")}</div>`;
   view().innerHTML = h;
