@@ -872,6 +872,9 @@ function renderLesson(n, tab, pg) {
       <div class="lsec" style="--uc:${col}">مراحل الدرس</div>
       <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
         const here = si === (cst < 0 ? 0 : cst);
+        if (st.ideas.length === 1) { const i = st.ideas[0], d = L.ideas[i - 1], m = ideaMastery(n, i), qb = quizBest(n + "|i" + i), vid = videoFor(n, "ideas", i);
+          return `<div class="stt2 st1 ${here ? "here" : "later"} ${m.got >= m.need ? "done" : ""}"><button class="st1h" onclick="location.hash='#/t/${n}/${i}/0'"><span class="stlab">المرحلة ${si + 1}${here ? " · أنت هنا" : ""}</span><b>${esc(st.t === d.n ? d.n : st.t)}</b>${st.t !== d.n ? `<small>💡 ${esc(d.n)}</small>` : ""}${vid ? `<span class="vi">▶️</span>` : ""}</button><span class="ltp"><i style="width:${p2}%"></i></span>
+            <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }
         return `<button class="stt2 ${si === sel ? "on" : ""} ${here ? "here" : "later"}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}${here ? " · أنت هنا" : ""}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
     const st = stages[sel];
     if (st) h += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
@@ -1565,7 +1568,7 @@ function drawQ() {
     fb = `<div class="qfb ${ok ? "ok" : "no"}"><b>${ok ? "✓ إجابة صحيحة، أحسنت!" : "✗ إجابة غير صحيحة"}</b>${ok ? "" : `<p>${it.o[q.pick].why || ""}</p>`}
       <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth(it)}</details>${qrepBtn(QZ.n + "|" + (q.idea || "") + "|" + (it.id || ""))}</div>`;
   }
-  view().innerHTML = (kind === "s" ? stageSw(n, +arg, "t") : "") + `<div class="card quiz">
+  view().innerHTML = (QZ.kind === "s" ? stageSw(QZ.n, +QZ.arg, "t") : "") + `<div class="card quiz">
     <div class="qtop"><span class="chip">${esc(quizTitle(QZ.n, QZ.kind, QZ.arg))}</span>${QZ.end ? `<span class="qclock">⏱️ <b id="qtimer">${fmtTime(QZ.end - Date.now())}</b></span>` : ""}</div>
     <div class="qprog"><b>السؤال ${QZ.idx + 1} من ${N}</b><small class="qleft">${left ? "بقي " + left + " دون إجابة" : "✓ أجبت عن كل الأسئلة"}</small></div>
     <div class="qdots">${dots}</div><p class="qhint">💡 إذا لم تعرف حل سؤال، انتقل لغيره واضغط رقمه لتعود إليه لاحقاً.</p>
