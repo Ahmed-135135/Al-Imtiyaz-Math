@@ -865,12 +865,12 @@ function renderLesson(n, tab, pg) {
     const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : -1, col = UCV(u);
     const nx = firstUnmastered(n), nxd = nx && L.ideas[nx - 1], pct = lessonPct(n);
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
-    h = `<div class="lnx" style="--uc:${col}"><div class="lnxt"><small>تقدّمك في الدرس</small><b>${pct}%</b></div><span class="ltp"><i style="width:${pct}%"></i></span>
-        ${nxd ? `<button class="lnxb" onclick="location.hash='#/t/${n}/${nx}/0'"><small>التالي لك</small><b>💡 ${esc(nxd.n)}</b><span>‹</span></button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>
-      <h1 class="pt" style="margin-bottom:2px">${esc(L.t)}</h1>
-      <div class="lshort">${L.mz ? `<a class="lsmz" href="#/l/${n}/mz">📗 الملزمة</a>` : ""}${L.book ? `<a class="lsbk" href="#/l/${n}/book">📙 الكتاب المدرسي</a>` : ""}</div>
+    h = `<div class="lh2" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
+        ${nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>
+      <div class="lsec" style="--uc:${col}">مراحل الدرس</div>
       <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
-        return `<button class="stt2 ${si === sel ? "on" : ""}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
+        const here = si === (cst < 0 ? 0 : cst);
+        return `<button class="stt2 ${si === sel ? "on" : ""} ${here ? "here" : "later"}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}${here ? " · أنت هنا" : ""}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
     const st = stages[sel];
     if (st) h += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
         let g = 0, t = 0; for (const k in m.per) if (k !== "q") { g += m.per[k][0]; t += m.per[k][1] } const p3 = t ? Math.round(100 * g / t) : 0, qb = quizBest(n + "|i" + i);
@@ -878,9 +878,9 @@ function renderLesson(n, tab, pg) {
           <span class="ltp"><i style="width:${p3}%"></i></span>
           <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("") + `</div>`;
     const lt = quizBest(n + "|T"), ltr = P.quiz[n + "|T"];
-    h += `<div class="lend" style="--uc:${col}"><h3>🏁 ختام الدرس</h3><div class="lendg">
-        <div class="lendc main lmode"><span class="ico3d">📝</span><b>اختبر نفسك في الدرس</b><small>أسئلة مخلوطة من كل أفكار الدرس${ltr ? " · أفضل نتيجة " + lt + "%" : ""}</small>
-          <div class="lmb"><button onclick="location.hash='#/r/${n}'">🎲 وضع التدريب<small>الحل بعد كل سؤال</small></button><button class="on" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار<small>درجة في النهاية · وللطباعة</small></button></div></div></div></div>`;
+    if (L.mz || L.book) h += `<div class="lsec" style="--uc:${col}">📚 تدرّب أكثر</div><div class="lshort lsh2" style="--uc:${col}">${L.mz ? `<a href="#/l/${n}/mz"><b>الملزمة</b><small>${mo.length} سؤالاً · حللت ${mRight}</small></a>` : ""}${L.book ? `<a href="#/l/${n}/book"><b>الكتاب المدرسي</b><small>${bo.length} تمريناً · حللت ${bRight}</small></a>` : ""}</div>`;
+    h += `<div class="lsec" style="--uc:${col}">🏁 اختبر نفسك في الدرس${ltr && lt != null ? ` <small>أفضل نتيجة ${lt}%</small>` : ""}</div><div class="lend2" style="--uc:${col}">
+        <button onclick="location.hash='#/r/${n}'"><b>وضع التدريب</b><small>الحل بعد كل سؤال</small></button><button onclick="location.hash='#/lt/${n}'"><b>وضع الاختبار</b><small>درجة في النهاية · وللطباعة</small></button></div>`;
     setLast("الدرس " + n + ": التدريبات");
     view().innerHTML = h; math(view()); return;
   }
