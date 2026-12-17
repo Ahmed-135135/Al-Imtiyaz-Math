@@ -1451,7 +1451,7 @@ async function meAsg() {
   if (!D.length) { el.innerHTML = `<p class="small">لم تحلّ أي اختبار أو واجب بعد.</p>`; return }
   const cl = v => v >= 80 ? "g" : v >= 55 ? "y" : "r";
   el.innerHTML = `<div class="mea">${D.map(({ a, x, n }) => { const sc = x.score, wait = x.pending ? (asgMc(a, x) ? `☑️ الاختيارات ${asgMc(a, x)} · ✍️ ينتظر المقالي` : "✍️ ينتظر تصحيح الأستاذ") : sc == null ? (a.kind === "test" ? "⏳ تظهر الدرجة بعد انتهاء الموعد" : "⏳ تظهر بعد التصحيح") : "";
-    return `<a class="mear" href="#/as"><span class="meak">${a.kind === "test" ? "📝" : "📚"}</span><span class="meat"><b>${esc(a.title)}</b><small>${a.kind === "test" ? "اختبار" : "واجب"} · ${fmtDT(x.submitted_at)}${n > 1 ? " · المحاولة " + n : ""}${x.late ? " · متأخر" : ""}</small></span>
+    return `<a class="mear" href="#/as/${a.id}"><span class="meak">${a.kind === "test" ? "📝" : "📚"}</span><span class="meat"><b>${esc(a.title)}</b><small>${a.kind === "test" ? "اختبار" : "واجب"} · ${fmtDT(x.submitted_at)}${n > 1 ? " · المحاولة " + n : ""}${x.late ? " · متأخر" : ""}</small></span>
       ${wait ? `<span class="meas w">${wait}</span>` : `<span class="meas ${cl(sc)}">${sc}%</span>`}</a>` }).join("")}</div>`;
 }
 /* ---------- تثبيت التطبيق على أي جهاز ---------- */
@@ -1989,8 +1989,12 @@ function asgState(a) {
   return past ? "result" : "sent";
 }
 async function asgCard() { /* صارت ضمن بطاقات أعلى الصفحة (mycCard) */ }
+/* سهم الرجوع في «اختباراتي وواجباتي» يعيد الطالب إلى الصفحة التي دخل منها (التقرير مثلاً)، لا إلى الرئيسية دائماً */
+let ASG_FROM = "#/"; const ASG_BACK = {};
+const asgEntry = () => { const pr = PREV_ROUTE || ""; return pr && pr.indexOf("#/as") !== 0 && pr !== location.hash ? pr : null };
 async function renderAsgList() {
-  curLesson = null; setBar("اختباراتي وواجباتي", "#/");
+  { const f = asgEntry(); if (f) ASG_FROM = f }
+  curLesson = null; setBar("اختباراتي وواجباتي", ASG_FROM);
   if (!asgOK()) { location.hash = "#/"; return }
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const L = await asgFetch(true);
@@ -2060,7 +2064,8 @@ function asgPick(a, attempt) {
   return asgShuf(res, r).concat(asgShuf(prac, r)).slice(0, a.nq);
 }
 async function renderAsg(id) {
-  curLesson = null; setBar("اختباراتي وواجباتي", "#/as");
+  { const f = asgEntry(); if (f) ASG_BACK[id] = f }
+  curLesson = null; setBar("اختباراتي وواجباتي", ASG_BACK[id] || "#/as");
   if (!asgOK()) { location.hash = "#/"; return }
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
   const a = (await asgFetch(true)).find(x => x.id === id); if (!a) { view().innerHTML = `<div class="card"><p class="empty">غير موجود.</p></div>`; return }
@@ -2068,7 +2073,7 @@ async function renderAsg(id) {
   const st = asgState(a), nE = (a.qids || []).filter(asgIsE).length;
   if (st === "result" || st === "missed" || (st === "sent")) return asgResult(a);
   let go = false; try { go = sessionStorage.getItem("imz_asg_go") === id; sessionStorage.removeItem("imz_asg_go") } catch (e) {}
-  setBar(a.title, "#/as");
+  setBar(a.title, ASG_BACK[a.id] || "#/as");
   view().innerHTML = `<div class="card asgintro"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><h1 class="pt">${esc(a.title)}</h1>
     <ul class="asgr"><li>عدد الأسئلة: <b>${a.nq}</b>${nE ? ` — منها <b>${nE} مقالي</b>` : ""}</li>${nE ? `<li>✍️ السؤال المقالي: اكتب حلك على الشاشة بالقلم أو بإصبعك، أو اكتبه في دفترك وصوّره. يصحّحه الأستاذ ويضع درجته (${ASG_EP} درجات لكل سؤال مقالي).</li>` : ""}${a.minutes ? `<li>المدة: <b>${a.minutes} دقيقة</b> تبدأ من لحظة الضغط على «ابدأ»، ويُسلَّم تلقائياً عند انتهائها.</li>` : ""}
       <li>آخر موعد: <b>${fmtDT(a.due_at)}</b>${st === "late" ? " <span class='err'>(انتهى — سيُسجَّل تسليمك متأخراً)</span>" : ""}</li>
@@ -2142,7 +2147,7 @@ async function asgSend(auto) {
   if (auto) asgDraw();
 }
 async function asgResult(a) {
-  setBar(a.title, "#/as");
+  setBar(a.title, ASG_BACK[a.id] || "#/as");
   let r; try { r = await B.sb.rpc("assign_result", { p_code: B.student.code, p_id: a.id }) } catch (e) { r = {} }
   const d = r && r.data;
   if (!d || d.locked) { view().innerHTML = `<div class="card glocked"><div class="gl-ic">${a.kind !== "test" && (a.subs || []).some(x => x.score != null) ? "✅" : "⏳"}</div><h1 class="pt">${esc(a.title)}</h1>${(() => { const ls = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0];
