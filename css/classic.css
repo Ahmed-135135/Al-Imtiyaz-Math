@@ -1840,5 +1840,7 @@ body.sidecol .sd-th2 .sd-theme,body.sidecol .sd-th2 .chev{display:none!important
 .stt2.st1.done{border-color:var(--gold,#e3b04b)!important}
 @media(max-width:560px){.stt2.st1 .itbx{flex-direction:column}}
 @media (prefers-color-scheme:dark){.stt2.st1 .itbx button{background:color-mix(in srgb,var(--uc) 18%,#1e1a1c)}}
+.vgsw{display:block;width:100%;max-width:330px;margin:10px auto 4px;direction:ltr}.vgsw svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px}
+@media print{.vgsw{max-width:300px;break-inside:avoid}}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

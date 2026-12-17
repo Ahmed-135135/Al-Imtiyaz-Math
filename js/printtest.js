@@ -27,6 +27,7 @@ function ldHtml(L) {
 }
 const stepHtml = t => t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>` : t.startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(t, 0, false) : (t.startsWith("%TAB") || t.startsWith("%LAW")) && window.IMZ_IBP ? IMZ_IBP.html(t, 0, false) : t.startsWith("%COLS") ? colsHtml(JSON.parse(t.slice(5))) : t.startsWith("%LD") ? ldHtml(JSON.parse(t.slice(3))) : `<div class="eq">\\[${t}\\]</div>`;
 
+const VPQ = h => window.IMZ_VEC && IMZ_VEC.print ? IMZ_VEC.print(h) : h;
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 
@@ -84,9 +85,9 @@ function sheetHtml(T, who) {
     <div class="ps-fields"><span>اسم الطالب: <i></i></span><span>التاريخ: <i class="sh">${who === "teacher" ? "" : esc(T.date)}</i></span><span class="ps-score">الدرجة: <i class="sh"></i> / ${N}</span></div>
     <p class="ps-ins">عدد الأسئلة ${N}: ${T.m.length ? `${T.m.length} اختيار من متعدد` : ""}${T.m.length && T.e.length ? " و" : ""}${T.e.length ? `${T.e.length} مقالي` : ""}. ${T.e.length ? "اكتب خطوات الحل كاملة في المساحة المخصصة." : ""}</p>`;
   let k = 0;
-  const mHtml = T.m.length ? `<h2 class="ps-sec">أولاً: الأسئلة الاختيارية — ضع علامة ✗ في مربع الإجابة الصحيحة</h2>` + T.m.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${q.q}</div></div>
+  const mHtml = T.m.length ? `<h2 class="ps-sec">أولاً: الأسئلة الاختيارية — ضع علامة ✗ في مربع الإجابة الصحيحة</h2>` + T.m.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)}</div></div>
       <div class="ps-opts">${q.o.map((o, i) => `<div class="ps-o"><span class="box"></span><span class="ov">\\(${o}\\)</span></div>`).join("")}</div></div>`).join("") : "";
-  const eHtml = T.e.length ? `<h2 class="ps-sec">${T.m.length ? "ثانياً" : "أولاً"}: الأسئلة المقالية — وضّح خطوات الحل</h2>` + T.e.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${q.q}</div></div>
+  const eHtml = T.e.length ? `<h2 class="ps-sec">${T.m.length ? "ثانياً" : "أولاً"}: الأسئلة المقالية — وضّح خطوات الحل</h2>` + T.e.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)}</div></div>
       <div class="ps-ans" style="height:${lines(q) * 9}mm"></div></div>`).join("") : "";
   return `<div class="psheet">${head}${mHtml}${eHtml}<div class="ps-end">انتهت الأسئلة — بالتوفيق</div></div>`;
 }
@@ -96,8 +97,8 @@ function keyHtml(T) {
       <div class="ps-title"><h1>${esc(T.cfg.title || "اختبار تدريبي")}</h1><p>${esc(scopeTitle(T))}</p></div><div class="ps-no">نموذج<b>${T.no}</b></div></div>
     ${T.m.length ? `<h2 class="ps-sec">مفتاح الأسئلة الاختيارية</h2><div class="ps-grid">${T.m.map(q => `<span><b>${++k}</b><i>\\(${q.o[q.a]}\\)</i>${(q.alt || []).length ? `<small>أو \\(${q.alt.map(i => q.o[i]).join("\\),\\ \\(")}\\)</small>` : ""}</span>`).join("")}</div>` : ""}
     ${(k = 0, "")}<h2 class="ps-sec">الحلول بالتفصيل</h2>
-    ${T.m.map(q => `<div class="ps-q kq"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${q.q} ${tag(q)}<div class="ps-ka">الإجابة: \\(${q.o[q.a]}\\)</div></div></div><div class="handwriting">${(q.s || []).map(stepHtml).join("")}</div></div>`).join("")}
-    ${T.e.map(q => `<div class="ps-q kq"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${q.q} ${tag(q)}</div></div><div class="handwriting">${(q.s || []).map(stepHtml).join("")}</div></div>`).join("")}</div>`;
+    ${T.m.map(q => `<div class="ps-q kq"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)} ${tag(q)}<div class="ps-ka">الإجابة: \\(${q.o[q.a]}\\)</div></div></div><div class="handwriting">${(q.s || []).map(stepHtml).join("")}</div></div>`).join("")}
+    ${T.e.map(q => `<div class="ps-q kq"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)} ${tag(q)}</div></div><div class="handwriting">${(q.s || []).map(stepHtml).join("")}</div></div>`).join("")}</div>`;
 }
 /* نطبع من عنصر مستقل في body حتى لا يظهر أي شيء آخر من الصفحة */
 function printHtml(html) {
@@ -196,11 +197,11 @@ function finalSheet(U, key, sopt) {
   const oCls = q => { const L = Math.max(...q.o.map(plen)); return L <= 10 ? " o4" : L <= 34 ? " o2" : "" };
   const shortO = q => q.o.every(o => o.replace(/\\(sin|cos|tan|sec|ln|text\{[^}]*\})/g, "www").replace(/\\[a-z]+|[{}^_ ]/gi, "").length <= 9);
   const mHtml = `<div class="qx-part"><span>الجزء الأول</span><b>أسئلة الاختيار من متعدد</b><small>اختر الإجابة الصحيحة لكل مما يلي</small></div>` + M.map(q => `<div class="qx-q">
-      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
+      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${VPQ(q.q)}</div></div>
       <div class="qx-opts${key ? " qk" : oCls(q)}">${q.o.map((o, i) => opt(q, o, i)).join("")}</div>
       ${key ? solHtml(q) : ""}</div>`).join("");
   const eHtml = `<div class="qx-part"><span>الجزء الثاني</span><b>الأسئلة المقالية</b><small>أجب عن الأسئلة التالية موضحاً خطوات الحل</small></div>` + E.map(q => `<div class="qx-q">
-      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${q.q}</div></div>
+      <div class="qx-qh"><span class="qx-n">${q.no}</span><div class="qx-qt">${VPQ(q.q)}</div></div>
       ${key ? solHtml(q) : `<div class="qx-ans" style="height:${lines(q) * 8}mm"></div>`}</div>`).join("");
   const grid = key ? `<div class="qx-part"><b>مفتاح الإجابة السريع</b></div><div class="qx-kgrid">${M.map(q => `<span><b>${q.no}</b>${AR[q.a]}</span>`).join("")}</div>` : "";
   return `<div class="qxsheet${key ? " qxkey" : ""}">${head}${info}${grid}${mHtml}${eHtml}<div class="qx-end">انتهت الأسئلة</div></div>`;

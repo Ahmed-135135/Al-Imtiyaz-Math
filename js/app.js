@@ -1900,12 +1900,12 @@ function ltView(o) {
   let k = 0;
   const mH = T.m.map((q, j) => { const p = LT.pick[j], ok = p === q.a || (q.alt || []).includes(p);
     return `<div class="card ltq ${done ? (ok ? "ok" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">☑️ اختياري${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : p == null ? "— 0" : "✖ 0"}</b>` : ""}</div>
-      <div class="qtext">${q.q}</div><div class="qopts">${q.o.map((x, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
+      <div class="qtext">${window.IMZ_VEC && IMZ_VEC.test ? IMZ_VEC.test(q.q) : q.q}</div><div class="qopts">${q.o.map((x, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
         return `<button class="qopt ${c}" ${done ? "disabled" : ""} onclick="A.ltPick(${j},${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${x}\\)</span></button>` }).join("")}</div>
       ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</details>` : ""}</div>` }).join("");
   const eH = T.e.map((q, j) => { const v = LT.self[j], has = LT.ink[j] && LT.ink[j].s && LT.ink[j].s.length;
     return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">✍️ مقالي${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${v == null ? "⏳ قيّمه" : v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
-      <div class="qtext">${q.q}</div>
+      <div class="qtext">${window.IMZ_VEC && IMZ_VEC.test ? IMZ_VEC.test(q.q) : q.q}</div>
       ${done ? `${has ? `<div class="ltmine"><b>حلّك</b><div class="ltipv" data-j="${j}"></div></div>` : ""}<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</div>
         <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
       : `<div class="ltink"><div class="ltitb" data-j="${j}"></div><div class="ltipad" data-j="${j}"></div><p class="small ltw">✏️ اكتب حلّك هنا بالقلم أو بإصبعك (أو في ورقتك)، وبعد «أنهيت» يظهر لك الحل النموذجي لتقارن وتقيّم.</p></div>`}</div>` }).join("");

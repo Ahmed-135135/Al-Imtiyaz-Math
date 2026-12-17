@@ -114,6 +114,7 @@
     const end = e => { if (drag && e.pointerId === drag.id) { drag = null; svg.classList.remove("dragging") } };
     svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
 
+    if (D.test) { const c = box.querySelector(".vg-check"); if (c) c.style.display = "none"; const hd = box.querySelector(".vg-head"); if (hd) hd.insertAdjacentHTML("beforeend", ` — ارسمها بطريقة متوازي الأضلاع أو المثلث، ثم قارن رسمك بالحل النموذجي بعد التسليم.`) }
     const msg = (html, ok) => { const d = box.querySelector(".vg-msg"); d.innerHTML = html; d.className = "vg-msg " + (ok ? "ok" : "no"); d.hidden = false };
     box.querySelector(".vg-check").onclick = () => {
       const t = st.t, h = st.h;
@@ -136,5 +137,40 @@
     };
     draw();
   }
-  window.IMZ_VEC = { mount(root) { (root || document).querySelectorAll(".vgrid[data-v]:not(.on)").forEach(build) } };
+  /* نسخة ثابتة للطباعة: المتجهان على شبكة بمحاور مرقّمة، ومكان فارغ يرسم عليه الطالب المحصلة بالقلم */
+  function staticSvg(D) {
+    const a = D.a, b = D.b, op = D.op || 1, na = D.na || "u", nb = D.nb || "v";
+    const w = op > 0 ? b : [-b[0], -b[1]], r = [a[0] + w[0], a[1] + w[1]];
+    const Pt = [[0, 0], a, b, w, r];
+    let x0 = Math.min(...Pt.map(p => p[0])) - 2, x1 = Math.max(...Pt.map(p => p[0])) + 2, y0 = Math.min(...Pt.map(p => p[1])) - 2, y1 = Math.max(...Pt.map(p => p[1])) + 2;
+    let span = Math.max(x1 - x0, y1 - y0, 10);
+    const px = span - (x1 - x0), py = span - (y1 - y0); x0 -= Math.floor(px / 2); x1 = x0 + span; y0 -= Math.floor(py / 2); y1 = y0 + span;
+    const step = span > 16 ? 4 : 2, m = 0.8, uid = "vs" + Math.random().toString(36).slice(2, 7);
+    let g = `<svg class="vgs" direction="ltr" xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - m} ${-(y1 + m)} ${span + 2 * m} ${span + 2 * m}" role="img" aria-label="شبكة بيانية عليها المتجهان ${na} و${nb}"><defs>`;
+    for (const [k, col] of Object.entries({ a: C.a, b: C.b, k: "#111" })) g += `<marker id="${uid}${k}" markerUnits="userSpaceOnUse" markerWidth=".5" markerHeight=".5" refX=".46" refY=".25" orient="auto" viewBox="0 0 .5 .5"><path d="M0,0L.5,.25L0,.5z" fill="${col}"/></marker>`;
+    g += `</defs>`;
+    for (let x = x0; x <= x1; x++) g += `<line x1="${x}" y1="${-y0}" x2="${x}" y2="${-y1}" stroke="${x % 5 ? "#D7DEE8" : "#AAB6C6"}" stroke-width=".035"/>`;
+    for (let y = y0; y <= y1; y++) g += `<line x1="${x0}" y1="${-y}" x2="${x1}" y2="${-y}" stroke="${y % 5 ? "#D7DEE8" : "#AAB6C6"}" stroke-width=".035"/>`;
+    g += `<line x1="${x0}" y1="0" x2="${x1 + .45}" y2="0" stroke="#111" stroke-width=".06" marker-end="url(#${uid}k)"/><line x1="0" y1="${-y0}" x2="0" y2="${-(y1 + .45)}" stroke="#111" stroke-width=".06" marker-end="url(#${uid}k)"/>`;
+    const tx = (x, y, s, at) => `<text x="${x}" y="${y}" font-size=".45" font-family="Times New Roman" fill="#374151" ${at || ""}>${s}</text>`;
+    for (let x = x0 + 1; x < x1; x++) if (x && x % step === 0) g += tx(x, .6, x < 0 ? "\u2212" + -x : x, `text-anchor="middle"`);
+    for (let y = y0 + 1; y < y1; y++) if (y && y % step === 0) g += tx(-.18, -y + .15, y < 0 ? "\u2212" + -y : y, `text-anchor="end"`);
+    g += tx(x1 - .1, -.25, "x", `font-style="italic" font-size=".55"`) + tx(.15, -(y1 - .25), "y", `font-style="italic" font-size=".55"`);
+    const vec = (p, col, k, s) => { const L = Math.hypot(p[0], p[1]) || 1, cr = p[0] * r[1] - p[1] * r[0], sd = cr > 0 ? 1 : -1, nx = p[1] / L, ny = -p[0] / L;
+      return `<line x1="0" y1="0" x2="${p[0]}" y2="${-p[1]}" stroke="${col}" stroke-width=".12" stroke-linecap="round" marker-end="url(#${uid}${k})"/>` + tx(p[0] * .55 + sd * nx * .6, -(p[1] * .55 + sd * ny * .6) + .17, s, `text-anchor="middle" font-weight="bold" font-style="italic" font-size=".8" fill="${col}" stroke="#fff" stroke-width=".12" paint-order="stroke"`) };
+    g += vec(a, C.a, "a", na) + vec(b, C.b, "b", nb);
+    return g + `</svg>`;
+  }
+  const VRX = /<span class="vgrid" data-v='([^']*)'><\/span>/;
+  window.IMZ_VEC = {
+    mount(root) { (root || document).querySelectorAll(".vgrid[data-v]:not(.on)").forEach(build) },
+    has: html => VRX.test(html || ""),
+    /* للطباعة: شكل ثابت + صياغة تناسب الورق */
+    print(html) { const m = (html || "").match(VRX); if (!m) return html; let D; try { D = JSON.parse(m[1]) } catch (e) { return html }
+      return html.replace(/:\s*اسحب المتجه الأحمر (\\\(.*?\\\)) إلى مكانه الصحيح بطريقة متوازي الأضلاع أو المثلث\./, " على الشبكة المرسومة بطريقة متوازي الأضلاع أو المثلث.")
+        .replace(m[0], `<div class="vgsw">${staticSvg(D)}</div>`) },
+    /* للاختبار الإلكتروني: الشبكة التفاعلية بلا زر «تحقّق» */
+    test(html) { const m = (html || "").match(VRX); if (!m) return html; let D; try { D = JSON.parse(m[1]) } catch (e) { return html } D.test = 1;
+      return html.replace(m[0], `<span class="vgrid" data-v='${JSON.stringify(D)}'></span>`) }
+  };
 })();
