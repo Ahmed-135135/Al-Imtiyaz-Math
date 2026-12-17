@@ -59,7 +59,7 @@
         <div class="gpl">${PL.slice(0, 12).map(x => { const a = D.A.find(z => z.id === x.assignment_id), st = D.st.find(y => y.code === x.code);
           return `<button class="gpi" data-sid="${x.id}"><b>${esc(st ? st.name : x.code)}</b><small>${esc(a.title)} · ${esc(cname(a.class_id))}</small></button>` }).join("")}</div></div>` : `<div class="card gok">✅ لا يوجد ما ينتظر التصحيح.</div>`}
       <div class="clsg">${per.map(x => `<a class="clsc" style="--cc:${ccolA(x.c.id)}" href="class.html#/c/${x.c.id}/asg"><b>${esc(x.c.name)}</b><small>${x.n} طالباً · ${x.all} اختبار وواجب</small>
-          <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p"><img class='emi' src='icons/e/solve.webp' alt=''> ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي.</p>`}</div>
+          <span class="clsb">${x.open ? `<i class="o">⏳ ${x.open} مفتوح</i>` : ""}${x.pend ? `<i class="p"><img class='emi' src='icons/e/solve.webp' alt=''> ${x.pend} ينتظر تصحيحك</i>` : ""}${!x.open && !x.pend ? `<i>لا شيء مفتوح</i>` : ""}</span><span class="clsgo">ادخل الفصل ‹</span></a>`).join("") || `<p class="empty">لا توجد فصول بعد — أنشئ فصلاً من الحصة التفاعلية.</p>`}</div>
       <div class="card"><button class="btn" id="aarch">🗂️ الأرشيف — كل الاختبارات${old ? ` (منها ${old} قديم أُرسل لكل الطلاب)` : ""}</button></div>`;
     el.querySelector("#aarch").onclick = drawAll;
     const ga = el.querySelector("#gall"); if (ga) ga.onclick = () => startQueue(null, drawList);
@@ -179,7 +179,7 @@
     const units = (C.units || []).filter(u => u.lessons && u.lessons.length);
     const st = { m: [], e: [], prac: false };
     el.innerHTML = `<div class="card asnew"><h1 class="pt">${kind === "test" ? `<img class='emi' src='icons/u/fin.webp' alt=''> اختبار جديد` : `<img class='emi' src='icons/e/explain.webp' alt=''> واجب جديد`}</h1>
-      <label class="small">لمن؟</label>${cls && D.cls.some(c => c.id === cls) ? `<div class="aclk">🔒 لطلاب «${esc(cname(cls))}» فقط</div><input type="hidden" id="aclfix" value="${cls}">` : `<div class="acls" id="acl">${D.cls.map(c => `<label class="acx" style="--cc:${ccolA(c.id)}"><input type="checkbox" value="${c.id}"> ${esc(c.name)}</label>`).join("") || `<span class="small">لا توجد فصول بعد — أنشئ فصلاً من الفصل الذكي أولاً.</span>`}</div><p class="small">اختر فصلاً أو أكثر — لكل فصل اختبار مستقل بطلابه ونتائجه.</p>`}
+      <label class="small">لمن؟</label>${cls && D.cls.some(c => c.id === cls) ? `<div class="aclk">🔒 لطلاب «${esc(cname(cls))}» فقط</div><input type="hidden" id="aclfix" value="${cls}">` : `<div class="acls" id="acl">${D.cls.map(c => `<label class="acx" style="--cc:${ccolA(c.id)}"><input type="checkbox" value="${c.id}"> ${esc(c.name)}</label>`).join("") || `<span class="small">لا توجد فصول بعد — أنشئ فصلاً من الحصة التفاعلية أولاً.</span>`}</div><p class="small">اختر فصلاً أو أكثر — لكل فصل اختبار مستقل بطلابه ونتائجه.</p>`}
       <label class="small">الدروس (اختر درساً أو أكثر)</label>
       <div class="asles">${units.map(u => `<details ${u.u === 4 ? "open" : ""}><summary>${esc(u.name)} — ${esc(u.title)}</summary>${u.lessons.map(([n, t]) => `<label class="aschk"><input type="checkbox" value="${n}"> ${n} ${esc(t)}</label>`).join("")}</details>`).join("")}</div>
       <label class="small">العنوان</label><input class="inp" id="atl" placeholder="${kind === "test" ? "مثال: اختبار الدرس 4.3" : "مثال: واجب الدرس 4.3"}">
@@ -359,7 +359,7 @@
       "تجده في المنصة ← «📝 اختباراتي وواجباتي»:", new URL("./", location.href).href].join("\n");
   }
   /* صفحة الاختبار/الواجب — مختصرة: من حلّ ومن لم يحل، من يحتاج تصحيحاً، والأسئلة عند الطلب */
-  let ATAB = "s", AFIL = "all", ATAB_ID = null, ONE_BACK = null; /* من أين فُتح الاختبار: all = صفحة الاختبارات والواجبات، list = الرئيسية، null = الفصل الذكي */
+  let ATAB = "s", AFIL = "all", ATAB_ID = null, ONE_BACK = null; /* من أين فُتح الاختبار: all = صفحة الاختبارات والواجبات، list = الرئيسية، null = الحصة التفاعلية */
   const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
   const waNum = p => { const d = String(p || "").replace(/\D/g, ""); return d.length === 8 ? "974" + d : d };
   async function drawOne(id, fresh, stu) {
@@ -413,7 +413,7 @@
           <div class="aqtxt">${it ? it.q : "سؤال غير متوفر الآن"}</div>
           ${pc != null ? `<div class="aqbar2"><i class="${pc >= 70 ? "g" : pc >= 40 ? "y" : "r"}" style="width:${pc}%"></i></div>` : ""}${dist}
           <div class="aqw ${W.length ? "" : "ok"}">${W.length ? `❌ أخطأ: ${W.map(w => `<button class="wn" data-ws="${w.sid}">${esc(w.name)}</button>`).join("")}` : n ? "✅ لم يخطئ فيه أحد" : ""}</div>
-          <div class="aqact">${it ? `<details><summary>الحل</summary>${stepHtml(it.s)}</details>` : ""}${a.class_id ? `<a class="btn sm" href="class.html#/s/${a.class_id}/${esc(lesson)}/${idea > 0 ? idea - 1 : 0}" title="افتح الدرس في الفصل الذكي لتشرحه">🏫 اشرحه في الفصل الذكي</a>` : ""}</div></div>` }).join("")}</div>`;
+          <div class="aqact">${it ? `<details><summary>الحل</summary>${stepHtml(it.s)}</details>` : ""}${a.class_id ? `<a class="btn sm" href="class.html#/s/${a.class_id}/${esc(lesson)}/${idea > 0 ? idea - 1 : 0}" title="افتح الدرس في الحصة التفاعلية لتشرحه">🏫 اشرحه في الحصة التفاعلية</a>` : ""}</div></div>` }).join("")}</div>`;
 
     /* ---- تبويب إعادة الشرح ---- */
     const rtTab = () => { if (!RT.length) return `<p class="okline">✅ لا يوجد سؤال أخطأ فيه نصف الطلاب أو أكثر.</p>`;

@@ -1,12 +1,12 @@
 /* ============================================================
-   الامتياز — الفصل الذكي
+   الامتياز — الحصة التفاعلية
    المعلم: الفصول، الشرح بالقلم لكل فصل، إرسال التدريب، المتابعة المباشرة، التصحيح.
    الطالب: التدريب أثناء الحصة (اختياري + مقالي بخطه أو صورة الدفتر)، شرح الأستاذ لفصله، تصحيحاته.
    ============================================================ */
 (function () {
   "use strict";
   const C = window.IMTIYAZ_CONFIG || {}, B = window.IMTIYAZ_BACKEND, SBC = C.supabase || {};
-  /* كل دروس الوحدات (4–8) مفعّلة في الفصل الذكي — كلها لها أسئلة ملزمة */
+  /* كل دروس الوحدات (4–8) مفعّلة في الحصة التفاعلية — كلها لها أسئلة ملزمة */
   const UNITS_C = (C.units || []).filter(cu => cu.file), LESSONS = UNITS_C.flatMap(cu => cu.lessons.map(l => l[0]));
   const POLL_S = 3000, POLL_T = 3000;
   const $ = s => document.querySelector(s), view = () => $("#view");
@@ -109,7 +109,7 @@
   }
   function shell(html) { $("#bar").hidden = true; view().innerHTML = `<div class="login">${html}</div>` }
   function studentLogin(err) {
-    shell(`<div class="lg-ic">✍️</div><h1>الفصل الذكي</h1><div class="t2">${esc(C.teacher || "")}</div>
+    shell(`<div class="lg-ic">✍️</div><h1>الحصة التفاعلية</h1><div class="t2">${esc(C.teacher || "")}</div>
       <div class="card lg-card"><h2>دخول الطالب</h2>
       <label>رقم الجوال<input id="sp" inputmode="tel" autocomplete="username" placeholder="مثال: 55123456"></label>
       <label>الرمز السري<input id="sk" type="password" inputmode="numeric" autocomplete="current-password" placeholder="مثال: 1234"></label>
@@ -125,7 +125,7 @@
     };
   }
   function teacherLogin(err) {
-    shell(`<div class="lg-ic">✍️</div><h1>الفصل الذكي</h1><div class="t2">دخول المعلم</div>
+    shell(`<div class="lg-ic">✍️</div><h1>الحصة التفاعلية</h1><div class="t2">دخول المعلم</div>
       <div class="card lg-card"><label>البريد الإلكتروني<input id="te" type="email" autocomplete="username" dir="ltr"></label>
       <label>كلمة المرور<input id="tp" type="password" autocomplete="current-password" dir="ltr"></label>
       ${err ? `<p class="err">${esc(err)}</p>` : ""}<button class="btn primary lg" id="tgo">دخول</button></div>
@@ -175,7 +175,7 @@
       if (!ok) { await db().auth.signOut(); return teacherLogin("هذا الحساب ليس حساب المعلم.") }
       window.CL_T = true;
       try { await loadAll() } catch (e) {
-        bar("الفصل الذكي");
+        bar("الحصة التفاعلية");
         view().innerHTML = `<div class="card"><h2>تعذّر تحميل البيانات</h2><p class="small ltr">${esc(e.message || e)}</p><p>إذا كانت أول مرة: نفّذ ملف <b>supabase_class.sql</b> في Supabase ← SQL Editor ثم أعد فتح الصفحة.</p></div>`; return;
       }
       window.addEventListener("hashchange", route); route();
@@ -209,8 +209,8 @@
       home();
     }
     function home() {
-      bar("الفصل الذكي — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
-      view().innerHTML = `<div class="hero"><h1>✍️ الفصل الذكي</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
+      bar("الحصة التفاعلية — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
+      view().innerHTML = `<div class="hero"><h1>✍️ الحصة التفاعلية</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
           return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
           <a class="ccard add rvt" href="#/rv"><b>✍️ ينتظر تصحيحك <span class="nb" id="pendn"></span></b><small>كل حلول الطلاب المقالية التي لم تُصحَّح بعد</small></a>
@@ -272,7 +272,7 @@
           return `<div class="srow"><div class="sn"><b>${kIc(s)}${esc(s.name)}</b><small class="ltr">${/^guest-/.test(s.phone || "") ? "ضيف" : esc(s.phone)}</small></div>
             <select data-code="${s.code}" class="ssel"><option value="">— بلا فصل —</option>${classes.map(c => `<option value="${c.id}" ${m && m.class_id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
             ${isReg(s) ? "" : `<button class="btn sm primary" title="يبقى تدريبه ونتائجه" onclick="CL.tostu('${s.code}')">🎓 حوّله لطالب</button>`}<button class="btn sm danger" title="حذف الطالب نهائياً من المنصة" onclick="CL.sdel('${s.code}')">🗑</button></div>` }).join("") || `<p class="empty">لا يوجد طلاب.</p>`}</div>
-        <p class="small">• تغيير القائمة بجانب الطالب ينقله إلى الفصل فوراً. «بلا فصل» تُخرجه من الفصل ويبقى حسابه.<br>• 🗑 يحذف الطالب نهائياً من المنصة كلها (حسابه وتقدمه في الفصل الذكي).<br>• قبول الطلاب الجدد يتم من صفحة المعلم في منصة التدريب كالعادة.</p></div>`;
+        <p class="small">• تغيير القائمة بجانب الطالب ينقله إلى الفصل فوراً. «بلا فصل» تُخرجه من الفصل ويبقى حسابه.<br>• 🗑 يحذف الطالب نهائياً من المنصة كلها (حسابه وتقدمه في الحصة التفاعلية).<br>• قبول الطلاب الجدد يتم من صفحة المعلم في منصة التدريب كالعادة.</p></div>`;
       $("#mf").onchange = e => { mf = e.target.value; manage() };
       $("#mq").oninput = e => { mq = e.target.value.trim(); clearTimeout(manage._q); manage._q = setTimeout(() => { manage(); const i = $("#mq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length) }, 350) };
       view().querySelectorAll(".ssel").forEach(sel => sel.onchange = async () => {
@@ -631,8 +631,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       start,
       rvq: i => { const id = (S.rvq || [])[i]; if (id) rev(id, 1) },
       flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
-      tout: async () => { if (!confirm("تسجيل خروج المعلم من الفصل الذكي والمنصة ولوحة المعلم؟")) return; try { await flushSafe() } catch (e) {} try { await db().auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
-      enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الفصل الذكي للطلاب" : "تم إيقاف الفصل الذكي") },
+      tout: async () => { if (!confirm("تسجيل خروج المعلم من الحصة التفاعلية والمنصة ولوحة المعلم؟")) return; try { await flushSafe() } catch (e) {} try { await db().auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
+      enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الحصة التفاعلية للطلاب" : "تم إيقاف الحصة التفاعلية") },
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
       crename: async id => { const v = view().querySelector(`.cin[data-id="${id}"]`).value.trim(); if (!v) return; const r = await db().from("classes").update({ name: v }).eq("id", id); if (r.error) return toast("تعذّر الحفظ"); classes.find(c => c.id === id).name = v; toast("تم الحفظ ✓") },
       cdel: async id => { if (!confirm(`حذف «${cname(id)}»؟\nسيُحذف شرح هذا الفصل وحلول طلابه في الحصص. حسابات الطلاب تبقى (يصبحون بلا فصل).`)) return; const r = await db().from("classes").delete().eq("id", id); if (r.error) return toast("تعذّر الحذف"); classes = classes.filter(c => c.id !== id); members = members.filter(m => m.class_id !== id); manage() },
@@ -663,7 +663,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         S.dirty = true; await saveBoard(); const ok = $("#savest") && /✓/.test($("#savest").textContent), d = $("#dlg"), c = classes.find(x => x.id === S.cls) || {};
         d.hidden = false;
         d.innerHTML = `<div class="dbox"><h3>${ok ? "✅ حُفظ الشرح عند طلاب " + esc(c.name || "") : "⚠️ لم يُحفظ بعد — تأكد من الإنترنت"}</h3>
-          <p class="small">${ok ? "يرى الطلاب الشرح الآن في «فصلي» تحت هذا الدرس." : "سيُعاد الحفظ تلقائياً عند عودة الاتصال."}</p>
+          <p class="small">${ok ? "يرى الطلاب الشرح الآن في «الحصة التفاعلية» تحت هذا الدرس." : "سيُعاد الحفظ تلقائياً عند عودة الاتصال."}</p>
           <div class="dact" style="flex-direction:column;align-items:stretch">
             <button class="btn big" onclick="CL.dlgx()">✍️ أكمل على نفس الصفحة</button>
             <button class="btn primary big" onclick="CL.dlgx();CL.page(-1)">📄 ابدأ صفحة جديدة</button>
@@ -697,7 +697,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     const rpc = (n, a) => B.sb.rpc(n, a);
     const code = () => B.student.code;
     async function start() {
-      bar("الفصل الذكي", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
+      bar("الحصة التفاعلية", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
       view().innerHTML = `<p class="empty">جارٍ الاتصال بالفصل…</p>`;
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
@@ -711,15 +711,15 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (!d.ok) { await B.logout(); location.reload(); return }
       S.me = d;
       if (d.reviews && d.reviews.length) { LS.set("cl_rev_seen_" + code(), d.reviews[0].at); if (!first) toast("✍️ وصل تصحيح الأستاذ لحلك — افتح «ردّ الأستاذ»", 4500); S.newRev = (S.newRev || 0) + d.reviews.length }
-      /* زر الإيقاف أُزيل: الفصل الذكي يعمل دائماً للطلاب */
-      if (!d.class) return msg("⏳ لم تُضف إلى فصل بعد", "سيضيفك الأستاذ إلى فصلك، ثم تظهر لك الحصة هنا تلقائياً.");
+      /* زر الإيقاف أُزيل: الحصة التفاعلية يعمل دائماً للطلاب */
+      if (!d.class) { try { localStorage.setItem("imz_incls_" + code(), "0") } catch (e) {} if (!S._outT) S._outT = setTimeout(() => { location.href = "index.html" }, 2500); return msg("لستَ ضمن فصل حالياً", "ستعود إلى الصفحة الأولى للمنصة…") }
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
       const changed = key !== S.lkey; S.lkey = key; S.live = lv;
       if (lv.mode === "practice") { if (changed || first) await practice(); else if (S.page !== "pr" && S.page !== "sub") badge() }
       else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home" || (lv.mode === "teach" && S.page !== "sub")) home(); else badge() }
       else { if (S.page === "home") { badge(); if (lv.mode === "teach") liveBoard() } }
     }
-    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الفصل الذكي", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
+    function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الحصة التفاعلية", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
     function badge() { const b = $("#revb"); if (b) b.textContent = S.newRev ? S.newRev : "" }
     /* البث المباشر: صفحة سبّورة الأستاذ الحالية، تتحدّث كل بضع ثوانٍ */
     async function liveBoard() {
@@ -735,7 +735,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     async function home() {
       S.page = "home"; view().dataset.m = "";
       const lv = S.live || {}, cls = S.me.class;
-      bar("الفصل الذكي — " + cls.name, "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
+      bar("الحصة التفاعلية — " + cls.name, "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
       let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
       if (S.page !== "home") return; /* انتقل الطالب لصفحة أخرى أثناء التحميل */
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
@@ -990,7 +990,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const done = all.filter(x => x.st !== "wait"), got = done.reduce((t, x) => t + (x.s.review.sc != null ? +x.s.review.sc : x.st === "ok" ? 3 : 0), 0), cnt = k => all.filter(x => x.st === k).length;
       const dt = t => { if (!t) return ""; try { return new Date(t).toLocaleDateString("ar-QA-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }) } catch (e) { return "" } };
       S.mf = S.mf || "all";
-      view().innerHTML = `<div class="card msum"><div class="msh"><div><h2>✍️ حلولك المقالية وتصحيح الأستاذ</h2><small>من حصص الفصل الذكي · آخر حل: ${dt(all[0].s.at)}</small></div>
+      view().innerHTML = `<div class="card msum"><div class="msh"><div><h2>✍️ حلولك المقالية وتصحيح الأستاذ</h2><small>من حصص الحصة التفاعلية · آخر حل: ${dt(all[0].s.at)}</small></div>
           ${done.length ? `<div class="mtot"><b>${got}</b><span>/ ${done.length * 3}</span><small>مجموع درجاتك فيما صُحِّح</small></div>` : ""}</div>
           <div class="mfil">${[["all", "📋", "الكل", all.length], ["ok", "✔", "صحيح", cnt("ok")], ["minor", "⚠", "خطأ بسيط", cnt("minor")], ["wrong", "✖", "خطأ", cnt("wrong")], ["wait", "⏳", "لم يُصحَّح", cnt("wait")]].filter(f => f[0] === "all" || f[3])
             .map(f => `<button class="mf ${f[0]} ${S.mf === f[0] ? "on" : ""}" data-f="${f[0]}">${f[1]} ${f[2]} <b>${f[3]}</b></button>`).join("")}</div></div>
@@ -1027,7 +1027,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       next: () => cont(),
       home: () => { if (S.live && S.live.mode === "practice") showItem(); else home() },
       goHome: home, boards, slist, mine, sself, selfPractice, selfEnd,
-      out: async () => { if (!confirm("تسجيل الخروج من الفصل الذكي؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
+      out: async () => { if (!confirm("تسجيل الخروج من الحصة التفاعلية؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
     };
   })();
 

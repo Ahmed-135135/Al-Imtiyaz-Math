@@ -143,7 +143,7 @@
     if (a === "no") { if (!confirm("رفض طلب " + s.name + "؟")) { btn.disabled = false; return } return upd({ status: "rejected" }, "تم رفض طلب " + esc(s.name) + ".") }
     if (a === "stop") { if (!confirm("إيقاف " + s.name + "؟ لن يستطيع الدخول للمنصة.")) { btn.disabled = false; return } return upd({ status: "suspended" }, "⛔ تم إيقاف " + esc(s.name) + ".") }
     if (a === "del") { /* حذف نهائي للطالب وكل نتائجه */
-      if (!confirm("🗑 حذف «" + s.name + "» نهائياً؟\n\nسيُحذف هو وكل نتائجه: التدريب، الاختبارات والواجبات، حلول الفصل الذكي، وتقارير ولي الأمر.\nلا يمكن استرجاعها بعد الحذف.")) { btn.disabled = false; return }
+      if (!confirm("🗑 حذف «" + s.name + "» نهائياً؟\n\nسيُحذف هو وكل نتائجه: التدريب، الاختبارات والواجبات، حلول الحصة التفاعلية، وتقارير ولي الأمر.\nلا يمكن استرجاعها بعد الحذف.")) { btn.disabled = false; return }
       const { error } = await sb.rpc("teacher_delete_student", { p_code: s.code });
       if (error) { alert(/function|teacher_delete_student/i.test(error.message) ? "لتفعيل الحذف مع النتائج نفّذ ملف supabase_delete_student.sql في Supabase مرة واحدة." : "تعذّر الحذف: " + error.message); btn.disabled = false; return }
       note = "🗑 حُذف <b>" + esc(s.name) + "</b> وكل نتائجه نهائياً."; return load() }

@@ -2165,3 +2165,7 @@ body .lshort a.lsbk{background:#fff1e6!important;border-color:#f8c9a6!important;
 .pxl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pxl span{background:#f3f4f6;border-radius:10px;padding:3px 10px;font-size:.8rem;font-weight:700}.pxl i{font-style:normal;color:var(--uc);margin-inline-start:4px}
 .pxc .lprog{display:block;height:6px;border-radius:6px;background:#eee;overflow:hidden}.pxc .lprog i{display:block;height:100%;background:var(--uc)}
 .ladder>button{width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box}
+/* v250 — الأبواب حسب ما يظهر للطالب */
+.gates.g2 .gate.gst{grid-column:auto;flex-direction:column;justify-content:center;text-align:center;min-height:130px}.gates.g2 .gst span{flex:none}.gates.g2 .gst .gch{display:none}
+@media(min-width:760px){.gates.g2{grid-template-columns:repeat(2,1fr)}}
+.gst .gcont{color:#1e4fb8!important;font-weight:700;text-decoration:underline;cursor:pointer}

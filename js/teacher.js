@@ -16,7 +16,7 @@ function sbTeacher() {
   const typeOf = r => (r.answers && r.answers.type) || "";
   const cls = v => v >= 80 ? "hi" : v >= 50 ? "mid" : "lo";
   let ROWS = [], F = { s: "", t: "", q: "" };
-  $("#out").onclick = async () => { if (!confirm("تسجيل خروج المعلم من لوحة المعلم والمنصة والفصل الذكي؟")) return; try { await sb.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" };
+  $("#out").onclick = async () => { if (!confirm("تسجيل خروج المعلم من لوحة المعلم والمنصة والحصة التفاعلية؟")) return; try { await sb.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" };
   const _tt = $("#ttabs"); if (_tt) _tt.hidden = true;
   sb.auth.getSession().then(({ data }) => { if (data && data.session) { $("#out").hidden = false;  start() } else location.replace("index.html?login=t") });
   function loginForm(err) {
@@ -94,7 +94,7 @@ function sbTeacher() {
   /* تبويبان: متابعة الطلاب (جديد) + نتائج الاختبارات */
   /* الصفحة الرئيسية للمعلم: أيقونات فقط، وكل أيقونة تفتح صفحتها مباشرة */
   let TAB = "h", TOPT = null; /* لوحة المعلم تفتح دائماً على الأيقونات الأربع */
-  /* رابط مباشر من الفصل الذكي: teacher.html#w/new/test/<الفصل> */
+  /* رابط مباشر من الحصة التفاعلية: teacher.html#w/new/test/<الفصل> */
   { const m = location.hash.match(/^#w(?:\/new\/(test|hw)(?:\/([\w-]+))?)?$/); if (m) { TAB = "w"; TOPT = m[1] ? { new: m[1], cls: m[2] || null } : null; history.replaceState(null, "", location.pathname) } }
   { const m = location.hash.match(/^#g(?:\/([\w-]+))?$/); if (m) { TAB = "w"; TOPT = { grade: true, aid: m[1] || null }; history.replaceState(null, "", location.pathname) } }
   let FCLS = null; { const m = location.hash.match(/^#s\/f\/([\w-]+)$/); if (m) { TAB = "s"; FCLS = m[1]; history.replaceState(null, "", location.pathname) } }
@@ -110,7 +110,7 @@ function sbTeacher() {
   const svgI = (k, c, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[k] || IP.h}</svg>`;
   const IMGIC = { cls: "icons/smart.webp", s: "icons/students.webp", w: "icons/u/fin.webp" };
   const gic = k => IMGIC[k] ? `<span class="gic pimg"><img src="${IMGIC[k]}" alt=""></span>` : `<span class="gic" style="--a:${ICC[k][0]};--b:${ICC[k][1]}">${svgI(k, "#fff")}</span>`;
-  /* الرئيسية: أربع أيقونات — المنصة، الفصل الذكي، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
+  /* الرئيسية: أربع أيقونات — المنصة، الحصة التفاعلية، الاختبارات والواجبات، الطلاب (الحسابات + التقدّم والتقارير) */
   const TI = [["s", "👥", "الطلاب", "طلبات التسجيل والحسابات وتقارير أولياء الأمور"], ["w", "📝", "نتائج الاختبارات", "كل الاختبارات والواجبات، ودرجات الطلاب وإجاباتهم"]]; /* التصحيح: الشريط الأصفر أعلى اللوحة، والنتائج داخل كل فصل */
   let SUB = sessionStorage.getItem("imz_tsub") || "";
   const bdg = k => k === "s" ? ` <span class="badge" id="pcnt" hidden></span>` : k === "w" ? ` <span class="badge" id="ecnt" hidden></span>` : "";
@@ -147,8 +147,8 @@ function sbTeacher() {
       tabs.hidden = true; $("#tnav").hidden = true; $("#btitle").textContent = "لوحة المعلم — الامتياز";
       view.innerHTML = `<div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>لوحة المعلم</small></div></div><div class="thome">
         <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
-        <a class="hti gl" href="class.html">${gic("cls")}<b>الفصل الذكي</b><small>الشرح بالقلم وتدريب الحصة</small></a>
-        <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الفصل الذكي</small></a>
+        <a class="hti gl" href="class.html">${gic("cls")}<b>الحصة التفاعلية</b><small>الشرح بالقلم وتدريب الحصة</small></a>
+        <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الحصة التفاعلية</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
