@@ -2186,3 +2186,4 @@ body .lsh2 a small{color:#64748b;font-weight:600;font-size:.78rem}
 .lxp{display:flex;align-items:center;gap:12px;width:100%;margin:-6px 0 18px;padding:11px 14px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--uc) 45%,#fff);background:#fff;color:var(--uc);font:inherit;cursor:pointer;text-align:right}
 .lxp>span:first-child{font-size:1.4rem}.lxp>span:nth-child(2){flex:1;display:flex;flex-direction:column}.lxp b{font-size:.95rem}.lxp small{color:#64748b;font-size:.78rem}.lxp em{font-style:normal;font-size:1.3rem;font-weight:700}
 @media (prefers-color-scheme:dark){.lxp{background:#1e1a1c}}
+table.uv{border-collapse:collapse;margin:.6rem auto;direction:ltr}table.uv th,table.uv td{border:1px solid #eadbe0;padding:.3rem .9rem;text-align:center}table.uv th{background:#f9f4f6}
