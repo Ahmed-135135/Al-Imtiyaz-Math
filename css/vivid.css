@@ -1,0 +1,21 @@
+/* ===== ثيم «الامتياز — حيوي»: يُحمَّل بعد imz.css (وليس مع باستيل) — ألوان قوية مشبعة على خلفية بيضاء ===== */
+:root{
+  --navy:#1d4ed8;--navy2:#2563eb;--acc:#2563eb;--acc2:#1e40af;--accs:#eaf1ff;
+  --bg:#ffffff;--card:#ffffff;--ink:#111827;--mute:#5b6475;--line:#e3e8f2;--soft:#f6f8fc;
+  --gold:#f59e0b;--gold2:#d97706;--tit:#0f2a6b;
+  --u4:#2563eb;--u5:#db2777;--u6:#059669;--u7:#d97706;--u8:#7c3aed;--ufin:#475569;
+  --s1u1:#e11d48;--s1u2:#0891b2;--s1u3:#ca8a04;
+  --barbg:linear-gradient(90deg,#1d4ed8,#2563eb);
+  --sh:0 2px 8px rgba(15,42,107,.08)}
+@media (prefers-color-scheme:dark){:root{
+  --navy:#60a5fa;--navy2:#60a5fa;--acc:#60a5fa;--acc2:#93c5fd;--accs:#14213d;
+  --bg:#0b1120;--card:#131b2e;--ink:#eef2fb;--mute:#a3adc2;--line:#24304a;--soft:#0f172a;--tit:#eef2fb;
+  --u4:#60a5fa;--u5:#f472b6;--u6:#34d399;--u7:#fbbf24;--u8:#a78bfa;--ufin:#94a3b8;
+  --s1u1:#fb7185;--s1u2:#22d3ee;--s1u3:#facc15;
+  --barbg:linear-gradient(90deg,#14254f,#1d3a7a)}}
+.hero{background:linear-gradient(110deg,#1d4ed8 0%,#2563eb 55%,#3b82f6 100%)!important;box-shadow:0 10px 26px rgba(29,78,216,.25)!important}
+.hero .hcap{filter:drop-shadow(0 6px 10px rgba(10,30,80,.35))}
+.semsw{box-shadow:0 3px 10px rgba(29,78,216,.10)}
+.semsw button.on,.ubc.pr,.sd-item.on,.instbar .ib,.roles button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8)!important}
+.semsw button.on{box-shadow:0 3px 8px rgba(29,78,216,.3)}
+.unit{background:linear-gradient(135deg,color-mix(in srgb,var(--uc) 6%,var(--card,#fff)),color-mix(in srgb,var(--uc) 13%,var(--card,#fff)))!important}

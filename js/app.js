@@ -423,7 +423,7 @@ const lastStu = () => { try { const o = JSON.parse(localStorage.getItem("imz_las
 function lastAv() { try { const o = lastStu(); if (o && B.student && B.student.reg) { o.av = P && P.avatar || o.av; o.name = B.student.name || o.name; localStorage.setItem("imz_last", JSON.stringify(o)) } } catch (e) {} }
 const avSrc = k => /^p[1-9]$/.test(k || "") ? "icons/av/" + k.slice(1) + ".webp" : null;
 const DESK = matchMedia("(min-width:1000px)");
-let SIDE_COLLAPSED = false, SIDE_USER = null, SIDE_OPEN_UNITS = null;
+let SIDE_COLLAPSED = false, SIDE_USER = null, SIDE_OPEN_UNITS = null, SIDE_THEME = false;
 function avatarHtml(cls) {
   const a = P && avSrc(P.avatar);
   return a ? `<span class="av img ${cls || ""}"><img src="${a}" alt=""></span>`
@@ -437,16 +437,17 @@ function renderSide() {
   el.hidden = false; document.body.classList.add("hasside");
   const routeLesson = ((location.hash.match(/^#\/[lirtbq]\/(\d+\.\d+)/) || [])[1]) || null, cur = routeLesson || lastLesson();
   if (!SIDE_OPEN_UNITS) { SIDE_OPEN_UNITS = {}; const u0 = cur ? cur.split(".")[0] : (C.units.find(x => UNITS[x.u]) || {}).u; if (u0) SIDE_OPEN_UNITS[u0] = true }
-  if (routeLesson) SIDE_OPEN_UNITS[routeLesson.split(".")[0]] = true;
+  if (routeLesson && routeLesson !== renderSide.rl && !SIDE_OPEN_UNITS[routeLesson.split(".")[0]]) SIDE_OPEN_UNITS = { [routeLesson.split(".")[0]]: true };
+  renderSide.rl = routeLesson;
   const sp = semesterPct(), ic = { 4: "u4", 5: "u5", 6: "u6", 7: "u7", 8: "u8" }; for (const k in ic) ic[k] = `<img class="sdui" src="${UIMG(ic[k])}" alt="">`;
   el.innerHTML = `<div class="sd-top">
       <button class="sd-av" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("lg")}<span class="pen">✎</span></button>
-      <div class="sd-who"><b>${esc(B.student.name)}</b><small>الفصل الثاني · ${sp}%</small><div class="sd-prog"><i style="width:${sp}%"></i></div></div>
+      <div class="sd-who"><b>${esc(B.student.name)}</b><small>الفصل الثاني · ${sp}%</small></div>
       <button class="sd-col" onclick="A.sideToggle()" title="${SIDE_COLLAPSED && DESK.matches ? "فتح القائمة" : "طيّ القائمة"}">${SIDE_COLLAPSED && DESK.matches ? "»" : "«"}</button>
     </div>
-    <div class="sd-theme"><span class="si">🎨</span><span class="st">ألوان المنصة<span class="thc">${[["imz", "الامتياز", ["#4F6BDB", "#8E4FD0", "#2E9C7E", "#E0961F", "#D2588A"]], ["pastel", "باستيل", ["#9fb2f2", "#c9a3ee", "#9ed3bf", "#f6c27e", "#f2a7c6"]], ["new", "دافئ", ["#8a1538", "#1e4fb8", "#0f7a4f", "#b4541b", "#6d2f73"]], ["classic", "هادئ", ["#1E40AF", "#6D28D9", "#0F766E", "#EA580C", "#7C3AED"]]].map(([k, t, cs]) => `<button class="${themeNow() === k ? "on" : ""}" onclick="A.theme('${k}')"><b>${t}</b><span class="thsw2">${cs.map(c => `<i style="background:${c}"></i>`).join("")}</span></button>`).join("")}</span></span></div>
     <nav class="sd-nav">
       <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
+      ${inClass() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">الحصة التفاعلية</span><i class="badge" hidden></i></a>` : ""}
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
         if (!U) return `<div class="sd-unit soon"><span class="si">${ic[cu.u]}</span><span class="st">${esc(cu.name)}<small>قريباً</small></span></div>`;
@@ -455,11 +456,13 @@ function renderSide() {
             const pc = lessonPct(n);
             return `<a class="sd-l ${n === routeLesson ? "on" : ""} ${n === cur && n !== routeLesson ? "cur" : ""}" href="#/l/${n}"><span class="ln">${pc >= 100 ? "✓" : n}</span><span class="lt">${esc(t)}<span class="lp"><i style="width:${pc}%"></i></span></span></a>` }).join("")}</div>` : ""}</div>`;
       }).join("")}
+${showAsg() ? `<a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
+      ${TMODE() ? "" : `<a class="sd-item sd-fe sd-print ${location.hash.indexOf("#/fe") === 0 || /^#\/xl?\//.test(location.hash) ? "on" : ""}" href="#/fe"><span class="si">🎓</span><span class="st">الاختبارات السابقة</span></a>`}
+      <a class="sd-item sd-mk${TMODE() ? " sd-print" : ""} ${location.hash.indexOf("#/lt") === 0 || location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="${TMODE() ? "#/p" : "#/lt"}"><span class="si">📝</span><span class="st">${TMODE() ? "اطبع اختباراً لطلابك" : "أنشئ اختبارك"}</span></a>
       <a class="sd-item dup sd-me ${location.hash.indexOf("#/me") === 0 ? "on" : ""}" href="#/me"><span class="si">📊</span><span class="st">تقريري ودفتر أخطائي${errList().length ? ` <span class="errb">${errList().length}</span>` : ""}</span></a>
-      ${inClass() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">الحصة التفاعلية</span><i class="badge" hidden></i></a>` : ""}${showAsg() ? `<a class="sd-item dup ${location.hash.indexOf("#/as") === 0 ? "on" : ""}" href="#/as"><span class="si">📝</span><span class="st">اختباراتي وواجباتي</span></a>` : ""}
-      <a class="sd-item sd-print ${location.hash.indexOf("#/lt") === 0 || location.hash.indexOf("#/p") === 0 ? "on" : ""}" href="${TMODE() ? "#/p" : "#/lt"}"><span class="si">📝</span><span class="st">${TMODE() ? "اطبع اختباراً لطلابك" : "أنشئ اختبارك"}</span></a>
       ${(() => { try { return localStorage.getItem("imz_installed") === "1" || matchMedia("(display-mode: standalone)").matches } catch (e) { return false } })() || TMODE() ? "" : `<button class="sd-item sd-inst" onclick="A.install()"><span class="si">📲</span><span class="st">ثبّت التطبيق على جهازك</span></button>`}
     </nav>
+    <div class="sd-th2 ${SIDE_THEME ? "open" : ""}"><button class="sd-item" onclick="A.sideTheme()"><span class="si">🎨</span><span class="st">ألوان المنصة</span><span class="chev">${SIDE_THEME ? "▾" : "‹"}</span></button>${SIDE_THEME ? `<div class="sd-theme"><span class="st"><span class="thc">${[["imz", "الامتياز", ["#2563EB", "#DB2777", "#059669", "#D97706", "#7C3AED"]], ["pastel", "باستيل", ["#9fb2f2", "#c9a3ee", "#9ed3bf", "#f6c27e", "#f2a7c6"]], ["new", "دافئ", ["#8a1538", "#1e4fb8", "#0f7a4f", "#b4541b", "#6d2f73"]], ["classic", "هادئ", ["#1E40AF", "#6D28D9", "#0F766E", "#EA580C", "#7C3AED"]]].map(([k, t, cs]) => `<button class="${themeNow() === k ? "on" : ""}" onclick="A.theme('${k}')"><b>${t}</b><span class="thsw2">${cs.map(c => `<i style="background:${c}"></i>`).join("")}</span></button>`).join("")}</span></span></div>` : ""}</div>
     <button class="sd-out" onclick="A.logout()"><span class="si"><img class="icimg" src="icons/e/logout.webp" alt=""></span><span class="st">${TMODE() ? "خروج من وضع المعلم" : "تسجيل الخروج"}</span></button>`;
   document.body.classList.toggle("sidecol", SIDE_COLLAPSED && DESK.matches);
   if (typeof renderSideClass === "function") try { renderSideClass() } catch (e) {}
@@ -1299,8 +1302,8 @@ window.A = {
   },
   theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
     const PX = k === "imz" || k === "pastel"; let x = document.getElementById("themex"); if (PX && !x) { x = document.createElement("link"); x.rel = "stylesheet"; x.id = "themex"; x.href = "css/imz.css"; document.head.appendChild(x) } if (!PX && x) x.remove();
-    let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : k === "imz" || k === "pastel" ? (i ? "#4a1f86" : "#7b3fc4") : i ? "#5e0f27" : "#8a1538"); renderSide(); render(); toast("تم التحويل إلى ألوان «" + { imz: "الامتياز", pastel: "باستيل", new: "دافئ", classic: "هادئ" }[k] + "»") },
+    let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove(); let v = document.getElementById("themev"); if (k === "imz" && !v) { v = document.createElement("link"); v.rel = "stylesheet"; v.id = "themev"; v.href = "css/vivid.css"; document.head.appendChild(v) } if (k !== "imz" && v) v.remove();
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : k === "imz" ? (i ? "#1e3a8a" : "#1d4ed8") : k === "pastel" ? (i ? "#4a1f86" : "#7b3fc4") : i ? "#5e0f27" : "#8a1538"); renderSide(); render(); toast("تم التحويل إلى ألوان «" + { imz: "الامتياز", pastel: "باستيل", new: "دافئ", classic: "هادئ" }[k] + "»") },
   sem(k) { SEM = k; try { localStorage.setItem("imz-sem", k) } catch (e) {} renderStudy(); studyTail() },
   s1t() { window.S1T_draw && S1T_draw() },
   s1gen() { const PR = window.IMTIYAZ_PRINT, st = window.S1T, P = Object.values(UNITS).filter(U => U.sem === 1 && st.src[U.kind]).flatMap(U => U.exams.q.filter(q => st.u[q.u1]));
@@ -1347,7 +1350,8 @@ window.A = {
   async tout() { if (!confirm("تسجيل خروج المعلم من المنصة والحصة التفاعلية ولوحة المعلم؟")) return;
     try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
-  sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS[u] = true; renderSide(); return } SIDE_OPEN_UNITS[u] = !SIDE_OPEN_UNITS[u]; renderSide() },
+  sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
+  sideTheme() { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false } SIDE_THEME = !SIDE_THEME; renderSide() },
   avatar() { $("#agrid").innerHTML = AVATARS.map(k => `<button class="avb ${P.avatar === k ? "on" : ""}" onclick="A.setAvatar('${k}')" aria-label="صورة ${k.slice(1)}"><img src="${avSrc(k)}" alt=""></button>`).join(""); $("#amodal").hidden = false },
   setAvatar(k) { P.avatar = k; P.t = Date.now(); saveP(); avPush(); lastAv(); $("#amodal").hidden = true; renderSide(); if (!location.hash || location.hash === "#/") render() },
   stmenu(ev, n, si) { ev.stopPropagation(); const one = stDirect(n, si); if (one) { lvClose(); location.hash = one; return } const k = n + "|" + si; if (lvKey === k && !$("#lvmenu").hidden && !HOVER) { lvClose(); return } stBuild(ev.currentTarget, n, si) },
@@ -2235,7 +2239,7 @@ function markLocks() {
 new MutationObserver(() => { clearTimeout(markLocks._t); markLocks._t = setTimeout(markLocks, 30) }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
 function render() {
   PREV_ROUTE = CUR_ROUTE; CUR_ROUTE = location.hash;
-  const QRX = /^#\/((t|r|b|m)\/|x\/\d+\/e)/, isQ = QRX.test(location.hash), wasQ = QRX.test(PREV_ROUTE);
+  const QRX = /^#\/((t|r|b|m|tx)\/|x\/\d+\/\w|mz\/[\d.]+\/\d)/, isQ = QRX.test(location.hash), wasQ = QRX.test(PREV_ROUTE);
   if (!/^#\/q\//.test(location.hash)) { clearInterval(qzTimer); QZ = null }
   if (!/^#\/(t|b|m|x|w)\//.test(location.hash + "/")) W = null;
   if (isQ !== wasQ || SIDE_USER === null) { SIDE_COLLAPSED = isQ; SIDE_USER = null }
