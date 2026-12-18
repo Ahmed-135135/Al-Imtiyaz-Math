@@ -3,8 +3,8 @@
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e };
-  const C = { a: "#1565C0", b: "#2E7D32", r: "#C62828", ok: "#15803D" };
-  const fmt = (p) => "(" + p[0] + ", " + p[1] + ")";
+  const C = { a: "#1565C0", b: "#2E7D32", r: "#C62828", ok: "#15803D", f: "#7C3AED" };
+  const fmt = (p) => "\u2066(" + p[0] + ", " + p[1] + ")\u2069";
   const eq = (p, q) => p[0] === q[0] && p[1] === q[1];
 
   function build(box) {
@@ -24,11 +24,13 @@
       <div class="vg-svg"></div>
       <div class="vg-pos" dir="ltr"></div>
       <div class="vg-btns"><button type="button" class="btn ok vg-check">✔ تحقّق من رسمي</button><button type="button" class="btn vg-copy">➕ نسخة من <span dir="ltr">${op > 0 ? nb : "−" + nb}</span> (للمثلث)</button><button type="button" class="btn ghost vg-reset">↺ إعادة</button></div>
+      <div class="vg-btns vg-btns2">${op < 0 ? `<button type="button" class="btn vg-flip">↻ اقلب <span dir="ltr">${nb}</span> إلى <span dir="ltr">−${nb}</span></button>` : ""}<button type="button" class="btn vg-steps">👁️ شاهد الطريقة خطوة بخطوة</button></div>
+      <div class="vg-cap" hidden></div>
       <div class="vg-msg" hidden></div>`;
     const m = 0.7, svg = el("svg", { direction: "ltr", viewBox: `${x0 - m} ${-(y1 + m)} ${span + 2 * m} ${span + 2 * m}`, class: "vg", role: "img", "aria-label": "شبكة بيانية لرسم المحصلة" });
     box.querySelector(".vg-svg").appendChild(svg);
     const uid = "vg" + Math.random().toString(36).slice(2, 7), defs = el("defs", {}, svg);
-    for (const [k, col] of Object.entries({ a: C.a, b: C.b, r: C.r, k: "#111", ok: C.ok })) {
+    for (const [k, col] of Object.entries({ a: C.a, b: C.b, r: C.r, k: "#111", ok: C.ok, f: C.f })) {
       const mk = el("marker", { id: uid + k, markerUnits: "userSpaceOnUse", markerWidth: .5, markerHeight: .5, refX: .46, refY: .25, orient: "auto", viewBox: "0 0 .5 .5" }, defs);
       el("path", { d: "M0,0L.5,.25L0,.5z", fill: col }, mk);
     }
@@ -114,7 +116,6 @@
     const end = e => { if (drag && e.pointerId === drag.id) { drag = null; svg.classList.remove("dragging") } };
     svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
 
-    if (D.test) { const c = box.querySelector(".vg-check"); if (c) c.style.display = "none"; const hd = box.querySelector(".vg-head"); if (hd) hd.insertAdjacentHTML("beforeend", ` — ارسمها بطريقة متوازي الأضلاع أو المثلث، ثم قارن رسمك بالحل النموذجي بعد التسليم.`) }
     const msg = (html, ok) => { const d = box.querySelector(".vg-msg"); d.innerHTML = html; d.className = "vg-msg " + (ok ? "ok" : "no"); d.hidden = false };
     box.querySelector(".vg-check").onclick = () => {
       const t = st.t, h = st.h;
@@ -136,6 +137,58 @@
       box.querySelector(".vg-msg").hidden = true; draw();
     };
     draw();
+
+    /* ===== (4) قلب v إلى −v بحركة دوران حول الأصل ===== */
+    const FL = el("g", { class: "vg-fl", style: "display:none" }, svg);
+    const flLine = arrow([0, 0], b, C.f, "f", .1, null, FL);
+    const flLab = el("text", { "font-size": .55, "font-weight": "bold", "font-style": "italic", "font-family": "Times New Roman", fill: C.f, "text-anchor": "middle" }, FL);
+    let flOn = false, flAnim = 0;
+    const flSet = th => { const c = Math.cos(th), s2 = Math.sin(th), e = [b[0] * c - b[1] * s2, b[0] * s2 + b[1] * c];
+      flLine.setAttribute("x2", e[0]); flLine.setAttribute("y2", -e[1]); const L = Math.hypot(e[0], e[1]) || 1;
+      flLab.setAttribute("x", e[0] * .6 - e[1] / L * .55); flLab.setAttribute("y", -(e[1] * .6 + e[0] / L * .55) + .18); flLab.textContent = th > 3 ? "−" + nb : nb };
+    const flip = (on, cb) => { flOn = on; cancelAnimationFrame(flAnim); FL.style.display = ""; const t0 = performance.now(), from = on ? 0 : Math.PI, to = on ? Math.PI : 0;
+      const tick = now => { const k = Math.min(1, (now - t0) / 900), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; flSet(from + (to - from) * e);
+        if (k < 1) flAnim = requestAnimationFrame(tick); else { if (!on) FL.style.display = "none"; if (cb) cb() } }; flAnim = requestAnimationFrame(tick) };
+    const fb = box.querySelector(".vg-flip"); if (fb) fb.onclick = () => { flip(!flOn); fb.classList.toggle("on", flOn) };
+
+    /* ===== (1) الطريقة خطوة بخطوة ===== */
+    const SG = el("g", { class: "vg-stp", style: "display:none" }, svg);
+    const sMove = arrow([0, 0], w, op > 0 ? C.b : C.f, op > 0 ? "b" : "f", .1, ".28 .14", SG);
+    const sRes = arrow([0, 0], [0, 0], C.ok, "ok", .14, null, SG);
+    const sX = el("line", { stroke: "#9333EA", "stroke-width": .07, "stroke-dasharray": ".2 .12" }, SG), sY = el("line", { stroke: "#9333EA", "stroke-width": .07, "stroke-dasharray": ".2 .12" }, SG);
+    const cap = box.querySelector(".vg-cap"), sb = box.querySelector(".vg-steps");
+    let stp = -1, sAnim = 0;
+    const ln = (e, p, q) => { e.setAttribute("x1", p[0]); e.setAttribute("y1", -p[1]); e.setAttribute("x2", q[0]); e.setAttribute("y2", -q[1]) };
+    const anim = (ms, f) => { cancelAnimationFrame(sAnim); const t0 = performance.now(); const tick = now => { const k = Math.min(1, (now - t0) / ms); f(k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); if (k < 1) sAnim = requestAnimationFrame(tick) }; sAnim = requestAnimationFrame(tick) };
+    const wn = op > 0 ? nb : "−" + nb, V = s3 => `<span dir="ltr">\u2066${s3}\u2069</span>`;
+    const STEPS = [
+      () => { RG.style.display = "none"; CP.style.display = "none"; SG.style.display = ""; sMove.style.display = "none"; sRes.style.display = "none"; sX.style.display = sY.style.display = "none";
+        return `① المتجهان ${V(na)} و${V(nb)} يبدآن من نقطة الأصل.` },
+      ...(op < 0 ? [() => { flip(true); return `② الطرح جمع مع المعاكس: ${V(na + " − " + nb + " = " + na + " + (−" + nb + ")")}. نقلب ${V(nb)} فيصبح ${V("−" + nb)} = ${V(fmt(w))}.` }] : []),
+      () => { sMove.style.display = ""; anim(900, k => ln(sMove, [a[0] * k, a[1] * k], [a[0] * k + w[0], a[1] * k + w[1]])); return `${op < 0 ? "③" : "②"} طريقة المثلث: ننقل ${V(wn)} (دون تغيير طوله أو اتجاهه) ليبدأ ذيله من رأس ${V(na)} ${V(fmt(a))}.` },
+      () => { sRes.style.display = ""; anim(800, k => ln(sRes, [0, 0], [r[0] * k, r[1] * k])); return `${op < 0 ? "④" : "③"} المحصلة ${V(rname)} تبدأ من نقطة الأصل وتنتهي عند رأس ${V(wn)} المنقول، أي عند ${V(fmt(r))}.` },
+      () => { sX.style.display = sY.style.display = ""; ln(sX, [0, 0], [r[0], 0]); ln(sY, [r[0], 0], r);
+        const tm = x => x < 0 ? "(−" + -x + ")" : "" + x, nm = x => x < 0 ? "−" + -x : "" + x, o2 = op > 0 ? " + " : " − ";
+        return `${op < 0 ? "⑤" : "④"} جبرياً: ${V(rname + " = ⟨" + nm(a[0]) + o2 + tm(b[0]) + ", " + nm(a[1]) + o2 + tm(b[1]) + "⟩ = ⟨" + nm(r[0]) + ", " + nm(r[1]) + "⟩")}` }
+    ];
+    const stEnd = () => { stp = -1; cancelAnimationFrame(sAnim); SG.style.display = "none"; RG.style.display = ""; if (flOn && !(fb && fb.classList.contains("on"))) flip(false); cap.hidden = true; sb.innerHTML = "👁️ شاهد الطريقة خطوة بخطوة"; draw() };
+    sb.onclick = () => { if (stp >= STEPS.length - 1) return stEnd(); stp++; cap.innerHTML = STEPS[stp](); cap.hidden = false;
+      sb.innerHTML = stp >= STEPS.length - 1 ? "✕ إنهاء العرض" : "التالي ‹ (" + (stp + 1) + "/" + STEPS.length + ")" };
+
+    /* ===== (5) وضع الاختبار: اضغط النقطة التي ينتهي عندها رأس المحصلة ===== */
+    if (D.test) {
+      const key = JSON.stringify([a, b, op]), A0 = IMZ_VEC.ans;
+      RG.style.display = "none"; box.querySelectorAll(".vg-btns").forEach(x => x.style.display = "none");
+      const TG = el("g", {}, svg), tl = arrow([0, 0], [0, 0], C.r, "r", .12, ".3 .14", TG), dot = el("circle", { r: .26, fill: C.r }, TG);
+      const okG = el("g", { style: "display:none" }, svg); arrow([0, 0], r, C.ok, "ok", .12, null, okG);
+      const put = p => { TG.style.display = p ? "" : "none"; if (!p) return; ln(tl, [0, 0], p); dot.setAttribute("cx", p[0]); dot.setAttribute("cy", -p[1]);
+        box.querySelector(".vg-pos").innerHTML = `<span style="color:${C.r}">${rname}</span>: (0, 0) → ${fmt(p)}` };
+      box.querySelector(".vg-head").innerHTML = `<span class="vg-dot" style="background:${C.r}"></span> اضغط على النقطة التي ينتهي عندها رأس المحصلة <b dir="ltr">${rname}</b> (المحصلة تبدأ من نقطة الأصل)`;
+      put(A0[key]);
+      if (D.done) { okG.style.display = ""; const my = A0[key], good = my && eq(my, r);
+        msg(good ? `✔ رسمك صحيح: رأس المحصلة عند <b dir="ltr">${fmt(r)}</b>.` : `${my ? "✖ رأس المحصلة الصحيح" : "لم تحدّد النقطة. رأس المحصلة"} عند <b dir="ltr">${fmt(r)}</b> (السهم الأخضر).`, good) }
+      else svg.addEventListener("pointerdown", e => { const q = pt(e), p = clamp([Math.round(q[0]), Math.round(q[1])]); if (eq(p, [0, 0])) return; A0[key] = p; put(p) });
+    }
   }
   /* نسخة ثابتة للطباعة: المتجهان على شبكة بمحاور مرقّمة، ومكان فارغ يرسم عليه الطالب المحصلة بالقلم */
   function staticSvg(D) {
@@ -163,6 +216,7 @@
   }
   const VRX = /<span class="vgrid" data-v='([^']*)'><\/span>/;
   window.IMZ_VEC = {
+    ans: {},
     mount(root) { (root || document).querySelectorAll(".vgrid[data-v]:not(.on)").forEach(build) },
     has: html => VRX.test(html || ""),
     /* للطباعة: شكل ثابت + صياغة تناسب الورق */
@@ -170,7 +224,7 @@
       return html.replace(/:\s*اسحب المتجه الأحمر (\\\(.*?\\\)) إلى مكانه الصحيح بطريقة متوازي الأضلاع أو المثلث\./, " على الشبكة المرسومة بطريقة متوازي الأضلاع أو المثلث.")
         .replace(m[0], `<div class="vgsw">${staticSvg(D)}</div>`) },
     /* للاختبار الإلكتروني: الشبكة التفاعلية بلا زر «تحقّق» */
-    test(html) { const m = (html || "").match(VRX); if (!m) return html; let D; try { D = JSON.parse(m[1]) } catch (e) { return html } D.test = 1;
+    test(html, done) { const m = (html || "").match(VRX); if (!m) return html; let D; try { D = JSON.parse(m[1]) } catch (e) { return html } D.test = 1; if (done) D.done = 1;
       return html.replace(m[0], `<span class="vgrid" data-v='${JSON.stringify(D)}'></span>`) }
   };
 })();

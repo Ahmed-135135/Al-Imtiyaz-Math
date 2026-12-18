@@ -2202,3 +2202,8 @@ body.sidecol .sd-th2 .sd-theme,body.sidecol .sd-th2 .chev{display:none!important
 @media (prefers-color-scheme:dark){.stt2.st1 .itbx button{background:color-mix(in srgb,var(--uc) 18%,#1e1a1c)}}
 .vgsw{display:block;width:100%;max-width:330px;margin:10px auto 4px;direction:ltr}.vgsw svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px}
 @media print{.vgsw{max-width:300px;break-inside:avoid}}
+.vgrid .vg-btns2{margin-top:6px}.vgrid .vg-flip.on{background:#7C3AED;color:#fff;border-color:#7C3AED}
+.vgrid .vg-steps{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
+.vgrid .vg-cap{margin:8px auto 0;padding:9px 12px;border-radius:10px;background:#faf5ff;border:1.5px solid #e9d5ff;color:#3b0764;font-size:.92rem;line-height:1.8;text-align:right}
+@media (prefers-color-scheme:dark){.vgrid .vg-cap{background:#2a1740;border-color:#5b2a86;color:#f3e8ff}.vgrid .vg-steps{background:#2a1740;color:#e9d5ff}}
+.vgrid [dir=ltr],.vg-msg [dir=ltr],.vg-cap [dir=ltr]{unicode-bidi:isolate;display:inline-block}
