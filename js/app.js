@@ -855,7 +855,7 @@ function partsMount(root) {
     const id = el.dataset.p, d = PINK[id], w = el.clientWidth || 400, u = px => Math.round(px * 1000 / w);
     const I = new Ink(el, { h: Math.max(d && d.h || 0, u(+el.dataset.sz || 200)), bg: "grid", color: "#111827", w: 4, growBy: u(90), growAt: u(50), moreBy: u(110) });
     if (d && d.s) I.load(d.s, d.h); I.onchange = x => { PINK[id] = x.data() };
-    Ink.toolbar(I, root.querySelector(`.ltitb[data-p="${CSS.escape(id)}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: false }) });
+    Ink.toolbar(I, root.querySelector(`.ltitb[data-p="${CSS.escape(id)}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true, more: false }) });
 }
 function mzMount(root) {
   partsMount(root);
@@ -863,7 +863,7 @@ function mzMount(root) {
   root.querySelectorAll(".ltipad[data-z]").forEach(el => { const id = el.dataset.z, d = MZI[id], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
     const I = new Ink(el, { h: Math.max(d && d.h || 0, u(260)), bg: "grid", color: "#111827", w: 4, growBy: u(110), growAt: u(60), moreBy: u(130) });
     if (d && d.s) I.load(d.s, d.h); I.onchange = x => { MZI[id] = x.data() };
-    Ink.toolbar(I, root.querySelector(`.ltitb[data-z="${id}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
+    Ink.toolbar(I, root.querySelector(`.ltitb[data-z="${id}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
 }
 function renderMzPage(n, pg) {
   const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
@@ -1989,7 +1989,7 @@ function ltView(o) {
     view().querySelectorAll(".ltipad").forEach(el => { const j = +el.dataset.j, d = LT.ink[j], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
       const I = new Ink(el, { h: Math.max(d && d.h || 0, u(240)), bg: "grid", color: "#111827", w: 4, growBy: u(110), growAt: u(60), moreBy: u(130) });
       if (d && d.s) I.load(d.s, d.h); I.onchange = x => { LT.ink[j] = x.data() };
-      Ink.toolbar(I, view().querySelector(`.ltitb[data-j="${j}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
+      Ink.toolbar(I, view().querySelector(`.ltitb[data-j="${j}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
     view().querySelectorAll(".ltipv").forEach(el => { const d = LT.ink[+el.dataset.j]; if (d) Ink.view(el, d, { bg: "grid", crop: true }) });
   } else view().querySelectorAll(".ltink").forEach(el => el.innerHTML = `<p class="small ltw">✏️ اكتب حلّك كاملاً في ورقتك، وبعد «أنهيت» يظهر لك الحل النموذجي لتقارن وتقيّم.</p>`);
 }
@@ -2208,7 +2208,7 @@ function asgDraw() {
   math(view());
   if (it.essay) {
     if (!h.photo && window.Ink && Ink.toolbar) { Z.I = new Ink($("#asgink"), { h: (h.ink && h.ink.h) || 700, bg: "grid", color: "#111827", w: 4 }); if (h.ink) Z.I.load(h.ink.s || [], h.ink.h);
-      Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true });
+      Ink.toolbar(Z.I, $("#asgtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true });
       let tm = null; Z.I.onchange = () => { clearTimeout(tm); tm = setTimeout(asgKeepE, 2500) } }
     $("#asgph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; let d; try { d = await asgPhoto(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
       Z.ess[q.qid] = { ink: null, photo: d }; Z.dirty[q.qid] = 1; asgDraw(); asgSaveE() };

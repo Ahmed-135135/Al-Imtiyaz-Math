@@ -854,7 +854,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         const ww = Math.max(260, $("#wink").clientWidth || 600), u = px => Math.round(px * 1000 / ww), h0 = Math.max(330, u(270)); /* مساحة صغيرة بالبكسل على أي شاشة */
         S.ink = new Ink($("#wink"), { h: h0, bg: "grid", color: "#111827", w: 4, growBy: u(120), growAt: u(70), moreBy: u(140) });
         if (S.redo && S.redo.id === it.id && S.redo.ink) { S.ink.load(S.redo.ink.s || [], Math.max(h0, S.redo.ink.h || 0)) } S.redo = null;
-        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: true });
+        Ink.toolbar(S.ink, $("#wtb"), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true, more: true });
         $("#wmore").onclick = () => S.ink.more(u(140));
         $("#hint").onclick = () => { S.hints++; const s = it.s || []; $("#hintx").innerHTML = steps(s.slice(0, Math.min(S.hints, Math.max(1, s.length - 1)))); math($("#hintx")) };
         $("#ph").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { S.photo = await photoData(f) } catch (er) { return toast("تعذّر قراءة الصورة") }
