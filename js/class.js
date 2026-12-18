@@ -455,17 +455,22 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       $("#board").onclick = e => { const sp = e.target.closest(".qsp");
         if (sp) { const Bs = (S.ink.blocks || []).slice().sort((a, b) => a.y - b.y), me = Bs.find(b => b.id === sp.dataset.sp), nx = me && Bs.find(b => b.y > me.y);
           if (nx) S.ink.insertSpace(nx.y - 15, 300); else S.ink.more(300); toast("أُضيفت مساحة لحلّ هذا السؤال ✓"); return }
+        const z = e.target.closest(".qsz"); if (z) { const B = (S.ink.blocks || []).map(b => Object.assign({}, b)), me = B.find(b => b.id === z.dataset.z); if (!me) return;
+          const v = Math.max(1, Math.min(3, (me.sz || 2) + +z.dataset.d)); if (v === (me.sz || 2)) { toast(v === 1 ? "هذا أصغر حجم" : "هذا أكبر حجم"); return }
+          const oh = me.hh || 0; me.sz = v; S.ink.setBlocks(B); const nb = (S.ink.blocks || []).find(b => b.id === me.id), nh = nb ? nb.hh : oh;
+          if (nh > oh) S.ink.insertSpace(me.y + oh, Math.round(nh - oh) + 10); /* تكبير السؤال يُنزل ما تحته حتى لا يتداخل */
+          S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty(); toast(["", "حجم صغير", "حجم متوسط", "حجم كبير"][v]); return }
         const x = e.target.closest(".qx"); if (!x) return; S.ink.setBlocks(S.ink.blocks.filter(b => b.id !== x.dataset.x)); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty() };
       if (q && S.board.pages.length === 1 && !(pg.s || []).length && !(pg.q || []).length) insertQ(q.id, true); /* سبورة جديدة تماماً: السؤال الأول يُدرج تلقائياً */
       Ink.toolbar(S.ink, $("#tb"));
       if (practicing) startPoll();
     }
     /* إدراج السؤال داخل صفحة الشرح تحت آخر ما كُتب — والمعلم يكتب حلّه تحته */
-    function qBlk(L, id, teacher) { const q = L && L.mz && L.mz.q[id]; if (!q) return ""; return `${teacher ? `<button class="qx" data-x="${esc(id)}" title="احذف السؤال من الصفحة">✕</button><button class="qsp" data-sp="${esc(id)}" title="ينزل ما تحت حلّ هذا السؤال لتكتب براحتك">＋ مساحة للحل</button>` : ""}<b class="qn">س${esc(q.l || "")}</b> ${q.q}` }
+    function qBlk(L, id, teacher) { const q = L && L.mz && L.mz.q[id]; if (!q) return ""; return `${teacher ? `<span class="qszb"><button class="qsz" data-z="${esc(id)}" data-d="-1" title="تصغير السؤال">A−</button><button class="qsz" data-z="${esc(id)}" data-d="1" title="تكبير السؤال">A+</button></span><button class="qx" data-x="${esc(id)}" title="احذف السؤال من الصفحة">✕</button><button class="qsp" data-sp="${esc(id)}" title="ينزل ما تحت حلّ هذا السؤال لتكتب براحتك">＋ مساحة للحل</button>` : ""}<b class="qn">س${esc(q.l || "")}</b> ${q.q}` }
     function insertQ(id, quiet) {
       if (!S.ink || !id) return; const B0 = S.ink.blocks || [], had = B0.find(b => b.id === id);
       if (!had) { const y = S.ink.strokes.length || B0.length ? Math.round(S.ink.bottom() + 40) : 20; S.ink.setBlocks(B0.concat([{ id, y }])); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); if (!quiet) markDirty(); else S.dirty = true }
-      const b = (S.ink.blocks || []).find(x => x.id === id); if (b && !quiet) { const r = $("#board").getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + b.y * S.ink.k - 120, behavior: "smooth" }) }
+      const b = (S.ink.blocks || []).find(x => x.id === id); if (b && !quiet) { const r = $("#board").getBoundingClientRect(); const st = $("#stop"), off = (st ? st.offsetHeight : 0) + (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--barH")) || 54) + 14; window.scrollTo({ top: Math.max(0, scrollY + r.top + b.y * S.ink.k - off), behavior: "smooth" }) }
     }
     function markDirty() { S.dirty = true; const el = $("#savest"); if (el) el.textContent = "…"; clearTimeout(S._sv); const c = classes.find(x => x.id === S.cls); S._sv = setTimeout(saveBoard, c && c.live_mode !== "idle" && c.live_lesson === S.n && c.live_g === S.g ? 1200 : 2500) }
     async function saveBoard() {

@@ -449,3 +449,13 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .qmenu[hidden],.mmenu[hidden]{display:none!important}
 .stop1 .btn.sm{white-space:nowrap}
 @media (max-width:700px){.stop1 .lbl{display:none}}
+/* ===== v265: سؤال السبورة أصغر وعلى قدر نصّه + 3 أحجام ===== */
+.ink-q{width:max-content;max-width:1000px;min-width:300px;border-radius:0 0 0 14px}
+.ink-q.sz1{font-size:22px;padding:8px 16px 10px 24px;border-right-width:6px}.ink-q.sz1 .qn{font-size:19px;padding:0 10px;border-radius:9px}
+.ink-q.sz2{font-size:28px;padding:10px 20px 12px 30px;border-right-width:8px}.ink-q.sz2 .qn{font-size:24px;padding:0 12px;border-radius:10px}
+.ink-q.sz3{font-size:40px;padding:16px 28px 18px 40px}
+.ink-q:has(.qx){padding-left:150px!important}
+.ink-q .qx{width:38px;height:38px;font-size:20px;top:8px;left:10px}
+.ink-q .qszb{pointer-events:auto;position:absolute;left:54px;top:8px;display:flex;gap:4px}
+.ink-q .qsz{width:40px;height:38px;border-radius:10px;border:2px solid #e8c766;background:#fff;color:#8a6d0b;font:inherit;font-size:18px;font-weight:800;cursor:pointer;line-height:1}
+.ink-q .qsp{height:38px;font-size:19px;padding:0 16px;bottom:-22px;left:10px;border-radius:20px}
