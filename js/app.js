@@ -45,6 +45,17 @@ const PRACTICE_SUBMIT = false; /* نتائج التدريب واختبارات �
 let P = null, dirty = false, syncT = null;
 const newP = () => ({ v: 1, att: {}, days: {}, time: {}, vid: {}, pos: {}, quiz: {}, qerr: {}, xhist: {}, err: {}, alog: [], last: null, t: 0 });
 /* استكمال الخانات الناقصة في تقدّم محفوظ من نسخة أقدم من التطبيق */
+/* ===== إعادة تقسيم أفكار الدروس 5.2 و5.3 و5.4 (v266): نقل تقدّم الطالب لكل تمرين إلى فكرته الجديدة ===== */
+const IDEA_MIG = {"5.2": {"1|q1": 1, "1|q2": 1, "1|q3": 1, "1|q9": 1, "1|q4": 2, "1|q5": 2, "1|q6": 2, "1|q7": 2, "1|q8": 2, "2|f1": 3, "2|f2": 3, "2|f3": 3, "2|q1": 3, "2|q2": 3, "2|q3": 3, "2|f4": 4, "2|q7": 4, "2|q8": 4, "2|q9": 4, "2|f5": 5, "2|f6": 5, "2|q4": 5, "2|q5": 5, "2|q6": 5, "2|q10": 5, "2|q11": 5, "2|q12": 5, "3|q1": 6, "3|q3": 6, "3|q5": 6, "3|q7": 6, "3|q10": 6, "3|q13": 6, "3|q2": 7, "3|q8": 7, "3|q9": 7, "3|q11": 7, "3|q14": 7, "3|q15": 7}, "5.3": {"1|f1": 1, "1|f2": 1, "1|f3": 1, "1|f4": 1, "1|f5": 1, "1|f6": 1, "1|q4": 1, "1|q5": 1, "1|q6": 1, "1|q1": 2, "1|q2": 2, "1|q3": 2, "1|q7": 3, "1|q8": 3, "1|q9": 3, "2|g1": 4, "2|q1": 4, "2|q2": 4, "2|q3": 4, "2|q4": 4, "2|q5": 4, "2|q6": 4, "3|q2": 5, "3|q7": 5, "3|q8": 5, "3|q11": 5, "3|q14": 5, "3|q1": 6, "3|q3": 6, "3|q4": 6, "3|q9": 6, "3|q12": 6, "3|q13": 6, "3|q15": 6}, "5.4": {"1|q1": 1, "1|q3": 1, "1|q4": 1, "1|q6": 1, "1|q7": 2, "1|q8": 2, "1|q9": 2, "1|q11": 2, "1|q10": 3, "1|q13": 3, "1|q14": 3, "1|q15": 3}}, IDEA_KIDS = {"5.2": {"1": [1, 2], "2": [3, 4, 5], "3": [6, 7]}, "5.3": {"1": [1, 2, 3], "2": [4], "3": [5, 6]}, "5.4": {"1": [1, 2, 3]}};
+function migIdeas(p) {
+  if (!p || p.mig266) return p;
+  const re = /^(5\.[234])\|i(\d+)\|(.+)$/;
+  if (p.att) { const A = {}; for (const k in p.att) { const m = re.exec(k); if (!m) { A[k] = p.att[k]; continue } const ni = (IDEA_MIG[m[1]] || {})[m[2] + "|" + m[3]]; A[ni ? m[1] + "|i" + ni + "|" + m[3] : k] = p.att[k] } p.att = A }
+  if (p.quiz) { const Q = {}; for (const k in p.quiz) { const m = /^(5\.[234])\|i(\d+)$/.exec(k); if (!m) { Q[k] = p.quiz[k]; continue } ((IDEA_KIDS[m[1]] || {})[m[2]] || []).forEach(c => { Q[m[1] + "|i" + c] = p.quiz[k] }) } p.quiz = Q }
+  if (p.err) for (const k in p.err) { const x = p.err[k]; if (!x || !/^5\.[234]$/.test(x.n) || !x.i) continue; const c = ((IDEA_KIDS[x.n] || {})[x.i] || [])[0]; if (!c) continue; delete p.err[k]; x.i = c; x.k = errKeyOf(x); p.err[x.k] = x }
+  if (p.pos) for (const n of ["5.2", "5.3", "5.4"]) { const o = p.pos[n]; if (o && o.i) { const ni = (IDEA_MIG[n] || {})[o.i + "|" + o.q]; o.i = ni || ((IDEA_KIDS[n] || {})[o.i] || [o.i])[0] } }
+  p.mig266 = 1; return p;
+}
 function normP(p) { const d = newP(); if (!p || typeof p !== "object") return d; for (const k in d) if (p[k] == null) p[k] = d[k]; return p }
 function mergeP(a, b) {
   a = a && normP(a); b = b && normP(b);
@@ -89,7 +100,8 @@ function ideaStats(n, i) {
 const MASTERY = Object.assign({ 1: 3, 2: 2, 3: 1 }, C.mastery || {});
 const QCFG = { i: { n: 5, pass: 4, now: true, t: "تحقّق من فهمك" }, s: { n: 6, pass: 5, now: false, t: "اختبار المرحلة" }, L: { n: 8, pass: 6, now: false, t: "اختبار الدرس", timer: 12, max: 5 } };
 /* اختبارات الدرس: عدة اختبارات قصيرة، أسئلة كل منها ثابتة ومختلفة عن غيره */
-function lessonSeq(n) { const L = lessonOf(n), by = L.ideas.map((d, k) => PRAC(L.mcq[k + 1]).map(it => ({ it, idea: k + 1 }))), seq = []; let r = 0, more = true;
+const MQK = it => it.id + "|" + String(it.q).slice(0, 80); /* أسئلة «تحقّق» قد تُشارك بين فكرتين من أصل واحد: لا تكرار */
+function lessonSeq(n) { const L = lessonOf(n), sn = new Set(), by = L.ideas.map((d, k) => PRAC(L.mcq[k + 1]).filter(it => !sn.has(MQK(it)) && sn.add(MQK(it))).map(it => ({ it, idea: k + 1 }))), seq = []; let r = 0, more = true;
   while (more) { more = false; by.forEach(a => { if (a[r]) { seq.push(a[r]); more = true } }); r++ } return seq }
 function lessonTests(n) { const L = lessonOf(n); if (!L || !L.mcq) return 0; return Math.max(1, Math.min(QCFG.L.max, Math.floor(lessonSeq(n).length / QCFG.L.n))) }
 function hasCheck(n, i) { const L = lessonOf(n); return !!(L && L.mcq && PRAC(L.mcq[i]).length) }
@@ -660,7 +672,7 @@ window.renderRegister = renderRegister; window.renderLogin = () => renderLogin()
 let UREADY = Promise.resolve();
 async function startSession() { await UREADY; if (!B.student.viewAs) setTimeout(() => { try { lastAv() } catch (e) {} }, 3000);
   const local = B.loadLocal(); const remote = await B.loadRemote();
-  P = mergeP(local, remote); B.saveLocal(P);
+  P = migIdeas(mergeP(migIdeas(local), migIdeas(remote))); B.saveLocal(P);
   if (B.student.viewAs) { if (!P.avatar && B.student.avatar) P.avatar = B.student.avatar; vasBar() }
   else if (remote && local && JSON.stringify(remote).length !== JSON.stringify(P).length) { dirty = true; setTimeout(() => sync(true), 4000) } /* دمج جهازين: نرفع النسخة المدمجة */
   else if (!remote && local) { dirty = true; setTimeout(() => sync(true), 4000) } /* أول رفع للتقدّم */
@@ -1544,7 +1556,7 @@ const AR = ["أ", "ب", "ج", "د"];
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function quizPool(n, kind, arg) {
   const L = lessonOf(n), ideas = kind === "i" ? [arg] : kind === "s" ? (lessonStages(L)[arg - 1] || {}).ideas || [] : L.ideas.map((d, k) => k + 1);
-  const all = []; ideas.forEach(i => PRAC(L.mcq[i]).forEach(it => all.push({ it, idea: i })));
+  const all = [], seen = new Set(); ideas.forEach(i => PRAC(L.mcq[i]).forEach(it => { const k = it.id + "|" + String(it.q).slice(0, 80); if (seen.has(k)) return; seen.add(k); all.push({ it, idea: i }) }));
   return all;
 }
 function pickQuiz(n, kind, arg) {
@@ -1828,8 +1840,8 @@ function ltPool(n) {
       if (q.t === "m" && q.o) M.push(Object.assign(it, { o: q.o, a: q.a, alt: q.alt })); else if (q.t !== "m") E.push(it) }));
     return { M, E } }
   const L = lessonOf(n), U = UNITS[+String(n).split(".")[0]], M = [], E = [], g = GUEST(), okI = i => !g || (i >= 1 && ideaOK(n, i));
-  (L.ideas || []).forEach((d, k) => { if (!okI(k + 1)) return;
-    PRAC((L.mcq || {})[k + 1]).forEach(it => M.push({ id: it.id, q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, law: it.law, mk: it.mk, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" }));
+  const sMQ = new Set(); (L.ideas || []).forEach((d, k) => { if (!okI(k + 1)) return;
+    PRAC((L.mcq || {})[k + 1]).filter(it => !sMQ.has(MQK(it)) && sMQ.add(MQK(it))).forEach(it => M.push({ id: it.id, q: it.q, o: it.o.map(o => o.t), a: it.o.findIndex(o => o.ok), s: it.s, law: it.law, mk: it.mk, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" }));
     (d.ex || []).forEach(x => E.push({ id: "ex" + (k + 1) + ":" + x.id, q: x.q, s: x.s, law: x.law, mk: x.mk, l: n, idea: k + 1, src: "i", tag: "تدريبات المنصة" })) });
   if (L.mz) L.mz.g.forEach(G => G.ids.forEach(id => { const q = L.mz.q[id], i = +q.idea || 0; if (!q || (g && !okI(i))) return; const tag = "الملزمة س" + q.l;
     if (q.ck && q.ck.keep) return M.push({ id: "mz" + id, q: q.q, o: q.ck.o.map(o => o.t), a: q.ck.o.findIndex(o => o.ok), s: q.s, law: q.law, mk: q.mk, l: n, idea: i, src: "m", tag });
