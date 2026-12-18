@@ -704,6 +704,29 @@ function uCard(cls, href, img, badge, title, meta, pc, done) {
 /* =================================================================
    الصفحة الأولى: ترحيب + «مهمتك الآن» + ثلاثة أبواب فقط
    ================================================================= */
+/* ===== تواصل مع الأستاذ (واتساب) — للطالب غير المسجّل في فصل ===== */
+const TPHONE = "97455743944";
+function contactHtml() {
+  const nm = (B.student && B.student.name) || "", msg = `السلام عليكم أستاذ أحمد، أنا ${nm}${C.grade ? " (" + C.grade + ")" : ""}. أرغب في الانضمام إلى أحد الفصول.`;
+  return `<a class="tcontact" href="https://wa.me/${TPHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><span class="tci">💬</span><span class="tct"><b>تواصل مع الأستاذ</b><small>لستَ ضمن فصل حالياً؟ راسل الأستاذ على واتساب للانضمام إلى فصل أو حجز حصة</small></span><em>‹</em></a>`;
+}
+/* ===== فيديوهات الدرس (روابط تليجرام أو يوتيوب) — يضيفها المعلم ويراها الطلاب ===== */
+let LV = null, LVP = null;
+function lvLoad(force) {
+  if (LV && !force) return Promise.resolve(LV); if (LVP && !force) return LVP;
+  LVP = (async () => { try { const c = (TMODE() && B.teacherClient && B.teacherClient()) || B.sb; const { data, error } = await c.from("lesson_videos").select("lesson,links"); if (error) throw error; LV = {}; (data || []).forEach(r => { LV[r.lesson] = Array.isArray(r.links) ? r.links : [] }) } catch (e) { LV = LV || {}; LV._err = 1 } LVP = null; return LV })();
+  return LVP;
+}
+async function lvFill(n) {
+  const el = $("#lvid"); if (!el) return; const V0 = await lvLoad(); const el2 = $("#lvid"); if (!el2 || curLesson !== n) return;
+  const links = (V0[n] || []).filter(x => x && x.u), TM = TMODE();
+  let h = links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb" onclick="A.lvOpen('${n}',${k})"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "";
+  if (TM) h += `<details class="lved" ${links.length ? "" : "open"}><summary>✏️ ${links.length ? "عدّل" : "أضف"} روابط فيديو الدرس <small>(يظهر هذا لك فقط)</small></summary>
+      <p class="small">ضع كل رابط في سطر. ويمكنك كتابة عنوان قبله ثم علامة | مثل: <b dir="ltr">الحصة الأولى | https://t.me/c/123/45</b></p>
+      <textarea id="lvta" dir="ltr" rows="4" placeholder="https://t.me/...">${esc(links.map(x => (x.t ? x.t + " | " : "") + x.u).join("\n"))}</textarea>
+      <div class="lvact"><button class="btn primary" onclick="A.lvSave('${n}')">💾 احفظ للطلاب</button>${V0._err ? `<small class="lverr">تعذّر تحميل الروابط — هل نُفّذ ملف SQL الخاص بهذا التحديث؟</small>` : ""}</div></details>`;
+  el2.innerHTML = h; el2.hidden = !h;
+}
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
   const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
@@ -716,7 +739,7 @@ function renderHome() {
       ${cls ? `<a class="gate gcls" href="class.html" id="gcls"><img src="icons/smart.webp" alt=""><b>الحصة التفاعلية</b><small id="gclsS">مع الأستاذ</small></a>` : ""}
       ${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
       <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>الدروس والاختبارات السابقة وتقريري</small>" })()}</span><i class="gch">‹</i></a>
-    </div>${TM ? "" : installOnce()}`;
+    </div>${TM || cls ? "" : contactHtml()}${TM ? "" : installOnce()}`;
   if (ok) homeLive();
 }
 /* أولوية «مهمتك الآن»: حصة الآن ← مطلوب من الأستاذ ← تابع من حيث توقفت ← ابدأ */
@@ -898,6 +921,7 @@ function renderLesson(n, tab, pg) {
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
     h = `<div class="lh2" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
         ${nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>
+      <div class="lvid" id="lvid" style="--uc:${col}"></div>${(setTimeout(() => lvFill(n), 0), "")}
       <div class="lsec" style="--uc:${col}">مراحل الدرس</div>
       <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
         const here = si === (cst < 0 ? 0 : cst);
@@ -1385,6 +1409,13 @@ window.A = {
     try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
+  lvOpen(n, k) { const x = ((LV || {})[n] || [])[k]; if (!x) return; P.vid["lv|" + n + "|" + k] = (P.vid["lv|" + n + "|" + k] || 0) + 1; saveP();
+    const id = /youtu/i.test(x.u) ? ytId(x.u) : ""; if (id) openVideo(id, x.t || "شرح الدرس " + n, "lv|" + n); else window.open(x.u, "_blank", "noopener") },
+  async lvSave(n) { const ta = $("#lvta"); if (!ta) return; const c = B.teacherClient && B.teacherClient(); if (!c) return toast("سجّل دخولك كمعلم أولاً");
+    const links = []; for (const line of ta.value.split(/\n+/)) { const t = line.trim(); if (!t) continue; const m = t.split("|"); const u = m.pop().trim(), title = m.join("|").trim();
+      if (!/^https?:\/\/\S+$/i.test(u)) return toast("رابط غير صحيح: " + u.slice(0, 40)); links.push(title ? { t: title, u } : { u }) }
+    const { error } = await c.from("lesson_videos").upsert({ lesson: n, links, updated_at: new Date().toISOString() });
+    if (error) return toast("تعذّر الحفظ — نفّذ ملف SQL الخاص بهذا التحديث أولاً"); await lvLoad(true); lvFill(n); toast(links.length ? "حُفظت روابط الفيديو ✓ يراها الطلاب الآن" : "حُذفت روابط الفيديو") },
   psol(b) { const c = b.closest(".pcell"), el = c && c.querySelector(".psol"); if (!el) return; el.hidden = !el.hidden; b.classList.toggle("on", !el.hidden);
     if (!el.hidden && !el.dataset.m) { el.dataset.m = 1; math(el) } },
   sideTheme() { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false } SIDE_THEME = !SIDE_THEME; renderSide() },
