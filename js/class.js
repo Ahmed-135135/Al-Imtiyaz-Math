@@ -22,7 +22,7 @@
   const tex = t => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false }) } catch (e) { return esc(t) } };
   const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
-    $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "ردّ الأستاذ");
+    document.body.classList.remove("sess-on"); $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "ردّ الأستاذ");
     $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { location.hash = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
     $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم"><img class="" src="icons/e/logout.webp" alt="">خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[\s\S]*?<\/a>/g, "");
@@ -418,26 +418,34 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           <button class="btn big" onclick="CL.dlgx()">📖 أكمل على الشرح السابق (صفحة ${S.page + 1})</button></div></div>`; return }
       drawSession();
     }
+    function fixBarH() { const b = document.getElementById("bar"); if (b) document.documentElement.style.setProperty("--barH", (b.offsetHeight || 54) + "px") }
+    window.addEventListener("resize", () => { if (document.body.classList.contains("sess-on")) fixBarH() });
     function curQ() { return S.G[S.g].qs.find(q => q.id === S.board.qid) }
     function drawSession() {
       const c = classes.find(x => x.id === S.cls), Gx = S.G[S.g], q = curQ(), practicing = c.live_mode === "practice" && c.live_g === S.g && c.live_lesson === S.n;
+      const onB = new Set(); (S.board.pages || []).forEach(pg => (pg.q || []).forEach(b => onB.add(b.id)));
+      const sent = new Set(practicing ? ((c.live_set || {}).list || []) : []);
       view().innerHTML = `<div class="sess">
         <aside class="gside" id="gside"><div class="gst">أفكار الدرس ${esc(S.n)}</div>${S.G.map(G => `<a class="gi ${G.gi === S.g ? "on" : ""}" href="#/s/${S.cls}/${S.n}/${G.gi}" onclick="document.body.classList.remove('gside-open')"><span>${G.gi + 1}</span>${esc(G.t)}</a>`).join("")}</aside>
         <section class="smain">
-          <div class="shead"><button class="btn sm" onclick="CL.side()" title="الأفكار">☰</button><b class="gt">الفكرة ${S.g + 1}: ${esc(Gx.t)}</b>
-            <div class="qchips">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
-          ${q ? `<div class="qhead">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div>` : ""}
-          <div id="tb"></div>
-          <div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">صفحة ${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)">＋ صفحة</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑 حذف هذه الصفحة</button></div>
+          <div class="stop" id="stop">
+            <div class="stop1"><button class="btn sm" onclick="CL.side()" title="أفكار الدرس">☰</button><b class="gt" title="${esc(Gx.t)}">الفكرة ${S.g + 1}: ${esc(Gx.t)}</b>
+              <div class="qnav"><button class="qa" onclick="CL.qstep(-1)" title="السؤال السابق" aria-label="السؤال السابق">›</button><button class="qcur" onclick="CL.qmenu()" aria-expanded="false">${q ? "س" + esc(q.l || "") : "✎ بدون سؤال"} <small>${q ? (Gx.qs.indexOf(q) + 1) + "/" + Gx.qs.length : ""}</small> ▾</button><button class="qa" onclick="CL.qstep(1)" title="السؤال التالي" aria-label="السؤال التالي">‹</button></div>
+              <span class="ssp"></span>
+              ${practicing ? `<button class="btn sm primary" onclick="CL.mon(1)">👀<span class="lbl"> المتابعة</span> <span id="mcount"></span></button><button class="btn sm warn" onclick="CL.stopPr()" title="أوقف التدريب">⏸</button>`
+                : `<button class="btn sm primary" onclick="CL.sendDlg()">📤 أرسل<span class="lbl"> التدريب</span></button>`}
+              <button class="btn sm" onclick="CL.more()" title="المزيد" aria-label="المزيد">⋯</button></div>
+            <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
+            <div class="qmenu" id="qmenu" hidden><div class="qmh">أسئلة الفكرة ${S.g + 1} — ✓ على السبورة · 📤 أُرسل للطلاب</div><div class="qmg">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""} ${onB.has(x.id) ? "done" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}${onB.has(x.id) ? " ✓" : ""}${sent.has(x.id) ? " 📤" : ""}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
+            <div class="mmenu" id="mmenu" hidden><button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
+              ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">الفكرة التالية ⬅</button>` : ""}<button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
+          </div>
+          ${q ? `<div class="qhead ${S.qfold ? "fold" : ""}"><button class="qfold" onclick="CL.qfold()" title="${S.qfold ? "أظهر نص السؤال" : "اطوِ نص السؤال"}">${S.qfold ? "▾" : "▴"}</button><div class="qhb">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div></div>` : ""}
           <div id="board" class="board"></div>
-          <div class="scrl"><button onclick="CL.scr(-1)" title="لأعلى">⬆</button><button onclick="CL.scr(1)" title="لأسفل">⬇</button></div>
+          <button class="totop" onclick="CL.top()" title="ارجع لأعلى السبورة">⤒ لأعلى</button>
         </section>
-        <div class="sact">
-          ${practicing ? `<button class="btn warn" onclick="CL.stopPr()">⏸ أوقف التدريب</button><button class="btn primary" onclick="CL.mon(1)">👀 متابعة الطلاب <span id="mcount"></span></button>`
-            : `<button class="btn primary big" onclick="CL.sendDlg()">📤 أرسل التدريب للطلاب</button>`}
-          <button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
-          ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">الفكرة التالية ⬅</button>` : `<button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button>`}
-        </div></div><div id="mon" class="mon" hidden></div><div id="dlg" class="dlg" hidden></div>`;
+        </div><div id="mon" class="mon" hidden></div><div id="dlg" class="dlg" hidden></div>`;
+      document.body.classList.add("sess-on"); fixBarH();
       math(view());
       const pg = S.board.pages[S.page];
       if (S.ink) S.ink.destroy();
@@ -669,6 +677,12 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <button class="btn primary big" onclick="CL.dlgx();CL.page(-1)">📄 ابدأ صفحة جديدة</button>
             <button class="btn" onclick="CL.dlgx();location.hash='#/c/${S.cls}'">🚪 خروج من السبورة</button></div></div>`;
       },
+      qstep: d => { const Gx = S.G[S.g], ix = Gx.qs.findIndex(x => x.id === S.board.qid), n = ix < 0 ? (d > 0 ? 0 : Gx.qs.length - 1) : ix + d;
+        if (n < 0 || n >= Gx.qs.length) { toast(d > 0 ? "هذا آخر سؤال في الفكرة" : "هذا أول سؤال في الفكرة"); return } Teacher.pickQ(Gx.qs[n].id) },
+      qmenu: () => { const m = $("#qmenu"), x = $("#mmenu"); if (x) x.hidden = true; if (m) { m.hidden = !m.hidden; const b = document.querySelector(".qcur"); if (b) b.setAttribute("aria-expanded", !m.hidden) } },
+      more: () => { const m = $("#mmenu"), x = $("#qmenu"); if (x) x.hidden = true; if (m) m.hidden = !m.hidden },
+      qfold: () => { S.qfold = !S.qfold; const h = document.querySelector(".qhead"); if (!h) return; h.classList.toggle("fold", S.qfold); const b = h.querySelector(".qfold"); b.textContent = S.qfold ? "▾" : "▴"; b.title = S.qfold ? "أظهر نص السؤال" : "اطوِ نص السؤال" },
+      top: () => { const b = $("#board"); if (!b) return; const st = $("#stop"), y = scrollY + b.getBoundingClientRect().top - (st ? st.offsetHeight : 0) - (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--barH")) || 54) - 8; window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }) },
       pickQ: async id => { S.board.qid = id || null; S.dirty = true; await saveBoard(); drawSession(); if (id) insertQ(id) },
       pdel: async () => { /* حذف الصفحة المفتوحة فقط، وإعادة ترقيم الباقي — والوحيدة تُفرَّغ */
         const P = S.board.pages, one = P.length <= 1;
@@ -1033,7 +1047,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), qstep: d => Teacher.qstep(d), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c), rvq: i => Teacher.rvq(i),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
