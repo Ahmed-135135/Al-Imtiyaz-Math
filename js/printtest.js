@@ -87,8 +87,11 @@ function sheetHtml(T, who) {
   let k = 0;
   const mHtml = T.m.length ? `<h2 class="ps-sec">أولاً: الأسئلة الاختيارية — ضع علامة ✗ في مربع الإجابة الصحيحة</h2>` + T.m.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)}</div></div>
       <div class="ps-opts">${q.o.map((o, i) => `<div class="ps-o"><span class="box"></span><span class="ov">\\(${o}\\)</span></div>`).join("")}</div></div>`).join("") : "";
-  const eHtml = T.e.length ? `<h2 class="ps-sec">${T.m.length ? "ثانياً" : "أولاً"}: الأسئلة المقالية — وضّح خطوات الحل</h2>` + T.e.map(q => `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)}</div></div>
-      <div class="ps-ans" style="height:${lines(q) * 9}mm"></div></div>`).join("") : "";
+  const eHtml = T.e.length ? `<h2 class="ps-sec">${T.m.length ? "ثانياً" : "أولاً"}: الأسئلة المقالية — وضّح خطوات الحل</h2>` + T.e.map(q => { const P = window.IMZ_PARTS && IMZ_PARTS.of(q);
+      if (P) return `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(P.stem)}</div></div>
+      <div class="ps-pg ${P.short ? "g2" : "g1"}">${P.parts.map(p => `<div class="ps-pc"><div class="ps-pch"><b>${p.L}.</b> ${VPQ(p.h)}</div><div class="ps-ans" style="height:${Math.max(P.short ? 3 : 4, Math.min(P.short ? 5 : 9, p.s.length + 1)) * 9}mm"></div></div>`).join("")}</div></div>`;
+      return `<div class="ps-q"><div class="ps-qh"><span class="ps-n">${++k}</span><div class="ps-qt">${VPQ(q.q)}</div></div>
+      <div class="ps-ans" style="height:${lines(q) * 9}mm"></div></div>` }).join("") : "";
   return `<div class="psheet">${head}${mHtml}${eHtml}<div class="ps-end">انتهت الأسئلة — بالتوفيق</div></div>`;
 }
 function keyHtml(T) {

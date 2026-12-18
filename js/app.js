@@ -799,14 +799,31 @@ const MZO = {}; const MZI = {}; /* اللوحات المفتوحة لكل سؤا
 function mzCard(n, id) {
   const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), o = MZO[id] || {}, any = o.k || o.w || o.s, vid = videoFor(n, "mz", id);
   return `<div class="card mzq ${st}" id="mzq-${id}"><div class="mzqh"><span class="lnum">${esc(q.l)}</span>${st === "right" ? `<span class="mzst ok">✔ صحيح</span>` : st === "wrong" ? `<span class="mzst no">✖ أعد حلّه</span>` : ""}</div>
-    <div class="qtext">${q.q}</div>
+    <div class="qtext">${o.w && PARTS(q) ? PARTS(q).stem : q.q}</div>
     <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}</div>
     ${o.k && q.ck ? `<div class="mzck"><b>اختر الناتج الذي وصلت إليه:</b><div class="ckops">${q.ck.o.map((x, k) => `<button class="ckop ${a.ck != null ? (x.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${x.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
-    ${o.w ? `<div class="ltink mzw"><div class="ltitb" data-z="${id}"></div><div class="ltipad" data-z="${id}"></div></div>` : ""}
+    ${o.w ? (PARTS(q) ? partsHtml(PARTS(q), "mz|" + n + "|" + id) : `<div class="ltink mzw"><div class="ltitb" data-z="${id}"></div><div class="ltipad" data-z="${id}"></div></div>`) : ""}
     ${o.s ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}
     ${any ? `<div class="mzback"><button class="btn sm" onclick="A.mzx('${n}','${id}')">↩ رجوع للسؤال</button></div>` : ""}</div>`;
 }
+/* ===== فقرات السؤال: لكل فقرة مساحة حل وحل خاص بها (شبكة فقرتين في الصف للفقرات القصيرة) ===== */
+const PINK = {};
+const PARTS = q => window.IMZ_PARTS ? IMZ_PARTS.of(q) : null;
+function partsHtml(P, key) {
+  return `<div class="pgrid ${P.short ? "g2" : "g1"}">${P.parts.map(p => `<div class="pcell"><div class="pch"><span class="plet">${p.L}</span><div class="pqt">${p.h}</div></div>
+    <div class="ltink pink"><div class="ltitb" data-p="${esc(key + "|" + p.L)}"></div><div class="ltipad" data-p="${esc(key + "|" + p.L)}" data-sz="${P.short ? 170 : 240}"></div></div>
+    <div class="pcf"><button class="btn sm" type="button" onclick="A.psol(this)">📘 حل الفقرة ${p.L}</button></div><div class="psol" hidden>${ibpBoth({ s: P.pre.concat(p.s) })}</div></div>`).join("")}</div>`;
+}
+function partsMount(root) {
+  if (!window.Ink || !root) return;
+  root.querySelectorAll(".ltipad[data-p]").forEach(el => { if (el.dataset.on) return; el.dataset.on = 1;
+    const id = el.dataset.p, d = PINK[id], w = el.clientWidth || 400, u = px => Math.round(px * 1000 / w);
+    const I = new Ink(el, { h: Math.max(d && d.h || 0, u(+el.dataset.sz || 200)), bg: "grid", color: "#111827", w: 4, growBy: u(90), growAt: u(50), moreBy: u(110) });
+    if (d && d.s) I.load(d.s, d.h); I.onchange = x => { PINK[id] = x.data() };
+    Ink.toolbar(I, root.querySelector(`.ltitb[data-p="${CSS.escape(id)}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"]], tools: ["pen", "erase"], bg: false, compact: true, more: false }) });
+}
 function mzMount(root) {
+  partsMount(root);
   if (!window.Ink) return;
   root.querySelectorAll(".ltipad[data-z]").forEach(el => { const id = el.dataset.z, d = MZI[id], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
     const I = new Ink(el, { h: Math.max(d && d.h || 0, u(260)), bg: "grid", color: "#111827", w: 4, growBy: u(110), growAt: u(60), moreBy: u(130) });
@@ -1004,11 +1021,12 @@ function renderTrain(n, i, l, review, qid) {
   const homeBtn = `<a class="lhome" href="#/l/${n}/ideas" title="أفكار الدرس">📚<span> أفكار الدرس</span></a>`;
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${swapB}${homeBtn}${ruleB}${nav}</div>
     ${d.r ? `<div class="rulebox" id="rulebox" ${RULE_OPEN ? "" : "hidden"}>${ruleHtml(d)}</div>` : ""}
-    <div class="qbox">${CUR.ex.ch ? `<span class="chb" title="سؤال بشكل غير مألوف — حاوله بعد الأسئلة الأسهل">⭐ تحدٍّ</span>` : ""}<div class="qtext">${CUR.ex.q}</div></div></div>`;
+    <div class="qbox">${CUR.ex.ch ? `<span class="chb" title="سؤال بشكل غير مألوف — حاوله بعد الأسئلة الأسهل">⭐ تحدٍّ</span>` : ""}<div class="qtext">${PARTS(CUR.ex) ? PARTS(CUR.ex).stem + `<p class="pnote">✍️ الفقرات ومساحة حل كل فقرة في «مساحة الحل»</p>` : CUR.ex.q}</div></div></div>`;
   const extra = (review ? "" : lvlMsg()) + (vid ? `<button class="ideaLink v" id="qv"><span class="ico3d">▶️</span> شاهد شرح الفكرة</button>` : "");
-  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml()}</div></div>`;
+  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${top}<div class="card hints" id="hints" hidden></div>${extra ? `<div class="card qextra">${extra}</div>` : ""}</div><div class="qmain">${solveHtml(PARTS(CUR.ex))}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, d.n, n + "|i" + i);
   mountSolve(); math(view().querySelector(".qtext")); if ($("#rulebox")) math($("#rulebox"));
+  if (PARTS(CUR.ex)) { partsMount(view()); view().querySelectorAll(".pqt").forEach(e => math(e)) }
 }
 function renderBookQ(n, id, src) {
   const mz = src === "m", L = lessonOf(n), D = L && (mz ? L.mz : L.book); if (!D || !D.q[id]) { location.hash = "#/"; return }
@@ -1023,22 +1041,23 @@ function renderBookQ(n, id, src) {
       <span class="chip">${mz ? "📘 ص " + q.pg + " · " : ""}${esc(g.t)}</span>
       <button class="btn" ${ix >= order.length - 1 ? "disabled" : ""} onclick="location.replace('${R}${n}/${order[ix + 1]}')">التالي ›</button></div>
       ${q.ch && !mz ? `<div class="chrow"><span class="chb">⭐ تحدٍّ</span><a class="chsim" href="#/t/${n}/${n === "5.2" ? 2 : 1}/0">🎯 تدرّب أولاً على أسئلة مشابهة أبسط ›</a></div>` : ""}
-      <div class="qtext"><span class="lnum">${esc(q.l)}</span> ${q.q}</div>
+      <div class="qtext"><span class="lnum">${esc(q.l)}</span> ${PARTS(q) ? PARTS(q).stem + `<p class="pnote">✍️ الفقرات ومساحة حل كل فقرة في «مساحة الحل»</p>` : q.q}</div>
       ${idea ? (mz ? `<button class="ideaLink more" onclick="location.hash='#/i/${n}/${q.idea}'">💪 تدرّب أكثر: ${esc(idea.n)}</button>` : `<button class="ideaLink" onclick="location.hash='#/i/${n}/${q.idea}'">📘 هذا التمرين من فكرة: ${esc(idea.n)} — راجعها إن تعثّرت</button>`) : ""}
       ${vid ? `<button class="ideaLink" id="qv">▶️ شاهد شرح حلّ هذا التمرين</button>` : ""}
     </div>${q.ck ? `<div class="card ckbox" id="ckbox"><b>🎯 تحقق من إجابتك</b><small>حُلّ أولاً في الملزمة أو في مساحة الحل، ثم اختر الناتج الذي وصلت إليه:</small><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${sa.ck != null ? (o.ok ? "ok" : sa.ck === k ? "bad" : "") : ""}" onclick="A.ck(${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div><div class="ckmsg" id="ckmsg">${sa.ck != null ? ckMsg(q, sa.ck) : ""}</div></div>` : ""}<div class="card hints" id="hints" hidden></div>` + `<div class="card qnums"><b>${mz ? "أسئلة الملزمة" : "تمارين الدرس"}</b>${mz ? D.g.map(gg => `<div class="mzg"><small>${esc(gg.t)}</small><div class="nums">${gg.ids.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div></div>`).join("") : `<div class="nums" style="margin-top:8px">${order.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div>`}</div>`;
-  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml()}</div></div>`;
+  view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml(PARTS(q))}</div></div>`;
   if (vid) $("#qv").onclick = () => openVideo(vid, "تمرين " + q.l, n + (mz ? "|m" : "|b") + id);
   mountSolve(); math(view().querySelector(".card")); if ($("#ckbox")) math($("#ckbox"));
+  if (PARTS(q)) { partsMount(view()); view().querySelectorAll(".pqt").forEach(e => math(e)) }
 }
 
 function ckMsg(q, k) {
   const o = q.ck.o[k];
   return o.ok ? `<p class="ckok">✔ إجابتك صحيحة! شاهد الحل النموذجي لتتأكد من خطواتك.</p>` : `<p class="ckno">✖ ليست هذه. ${o.why || ""}</p><p class="ckhint">راجع حلّك ثم قارن بالحل النموذجي.</p>`;
 }
-function solveHtml() {
-  return `<div class="card" id="wcard">
-    <h3 class="wtitle">✍️ مساحة الحل</h3>
+function solveHtml(P) {
+  return `<div class="card ${P ? "haspart" : ""}" id="wcard">
+    <h3 class="wtitle">✍️ مساحة الحل${P ? ` <small>— لكل فقرة مساحتها وحلّها</small>` : ""}</h3>${P ? partsHtml(P, CUR.key) : ""}
     <div class="tools" id="tools">
       <div class="pen-wrap"><button id="penbtn"><span class="sw" id="pensw"></span> القلم ▾</button>
         <div class="pen-menu" id="penmenu" hidden>
@@ -1354,6 +1373,8 @@ window.A = {
     try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
+  psol(b) { const c = b.closest(".pcell"), el = c && c.querySelector(".psol"); if (!el) return; el.hidden = !el.hidden; b.classList.toggle("on", !el.hidden);
+    if (!el.hidden && !el.dataset.m) { el.dataset.m = 1; math(el) } },
   sideTheme() { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false } SIDE_THEME = !SIDE_THEME; renderSide() },
   avatar() { $("#agrid").innerHTML = AVATARS.map(k => `<button class="avb ${P.avatar === k ? "on" : ""}" onclick="A.setAvatar('${k}')" aria-label="صورة ${k.slice(1)}"><img src="${avSrc(k)}" alt=""></button>`).join(""); $("#amodal").hidden = false },
   setAvatar(k) { P.avatar = k; P.t = Date.now(); saveP(); avPush(); lastAv(); $("#amodal").hidden = true; renderSide(); if (!location.hash || location.hash === "#/") render() },
