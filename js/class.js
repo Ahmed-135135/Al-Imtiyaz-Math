@@ -196,11 +196,12 @@
         d.remove(); then ? then() : route() };
     }
     function route() {
-      stopPoll(); if (S.ink && S.dirty) saveBoard();
+      stopPoll(); if (S.ink && S.dirty) saveBoard(); if (FB.dirty) fbSave();
       const h = location.hash.replace(/^#\/?/, "").split("/");
       const was = S.inSess; S.inSess = h[0] === "s" ? h[1] : null;
-      if (was && was !== S.inSess) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
-      document.body.classList.toggle("board-mode", h[0] === "s");
+      if (was && was !== S.inSess && !sessionStorage.getItem("cl_fb_auto")) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
+      document.body.classList.toggle("board-mode", h[0] === "s" || (h[0] === "fb" && !!h[1]));
+      if (h[0] === "fb") return h[1] ? fbOpen(h[1], h[2]) : fbList();
       if (h[0] === "m") return manage();
       if (h[0] === "rv") return pendPage();
       if (h[0] === "c" && h[1]) { if (h[2]) { S.cpanel = h[2]; S.cpcls = h[1] } return classPage(h[1]) }
@@ -208,11 +209,81 @@
       if (h[0] === "v" && h[1]) return boardView(h[1], h[2], +h[3] || 0);
       home();
     }
+    /* ===================== «سبوراتي»: سبورة حرة للمعلم (v269) ===================== */
+    const FBG = [["grid", "▦ مربعات"], ["lines", "☰ أسطر"], ["plain", "▢ فارغة"], ["axes", "📈 مستوى إحداثي"], ["numline", "↔ خط الأعداد"], ["unit", "◯ دائرة الوحدة"]];
+    const FB = { id: null, row: null, page: 0, cid: null, bc: false, dirty: false, ink: null, inCls: [] };
+    const fbDate = d => { try { return new Date(d).toLocaleDateString("ar-QA", { day: "numeric", month: "short" }) + " · " + new Date(d).toLocaleTimeString("ar-QA", { hour: "numeric", minute: "2-digit" }) } catch (e) { return "" } };
+    async function fbList() {
+      bar("🧑‍🏫 سبوراتي", "#/"); view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+      const r = await db().from("teacher_boards").select("id,title,updated_at,pages").order("updated_at", { ascending: false });
+      if (r.error) { view().innerHTML = `<div class="card center"><h2>تعذّر فتح «سبوراتي»</h2><p>نفّذ ملف SQL الخاص بالتحديث v269 في Supabase أولاً.</p><p class="small" dir="ltr">${esc(r.error.message)}</p></div>`; return }
+      const L = r.data || [];
+      view().innerHTML = `<div class="hero"><h1>🧑‍🏫 سبوراتي</h1><p>سبورة فارغة تشرح فيها ما تريد: للتحضير، أو للتسجيل، أو للبث المباشر لفصل.</p></div>
+        <div class="fbtop"><button class="btn primary big" onclick="CL.fbNew()">＋ سبورة جديدة</button></div>
+        ${L.length ? `<div class="fbgrid">${L.map(b => `<div class="card fbcard"><a href="#/fb/${b.id}"><b>${esc(b.title)}</b><small>${(b.pages || []).length} ${(b.pages || []).length === 1 ? "صفحة" : "صفحات"} · ${fbDate(b.updated_at)}</small></a>
+          <button class="btn sm ghost" onclick="CL.fbDel(${b.id})" title="حذف السبورة">🗑</button></div>`).join("")}</div>` : `<div class="card center"><p>لا توجد سبورات بعد. اضغط «＋ سبورة جديدة».</p></div>`}`;
+    }
+    async function fbCreate(cid) {
+      const t = "سبورة " + fbDate(new Date());
+      const r = await db().from("teacher_boards").insert({ title: t, pages: [{ h: 1300, s: [], bg: "grid" }] }).select("id").single();
+      if (r.error) { toast("تعذّر إنشاء السبورة — نفّذ ملف SQL الخاص بالتحديث v269"); return null }
+      return r.data.id;
+    }
+    async function fbOpen(id, cid) {
+      if (id === "new") { const nid = await fbCreate(cid); if (!nid) { location.hash = "#/fb"; return } location.replace("#/fb/" + nid + (cid ? "/" + cid : "")); return }
+      const r = await db().from("teacher_boards").select("*").eq("id", +id).single();
+      if (r.error || !r.data) { toast("لم أجد هذه السبورة"); location.hash = "#/fb"; return }
+      Object.assign(FB, { id: +id, row: r.data, page: 0, cid: cid || null, dirty: false, inCls: [] });
+      if (!FB.row.pages || !FB.row.pages.length) FB.row.pages = [{ h: 1300, s: [], bg: "grid" }];
+      const c = cid && classes.find(x => x.id === cid);
+      FB.bc = !!(c && c.live_mode !== "idle" && c.live_lesson === "free" && c.live_g === FB.id);
+      const q = await db().from("class_boards").select("class_id").eq("lesson", "free").eq("g", FB.id); FB.inCls = (q.data || []).map(x => x.class_id);
+      if (cid && sessionStorage.getItem("cl_fb_auto") === String(FB.id)) { sessionStorage.removeItem("cl_fb_auto"); await fbBroadcast(true, true) }
+      fbDraw();
+    }
+    function fbDraw() {
+      const pgs = FB.row.pages, c = FB.cid && classes.find(x => x.id === FB.cid), back = sessionStorage.getItem("cl_fb_back");
+      bar("🧑‍🏫 " + FB.row.title, FB.cid && back ? back : "#/fb", `<span class="savest" id="savest"></span>`);
+      view().innerHTML = `<div class="sess fbsess"><section class="smain">
+        <div class="stop" id="stop">
+          <div class="stop1"><input id="fbt" class="fbt" value="${esc(FB.row.title)}" aria-label="اسم السبورة" onchange="CL.fbTitle(this.value)"><span class="ssp"></span>
+            ${c ? `<button class="btn sm ${FB.bc ? "live" : ""}" id="fbbc" onclick="CL.fbBc()">${FB.bc ? "📡 البث يعمل" : "📡 بث لـ" + esc(c.name)}</button>` : ""}
+            <button class="btn sm" onclick="CL.fbPdf()" title="تصدير PDF">📄<span class="lbl"> PDF</span></button>
+            <button class="btn sm" onclick="CL.fbMore()" title="المزيد" aria-label="المزيد">⋯</button></div>
+          <div class="stop2"><div id="tb"></div><select id="fbbg" class="fbbg" onchange="CL.fbBg(this.value)" aria-label="خلفية الصفحة">${FBG.map(([k, t]) => `<option value="${k}" ${(pgs[FB.page].bg || "grid") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+            <div class="pgnav">${pgs.map((_, i) => `<button class="pg ${i === FB.page ? "on" : ""}" onclick="CL.fbPage(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.fbPage(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.fbPdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
+          <div class="mmenu" id="mmenu" hidden><div class="qmh">أظهر هذه السبورة للطلاب في «شاهد الشرح»:</div>${classes.map(x => `<label class="fbcl"><input type="checkbox" ${FB.inCls.includes(x.id) ? "checked" : ""} onchange="CL.fbShare('${x.id}',this.checked)"> ${esc(x.name)}</label>`).join("") || `<p class="small">لا توجد فصول.</p>`}
+            ${back && FB.cid ? `<button class="btn" onclick="location.hash=sessionStorage.getItem('cl_fb_back')">⬅ رجوع للدرس</button>` : ""}</div>
+        </div>
+        <div id="board" class="board"></div>
+        <button class="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="ارجع لأعلى السبورة">⤒ لأعلى</button>
+      </section></div>`;
+      document.body.classList.add("sess-on", "board-mode"); fixBarH();
+      const pg = pgs[FB.page];
+      FB.ink = new Ink($("#board"), { h: pg.h, bg: pg.bg || "grid", color: "#1d4ed8", onchange: I => { FB.row.pages[FB.page] = Object.assign(I.data(), { bg: I.bg }); fbDirty() } });
+      FB.ink.load(pg.s, pg.h);
+      Ink.toolbar(FB.ink, $("#tb"), { bg: false });
+    }
+    function fbDirty() { FB.dirty = true; const el = $("#savest"); if (el) el.textContent = "…"; clearTimeout(FB._sv); FB._sv = setTimeout(fbSave, FB.bc ? 1200 : 2500) }
+    async function fbSave() {
+      if (!FB.row || !FB.dirty) return; FB.dirty = false; const now = new Date().toISOString();
+      const r = await db().from("teacher_boards").update({ title: FB.row.title, pages: FB.row.pages, updated_at: now }).eq("id", FB.id);
+      const cl = new Set(FB.inCls.concat(FB.bc && FB.cid ? [FB.cid] : []));
+      for (const cid of cl) await db().from("class_boards").upsert({ class_id: cid, lesson: "free", g: FB.id, qid: FB.row.title, pages: FB.row.pages, cur: FB.page, updated_at: now }, { onConflict: "class_id,lesson,g" });
+      const el = $("#savest"); if (el) el.textContent = r.error ? "⚠ لم يُحفظ" : "✓ محفوظ";
+      if (r.error) { FB.dirty = true; clearTimeout(FB._sv); FB._sv = setTimeout(fbSave, 8000) }
+    }
+    async function fbBroadcast(on, quiet) {
+      const c = FB.cid && classes.find(x => x.id === FB.cid); if (!c) return;
+      S.cls = FB.cid;
+      if (on) { FB.bc = true; if (!FB.inCls.includes(FB.cid)) FB.inCls.push(FB.cid); FB.dirty = true; await fbSave(); await setLive({ live_lesson: "free", live_g: FB.id, live_mode: "teach" }); if (!quiet) toast("📡 يرى طلاب " + c.name + " السبورة الآن") }
+      else { FB.bc = false; await fbSave(); await setLive({ live_mode: "idle" }); toast("أوقفت البث — السبورة محفوظة") }
+    }
     function home() {
       bar("الحصة التفاعلية — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
-      view().innerHTML = `<div class="hero"><h1>✍️ الحصة التفاعلية</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
+      view().innerHTML = `<a class="card fbhome" href="#/fb"><b>🧑‍🏫 سبوراتي</b><small>سبورة فارغة تشرح فيها ما تريد</small></a><div class="hero"><h1>✍️ الحصة التفاعلية</h1><p>اختر الفصل لتبدأ الحصة: اشرح بالقلم، وأرسل التدريب، وتابع حلول الطلاب وصحّحها.</p></div>
         <div class="cards">${classes.map(c => { const n = memOf(c.id).length, live = c.live_mode !== "idle" && c.live_lesson;
-          return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — الدرس ${esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
+          return `<a class="ccard ccol" style="--cc:${ccol(c)}" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${n} طالباً</small>${live ? `<span class="live">● حصة جارية — ${c.live_lesson === "free" ? "سبورة حرة" : "الدرس " + esc(c.live_lesson)}</span>` : c.live_lesson ? `<span class="small">آخر حصة: الدرس ${esc(c.live_lesson)}</span>` : ""}</a>` }).join("")}
           <a class="ccard add rvt" href="#/rv"><b>✍️ ينتظر تصحيحك <span class="nb" id="pendn"></span></b><small>كل حلول الطلاب المقالية التي لم تُصحَّح بعد</small></a>
           <a class="ccard add" href="#/m"><b>⚙️ إدارة الفصول والطلاب</b><small>إنشاء الفصول وتوزيع الطلاب</small></a></div>
         ${!classes.length ? `<p class="empty">لا توجد فصول بعد. ابدأ من «إدارة الفصول والطلاب».</p>` : ""}`;
@@ -426,7 +497,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const onB = new Set(); (S.board.pages || []).forEach(pg => (pg.q || []).forEach(b => onB.add(b.id)));
       const sent = new Set(practicing ? ((c.live_set || {}).list || []) : []);
       view().innerHTML = `<div class="sess">
-        <aside class="gside" id="gside"><div class="gst">أفكار الدرس ${esc(S.n)}</div>${S.G.map(G => `<a class="gi ${G.gi === S.g ? "on" : ""}" href="#/s/${S.cls}/${S.n}/${G.gi}" onclick="document.body.classList.remove('gside-open')"><span>${G.gi + 1}</span>${esc(G.t)}</a>`).join("")}</aside>
+        <aside class="gside" id="gside"><div class="gst">أفكار الدرس ${esc(S.n)}</div>${S.G.map(G => `<a class="gi ${G.gi === S.g ? "on" : ""}" href="#/s/${S.cls}/${S.n}/${G.gi}" onclick="document.body.classList.remove('gside-open')"><span>${G.gi + 1}</span>${esc(G.t)}</a>`).join("")}<a class="gi gfb" href="#" onclick="CL.fbFromSess();return false"><span>✎</span>سبورة حرة</a></aside>
         <section class="smain">
           <div class="stop" id="stop">
             <div class="stop1"><button class="btn sm" onclick="CL.side()" title="أفكار الدرس">☰</button><b class="gt" title="${esc(Gx.t)}">الفكرة ${S.g + 1}: ${esc(Gx.t)}</b>
@@ -438,7 +509,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
             <div class="qmenu" id="qmenu" hidden><div class="qmh">أسئلة الفكرة ${S.g + 1} — ✓ على السبورة · 📤 أُرسل للطلاب</div><div class="qmg">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""} ${onB.has(x.id) ? "done" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}${onB.has(x.id) ? " ✓" : ""}${sent.has(x.id) ? " 📤" : ""}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
             <div class="mmenu" id="mmenu" hidden><button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
-              ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">الفكرة التالية ⬅</button>` : ""}<button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
+              ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">الفكرة التالية ⬅</button>` : ""}<button class="btn" onclick="CL.fbFromSess()">🧑‍🏫 سبورة حرة</button><button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
           </div>
           ${q ? `<div class="qhead ${S.qfold ? "fold" : ""}"><button class="qfold" onclick="CL.qfold()" title="${S.qfold ? "أظهر نص السؤال" : "اطوِ نص السؤال"}">${S.qfold ? "▾" : "▴"}</button><div class="qhb">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div></div>` : ""}
           <div id="board" class="board"></div>
@@ -682,6 +753,21 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <button class="btn primary big" onclick="CL.dlgx();CL.page(-1)">📄 ابدأ صفحة جديدة</button>
             <button class="btn" onclick="CL.dlgx();location.hash='#/c/${S.cls}'">🚪 خروج من السبورة</button></div></div>`;
       },
+      fbNew: () => { location.hash = "#/fb/new" },
+      fbFromSess: async () => { await saveBoard(); sessionStorage.setItem("cl_fb_back", location.hash); const nid = await fbCreate(S.cls); if (!nid) return; sessionStorage.setItem("cl_fb_auto", String(nid)); location.hash = "#/fb/" + nid + "/" + S.cls },
+      fbDel: async id => { if (!confirm("حذف هذه السبورة نهائياً؟ ستُحذف أيضاً من الفصول التي أظهرتها لها.")) return; await db().from("class_boards").delete().eq("lesson", "free").eq("g", id); const r = await db().from("teacher_boards").delete().eq("id", id); toast(r.error ? "تعذّر الحذف" : "حُذفت السبورة"); fbList() },
+      fbTitle: v => { FB.row.title = String(v || "").trim() || "سبورة"; bar("🧑‍🏫 " + FB.row.title, FB.cid && sessionStorage.getItem("cl_fb_back") ? sessionStorage.getItem("cl_fb_back") : "#/fb", `<span class="savest" id="savest"></span>`); fbDirty() },
+      fbBg: v => { FB.ink.setBg(v); FB.row.pages[FB.page] = Object.assign(FB.ink.data(), { bg: v }); fbDirty() },
+      fbPage: async i => { if (FB.dirty) await fbSave(); if (i < 0) { FB.row.pages.push({ h: 1300, s: [], bg: (FB.row.pages[FB.page] || {}).bg || "grid" }); i = FB.row.pages.length - 1 } FB.page = i; FB.dirty = true; fbDraw(); fbSave() },
+      fbPdel: () => { const P0 = FB.row.pages; if (!confirm(P0.length > 1 ? "حذف الصفحة " + (FB.page + 1) + "؟" : "مسح كل ما في الصفحة؟")) return; if (P0.length > 1) { P0.splice(FB.page, 1); FB.page = Math.max(0, FB.page - 1) } else P0[0] = { h: 1300, s: [], bg: P0[0].bg || "grid" }; FB.dirty = true; fbDraw(); fbSave() },
+      fbBc: async () => { await fbBroadcast(!FB.bc); fbDraw() },
+      fbMore: () => { const m = $("#mmenu"); if (m) m.hidden = !m.hidden },
+      fbShare: async (cid, on) => { if (on) { if (!FB.inCls.includes(cid)) FB.inCls.push(cid); FB.dirty = true; await fbSave(); toast("تظهر الآن للطلاب في «شاهد الشرح» ✓") }
+        else { FB.inCls = FB.inCls.filter(x => x !== cid); if (FB.bc && FB.cid === cid) await fbBroadcast(false); await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", "free").eq("g", FB.id); toast("أُخفيت من هذا الفصل") } },
+      fbPdf: async () => { if (FB.dirty) await fbSave(); const imgs = []; const tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-3000px;top:0;width:1000px"; document.body.appendChild(tmp);
+        for (const pg of FB.row.pages) { tmp.innerHTML = ""; try { Ink.view(tmp, pg, { bg: pg.bg || "grid" }); const cv = tmp.querySelector("canvas"); if (cv) imgs.push(cv.toDataURL("image/jpeg", .9)) } catch (e) {} }
+        tmp.remove(); const w = window.open("", "_blank"); if (!w) { toast("اسمح بالنوافذ المنبثقة لتصدير PDF"); return }
+        w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${esc(FB.row.title)}</title><style>body{margin:0;font-family:sans-serif}h1{font-size:18px;text-align:center;margin:8px}img{display:block;width:100%;page-break-after:always}@page{margin:8mm}</style></head><body><h1>${esc(FB.row.title)}</h1>${imgs.map(u => `<img src="${u}">`).join("")}<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close() },
       qstep: d => { const Gx = S.G[S.g], ix = Gx.qs.findIndex(x => x.id === S.board.qid), n = ix < 0 ? (d > 0 ? 0 : Gx.qs.length - 1) : ix + d;
         if (n < 0 || n >= Gx.qs.length) { toast(d > 0 ? "هذا آخر سؤال في الفكرة" : "هذا أول سؤال في الفكرة"); return } Teacher.pickQ(Gx.qs[n].id) },
       qmenu: () => { const m = $("#qmenu"), x = $("#mmenu"); if (x) x.hidden = true; if (m) { m.hidden = !m.hidden; const b = document.querySelector(".qcur"); if (b) b.setAttribute("aria-expanded", !m.hidden) } },
@@ -746,7 +832,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       try {
         const r = await rpc("class_live_board", { p_code: code(), p_since: S.lvAt }); const d = r.data;
         if (r.error || !d) { if (r.error && !S.lvAt) el.innerHTML = `<p class="empty">تابع شرح الأستاذ على السبّورة.</p>`; return }
-        if (!d.page) return; S.lvAt = d.at; const L = await lesson(d.lesson); if (!$("#lvb")) return;
+        if (!d.page) return; S.lvAt = d.at; const L = d.lesson === "free" ? null : await lesson(d.lesson); if (!$("#lvb")) return;
         el.innerHTML = ""; Ink.view(el, d.page, { bg: d.page.bg || "grid", bhtml: y => qBlkS(L, y.id), bmath: math });
         const n = $("#lvn"); if (n) n.textContent = d.n > 1 ? `صفحة ${d.cur + 1} من ${d.n}` : "";
       } catch (e) {} finally { S._lvBusy = 0 }
@@ -755,7 +841,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       S.page = "home"; view().dataset.m = "";
       const lv = S.live || {}, cls = S.me.class;
       bar("الحصة التفاعلية — " + cls.name, "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`);
-      let G = null; if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
+      let G = null; if (lv.lesson === "free") G = { t: "سبورة الأستاذ" }; else if (lv.lesson) { try { const L = await lesson(lv.lesson); G = groups(L)[lv.g] } catch (e) {} }
       if (S.page !== "home") return; /* انتقل الطالب لصفحة أخرى أثناء التحميل */
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
       view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85"><img class="emi" src="icons/smart.webp" alt=""> فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
@@ -940,10 +1026,15 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       S.page = "slist"; bar("شاهد الشرح", SBACK);
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const R0 = await Promise.all(LESSONS.map(n => rpc("class_boards_for", { p_code: code(), p_lesson: n }).then(r => ({ n, k: (r.data || []).length }), () => ({ n, k: 0 }))));
-      const has = R0.filter(x => x.k);
-      view().innerHTML = has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
-        : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`;
+      const has = R0.filter(x => x.k); const FR = await rpc("class_boards_for", { p_code: code(), p_lesson: "free" }).then(r => r.data || [], () => []); S._fr = FR;
+      const frH = FR.length ? `<h2 class="pt2">🧑‍🏫 سبورات الأستاذ</h2><div class="bgrid igrid lv1">${FR.map((b, k) => `<button class="card bidea" style="--uc:#6d28d9" onclick="CL.sfree(${k})"><b>${esc(b.qid || "سبورة")}</b><small>${(b.pages || []).length} ${(b.pages || []).length === 1 ? "صفحة" : "صفحات"}</small></button>`).join("")}</div>` : "";
+      if (FR.length && !has.length) { view().innerHTML = frH; return }
+      view().innerHTML = frH + (has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
+        : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`);
     }
+    function sfree(k) { const b = (S._fr || [])[k]; if (!b) return slist(); S.page = "boards"; bar("🧑‍🏫 " + (b.qid || "سبورة الأستاذ"), () => CL.slist());
+      view().innerHTML = `<div class="fbview">${(b.pages || []).map((p, i) => `<div class="card"><p class="small">صفحة ${i + 1}</p><div class="fbv" data-i="${i}"></div></div>`).join("")}</div>`;
+      view().querySelectorAll(".fbv").forEach(el => { const p = b.pages[+el.dataset.i]; try { Ink.view(el, p, { bg: p.bg || "grid" }) } catch (e) {} }) }
     async function boards(n, g) {
       S.page = "boards"; bar("شاهد الشرح — الدرس " + n, g == null ? () => CL.slist() : () => CL.sboards(n));
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
@@ -1045,18 +1136,18 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       start,
       next: () => cont(),
       home: () => { if (S.live && S.live.mode === "practice") showItem(); else home() },
-      goHome: home, boards, slist, mine, sself, selfPractice, selfEnd,
+      goHome: home, boards, slist, sfree, mine, sself, selfPractice, selfEnd,
       out: async () => { if (!confirm("تسجيل الخروج من الحصة التفاعلية؟")) return; clearInterval(S.pollT); await B.logout(); location.href = "index.html" }
     };
   })();
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), qstep: d => Teacher.qstep(d), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), qstep: d => Teacher.qstep(d), fbNew: () => Teacher.fbNew(), fbFromSess: () => Teacher.fbFromSess(), fbDel: i => Teacher.fbDel(i), fbTitle: v => Teacher.fbTitle(v), fbBg: v => Teacher.fbBg(v), fbPage: i => Teacher.fbPage(i), fbPdel: () => Teacher.fbPdel(), fbBc: () => Teacher.fbBc(), fbMore: () => Teacher.fbMore(), fbShare: (c, o) => Teacher.fbShare(c, o), fbPdf: () => Teacher.fbPdf(), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c), rvq: i => Teacher.rvq(i),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },
-    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()
+    snext: () => Student.next(), spr: () => Student.next(), shome: () => Student.goHome(), sboards: (n, g) => Student.boards(n, g), slist: () => Student.slist(), sfree: k => Student.sfree(k), smine: () => Student.mine(), sself: () => Student.sself(), sself2: (n, g) => Student.selfPractice(n, g), sselfEnd: () => Student.selfEnd(), sout: () => Student.out()
   });
   /* التحديث التلقائي: عند وجود نسخة جديدة تُفعَّل فوراً وتُعاد الصفحة (إلا أثناء الكتابة على السبورة) */
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

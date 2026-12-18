@@ -148,6 +148,7 @@ function sbTeacher() {
       view.innerHTML = `<div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>لوحة المعلم</small></div></div><div class="thome">
         <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
         <a class="hti gl" href="class.html">${gic("cls")}<b>الحصة التفاعلية</b><small>الشرح بالقلم وتدريب الحصة</small></a>
+        <a class="hti gl" href="class.html#/fb"><span class="gic pimg" style="font-size:2rem;display:flex;align-items:center;justify-content:center">🧑‍🏫</span><b>سبوراتي</b><small>سبورة فارغة تشرح فيها ما تريد، وتبثّها لفصل</small></a>
         <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الحصة التفاعلية</small></a>
         ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);

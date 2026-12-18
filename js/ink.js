@@ -80,12 +80,42 @@
     x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
     if (this.img) { x.drawImage(this.img, 0, 0, cw, cw * this.img.naturalHeight / this.img.naturalWidth); return }
     if (this.bg === "plain") return;
+    if (this.bg === "axes" || this.bg === "numline" || this.bg === "unit") return drawMathBg(x, this.bg, k, cw, ch);
     x.lineWidth = 1; const step = (this.bg === "grid" ? 24 : 56) * k; /* مربعات صغيرة */
     x.strokeStyle = this.bg === "grid" ? "#e8eef6" : "#dfe7f2"; x.beginPath();
     for (let y = step; y < ch; y += step) { x.moveTo(0, y + .5); x.lineTo(cw, y + .5) }
     if (this.bg === "grid") for (let xx = step; xx < cw; xx += step) { x.moveTo(xx + .5, 0); x.lineTo(xx + .5, ch) }
     x.stroke();
   };
+  /* خلفيات رياضية: مستوى إحداثي، خط الأعداد، دائرة الوحدة (بوحدات منطقية عرضها 1000) */
+  function drawMathBg(x, bg, k, cw, ch) {
+    const L = (x1, y1, x2, y2) => { x.beginPath(); x.moveTo(x1 * k, y1 * k); x.lineTo(x2 * k, y2 * k); x.stroke() };
+    const T = (t, X, Y, al) => { x.textAlign = al || "center"; x.fillText(t, X * k, Y * k) };
+    const arrow = (x1, y1, x2, y2) => { L(x1, y1, x2, y2); const a = Math.atan2(y2 - y1, x2 - x1), h = 14; x.beginPath(); x.moveTo(x2 * k, y2 * k); x.lineTo((x2 - h * Math.cos(a - .4)) * k, (y2 - h * Math.sin(a - .4)) * k); x.lineTo((x2 - h * Math.cos(a + .4)) * k, (y2 - h * Math.sin(a + .4)) * k); x.closePath(); x.fill() };
+    x.font = `${Math.round(17 * k)}px "Times New Roman",serif`; x.fillStyle = "#475569";
+    const H = ch / k;
+    if (bg === "axes") { /* مستوى إحداثي: وحدة = 40، الأصل في منتصف أول 840 */
+      const u = 40, ox = 500, oy = 420, top = 20, bot = 820;
+      x.lineWidth = 1; x.strokeStyle = "#e8eef6"; for (let X = ox % u; X <= 1000; X += u) L(X, top, X, bot); for (let Y = top + (oy - top) % u; Y <= bot; Y += u) L(0, Y, 1000, Y);
+      x.strokeStyle = "#cbd5e1"; for (let X = ox % (5 * u); X <= 1000; X += 5 * u) L(X, top, X, bot); for (let Y = oy - 5 * u * Math.floor((oy - top) / (5 * u)); Y <= bot; Y += 5 * u) L(0, Y, 1000, Y);
+      x.lineWidth = Math.max(1.5, 2 * k); x.strokeStyle = "#334155"; x.fillStyle = "#334155"; arrow(10, oy, 990, oy); arrow(ox, bot, ox, top + 2);
+      x.fillStyle = "#475569"; for (let i = -12; i <= 12; i++) { if (!i) continue; const X = ox + i * u; if (X < 15 || X > 985) continue; L(X, oy - 5, X, oy + 5); if (i % 2 === 0) T(i < 0 ? "\u2212" + -i : "" + i, X, oy + 24) }
+      for (let j = -9; j <= 9; j++) { if (!j) continue; const Y = oy - j * u; if (Y < top + 10 || Y > bot - 5) continue; L(ox - 5, Y, ox + 5, Y); if (j % 2 === 0) T(j < 0 ? "\u2212" + -j : "" + j, ox - 10, Y + 6, "right") }
+      x.font = `italic ${Math.round(22 * k)}px "Times New Roman",serif`; T("x", 975, oy - 12); T("y", ox + 16, top + 22, "left"); T("O", ox - 8, oy + 22, "right");
+      if (H > 860) { x.lineWidth = 1; x.strokeStyle = "#e8eef6"; for (let Y = 880; Y < H; Y += 24) L(0, Y, 1000, Y); for (let X = 24; X < 1000; X += 24) L(X, 860, X, H) }
+    } else if (bg === "numline") { /* خطوط أعداد كل 260 وحدة */
+      for (let y0 = 130; y0 < H; y0 += 260) { x.lineWidth = Math.max(1.5, 2 * k); x.strokeStyle = "#334155"; x.fillStyle = "#334155"; arrow(30, y0, 975, y0); arrow(970, y0, 25, y0);
+        x.fillStyle = "#475569"; x.lineWidth = Math.max(1, 1.5 * k); for (let i = -10; i <= 10; i++) { const X = 500 + i * 44; L(X, y0 - (i % 5 ? 7 : 12), X, y0 + (i % 5 ? 7 : 12)); T(i < 0 ? "\u2212" + -i : "" + i, X, y0 + 34) } }
+    } else if (bg === "unit") { /* دائرة الوحدة مع الزوايا الخاصة */
+      const ox = 500, oy = 400, R = 300; x.lineWidth = Math.max(1.5, 2 * k); x.strokeStyle = "#334155"; x.fillStyle = "#334155"; arrow(120, oy, 885, oy); arrow(ox, 785, ox, 15);
+      x.beginPath(); x.arc(ox * k, oy * k, R * k, 0, 2 * Math.PI); x.stroke();
+      const A = [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 0]; x.lineWidth = 1; x.strokeStyle = "#cbd5e1";
+      for (const d of A) { const r = d * Math.PI / 180, X = ox + R * Math.cos(r), Y = oy - R * Math.sin(r); if (d % 90) L(ox, oy, X, Y); x.fillStyle = "#1d4ed8"; x.beginPath(); x.arc(X * k, Y * k, 4.5 * k, 0, 2 * Math.PI); x.fill();
+        x.fillStyle = "#475569"; T(d + "°", ox + (R + 30) * Math.cos(r), oy - (R + 30) * Math.sin(r) + 6) }
+      x.font = `italic ${Math.round(22 * k)}px "Times New Roman",serif`; T("x", 870, oy - 12); T("y", ox + 16, 35, "left"); T("1", ox + R + 10, oy + 24, "left"); T("1", ox + 12, oy - R - 8, "left");
+      if (H > 820) { x.lineWidth = 1; x.strokeStyle = "#e8eef6"; for (let Y = 840; Y < H; Y += 24) L(0, Y, 1000, Y); for (let X = 24; X < 1000; X += 24) L(X, 820, X, H) }
+    }
+  }
   function path(x, s, k) {
     const p = s.p; if (!p || p.length < 2) return;
     x.strokeStyle = s.c; x.lineWidth = Math.max(s.a ? 1 : 2, s.w * k); /* لا يقل سُمك القلم على الشاشة الصغيرة عن 2 */ x.lineCap = "round"; x.lineJoin = "round";

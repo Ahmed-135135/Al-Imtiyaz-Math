@@ -459,3 +459,18 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .ink-q .qszb{pointer-events:auto;position:absolute;left:54px;top:8px;display:flex;gap:4px}
 .ink-q .qsz{width:40px;height:38px;border-radius:10px;border:2px solid #e8c766;background:#fff;color:#8a6d0b;font:inherit;font-size:18px;font-weight:800;cursor:pointer;line-height:1}
 .ink-q .qsp{height:38px;font-size:19px;padding:0 16px;bottom:-22px;left:10px;border-radius:20px}
+/* ===== v269: سبوراتي ===== */
+.fbhome{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border:1.5px solid #c4b5fd;background:#f5f3ff;margin-bottom:12px}
+.fbhome span{font-size:1.8rem}.fbhome b{font-size:1.1rem;color:#5b21b6}.fbhome small{color:var(--mute);margin-inline-start:auto}
+.fbtop{display:flex;justify-content:center;margin:10px 0 14px}
+.fbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.fbcard{display:flex;align-items:center;gap:8px;padding:12px 14px}.fbcard a{flex:1;display:flex;flex-direction:column;text-decoration:none;color:inherit}.fbcard small{color:var(--mute)}
+.fbsess .smain{max-width:none}
+.fbt{flex:1;min-width:120px;max-width:380px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-weight:800;background:#fff}
+.fbbg{border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;font:inherit;background:#fff;flex:none}
+#fbbc.live{background:#dc2626;color:#fff;border-color:#dc2626;animation:fbp 1.6s infinite}
+@keyframes fbp{50%{opacity:.75}}
+.fbcl{display:flex;align-items:center;gap:8px;padding:6px 4px;font-weight:700;cursor:pointer}
+.gi.gfb{border-top:1px dashed var(--line);margin-top:6px;color:#5b21b6}
+.fbview{display:flex;flex-direction:column;gap:10px}.fbv canvas{width:100%;height:auto;border-radius:10px}
+@media (max-width:700px){.fbt{max-width:none}.fbhome small{display:none}}
