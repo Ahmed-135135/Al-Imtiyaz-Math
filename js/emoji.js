@@ -6,6 +6,7 @@
   /* إيموجي ← صورة (أو دالة تختار الصورة حسب الكلام الذي بعدها) */
   const after = (txt, re) => re.test(txt.slice(0, 40));
   const MAP = {
+    "🔒": E + "lock.webp", "🔐": E + "lock.webp", "🔓": E + "unlock.webp", /* v274: القفلان الجديدان */
     "⏸": M + "pause.webp",
     "✏": M + "edit.webp", "✎": M + "edit.webp",
     "🔑": M + "key.webp",

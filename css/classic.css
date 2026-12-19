@@ -1960,5 +1960,26 @@ body.sidecol .sd-th2 .sd-theme,body.sidecol .sd-th2 .chev{display:none!important
 .mymz-n2{align-self:flex-start;background:var(--uc);color:#fff;border-radius:8px;padding:0 8px;font-weight:800;font-size:.85rem}
 .mymz-l b{font-size:.95rem}.mymz-l small{color:#64748b;font-size:.78rem}.mymz-l small i{font-style:normal;color:#dc2626}
 .mymz-l .mzh-bar{height:7px;margin:6px 0 0}
+/* ===== v272: الطالب غير المنضم لفصل — المقفل باهت، ورسالة هادئة ===== */
+.glk{opacity:.5;filter:grayscale(.6);position:relative}
+.ltl.glk::after,.mzh-p.glk::after,.lvb.glk::after{content:"🔒";position:absolute;top:8px;left:10px;font-size:.95rem;filter:none}
+.ltl.c-cls{--c:#6d28d9;--cs:#ede9fe;border-style:dashed}
+.nclm{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.nclbox{background:#fff;border-radius:20px;padding:22px 20px;max-width:360px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.nclbox .ncli{font-size:2.2rem}.nclbox b{font-size:1.15rem}.nclbox p{margin:0;color:#64748b;font-size:.92rem;line-height:1.7}.nclbox .btn{width:100%;background:#16a34a;border-color:#16a34a}
+.fullbn{background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46;border-radius:14px;padding:9px 14px;margin:0 0 12px;font-size:.92rem}
+.fuon{display:inline-block;background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46;border-radius:10px;padding:4px 10px;font-size:.82rem;font-weight:700}
+.btn.fub{border-color:#6ee7b7;color:#047857}
+/* ===== v273: التصفّح دون تسجيل + وحدات «ملزمتي» مطوية ===== */
+.lxbrowse{display:block;width:100%;margin-top:10px;background:transparent;border:1.5px dashed rgba(100,116,139,.55);border-radius:14px;padding:10px;font:inherit;font-weight:700;color:#475569;cursor:pointer}
+.brbn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eff6ff;border:1.5px solid #93c5fd;color:#1e3a8a;border-radius:14px;padding:9px 12px;margin:0 0 12px;font-size:.9rem}.brbn span{flex:1;min-width:180px}
+details.mymz-u>summary{list-style:none;cursor:pointer;margin-bottom:0}details.mymz-u>summary::-webkit-details-marker{display:none}
+details.mymz-u[open]>summary{margin-bottom:10px}.mymz-ch{font-style:normal;transition:transform .2s}details.mymz-u[open] .mymz-ch{transform:rotate(180deg)}
+/* ===== v274: القفل الجديد بدل إيموجي 🔒 في الأجزاء المقفلة ===== */
+.glk::after{content:"";width:15px;height:15px;background:url(../icons/e/lock.webp) center/contain no-repeat;top:3px;left:4px}
+.ltl.glk::after,.mzh-p.glk::after,.lvb.glk::after{content:"";width:24px;height:24px;top:8px;left:8px;background:url(../icons/e/lock.webp) center/contain no-repeat}
+.glk{filter:grayscale(.5)}.ltl.glk{filter:grayscale(.6)}
+img.emo[src$="lock.webp"]{filter:none}
+.ltl.glk,.mzh-p.glk,.lvb.glk{opacity:1;filter:none}.ltl.glk>*,.mzh-p.glk>*,.lvb.glk>*{opacity:.45;filter:grayscale(.7)}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

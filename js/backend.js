@@ -198,13 +198,14 @@
     },
     async loadRemote() {
       if (B.student && B.student.viewAs) return B.vasProg || null;
+      if (B.student && B.student.browse) return null; /* v273: تصفّح بلا حساب — لا شيء على الخادم */
       if (!hasFB && sb && B.student && B.student.code && !B.student.teacher) { try { const { data, error } = await sb.rpc("get_progress", { p_code: B.student.code }); return error ? null : data || null } catch (e) { return null } }
       if (!hasFB || !B.student || B.student.teacher) return null;
       try { const s = await FB.getDoc(FB.doc(db, "progress", B.student.uid)); return s.exists() ? JSON.parse(s.data().json || "null") : null }
       catch (e) { return null }
     },
     async saveRemote(P, summary) {
-      if (!B.student || B.student.viewAs || B.student.teacher) return false;
+      if (!B.student || B.student.viewAs || B.student.teacher || B.student.browse) return false;
       if (!hasFB && sb && B.student.code) { try { const { data, error } = await sb.rpc("save_progress", { p_code: B.student.code, p_json: P }); return !error && !!(data && data.ok) } catch (e) { return false } }
       if (!hasFB || !B.student) return false;
       try {
@@ -221,7 +222,7 @@
   const OUT = "imz_outbox";
   let flushing = false;
   B.submit = function (r) {
-    if (!B.student || B.student.teacher || B.student.viewAs) return;
+    if (!B.student || B.student.teacher || B.student.viewAs || B.student.browse) return;
     const row = {
       student_name: B.student.name || "طالب",
       grade: B.student.grade || C.grade || "",
@@ -251,7 +252,7 @@
   const TOUT = "imz_tbox", ATT = SBC.attempts || "attempts";
   let tflushing = false;
   B.track = function (ev) {
-    if (!B.student || B.student.teacher || B.student.viewAs) return;
+    if (!B.student || B.student.teacher || B.student.viewAs || B.student.browse) return;
     const row = Object.assign({ code: B.student.code || "", name: B.student.name || "طالب", at: new Date().toISOString() }, ev);
     const q = LS.get(TOUT, []); q.push(row); LS.set(TOUT, q.slice(-3000));
     clearTimeout(B._tt); B._tt = setTimeout(() => B.flushTrack(), 1200);

@@ -408,6 +408,7 @@ function bnav() {
   nv.hidden = false; document.body.classList.add("hasbnav");
 }
 async function logout() {
+  if (BROWSE()) return endBrowse(0);
   if (B.student && B.student.teacher) { try { sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "teacher.html"; return }
   if (B.student && B.student.viewAs) { try { sessionStorage.removeItem("imz_vas") } catch (e) {} location.href = "teacher.html"; return }
   await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
@@ -439,7 +440,7 @@ let SIDE_COLLAPSED = false, SIDE_USER = null, SIDE_OPEN_UNITS = null, SIDE_THEME
 function avatarHtml(cls) {
   const a = P && avSrc(P.avatar);
   return a ? `<span class="av img ${cls || ""}"><img src="${a}" alt=""></span>`
-    : `<span class="av letter ${cls || ""}">${esc((B.student.name || "؟").trim().charAt(0))}</span>`;
+    : `<span class="av letter ${cls || ""}">${B.student.browse ? "👀" : esc((B.student.name || "؟").trim().charAt(0))}</span>`;
 }
 function semesterPct() { const ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons)); return ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0 }
 function lastLesson() { let n = null, t = 0; for (const k in (P.pos || {})) if ((P.pos[k].t || 0) > t && lessonOf(k)) { t = P.pos[k].t; n = k } return n }
@@ -448,8 +449,7 @@ function renderSide() {
   if (!B.student || !P) { el.hidden = true; document.body.classList.remove("hasside", "sidecol"); return }
   el.hidden = false; document.body.classList.add("hasside");
   const routeLesson = ((location.hash.match(/^#\/[lirtbq]\/(\d+\.\d+)/) || [])[1]) || null, cur = routeLesson || lastLesson();
-  if (!SIDE_OPEN_UNITS) { SIDE_OPEN_UNITS = {}; const u0 = cur ? cur.split(".")[0] : (C.units.find(x => UNITS[x.u]) || {}).u; if (u0) SIDE_OPEN_UNITS[u0] = true }
-  if (routeLesson && routeLesson !== renderSide.rl && !SIDE_OPEN_UNITS[routeLesson.split(".")[0]]) SIDE_OPEN_UNITS = { [routeLesson.split(".")[0]]: true };
+  if (!SIDE_OPEN_UNITS) SIDE_OPEN_UNITS = {}; /* v273: كل الوحدات مطوية دائماً، وتُفتح بالضغط فقط */
   renderSide.rl = routeLesson;
   const sp = semesterPct(), ic = { 4: "u4", 5: "u5", 6: "u6", 7: "u7", 8: "u8" }; for (const k in ic) ic[k] = `<img class="sdui" src="${UIMG(ic[k])}" alt="">`;
   el.innerHTML = `<div class="sd-top">
@@ -518,7 +518,8 @@ function renderLogin(err) {
       <div class="pwrap"><input id="tpass" class="codein tin" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة المرور"><button type="button" class="peye" id="peye" aria-label="إظهار كلمة المرور"><img class="eyi" src="icons/e/eye.webp" alt=""></button></div></div>
       <div class="err" id="lerr">${err ? esc(err) : ""}</div>
       <button class="btn primary block lg" id="lbtn">دخول</button>
-      ${B.hasSB ? `<div id="sreg" class="lnew2"><button type="button" class="lxreg" onclick="renderRegister()">✨ طالب جديد؟ <b>أرسل طلب تسجيل</b></button></div>
+      ${B.hasSB ? `<div id="sreg" class="lnew2"><button type="button" class="lxreg" onclick="renderRegister()">✨ طالب جديد؟ <b>أنشئ حسابك وادخل فوراً</b></button></div>
+      <button type="button" class="lxbrowse" onclick="startBrowse()">👀 تصفّح المنصة دون تسجيل</button>
       ${B.LS.get("imz_guest", null) ? `<button type="button" class="lnk lxg" id="toguest">👤 دخول الضيف من هذا الجهاز</button>` : ""}
       ` : ""}
     </form>
@@ -645,7 +646,7 @@ function renderRegister() {
       <label for="rpin2" style="margin-top:8px">أعد كتابة الرمز السري</label><input id="rpin2" class="codein tin" type="password" inputmode="numeric" dir="ltr" maxlength="8" placeholder="اكتب 4 أرقام">
       <p class="sub" style="font-size:.8rem;margin:8px 0 0">احفظ رمزك السري — ستدخل به مع رقم جوالك. رقم ولي الأمر يُستخدم لإرسال تقارير مستواك فقط.</p>
       <div class="err" id="rerr"></div>
-      <button class="btn primary block lg" id="rbtn">إرسال طلب التسجيل</button>
+      <button class="btn primary block lg" id="rbtn">✨ أنشئ حسابي وادخل</button>
       <button type="button" class="lnk" onclick="renderLogin()">لديّ حساب — العودة للدخول</button>
     </form></div>`;
   $("#rf").onsubmit = async e => {
@@ -660,13 +661,14 @@ function renderRegister() {
     b.disabled = true; b.textContent = "جارٍ الإرسال…";
     try {
       await B.register(name, ph, pa, pin);
+      try { await B.phoneLogin(ph, pin, true); try { localStorage.setItem("imz_last", JSON.stringify({ phone: B.normPhone(ph), name: B.student.name, av: null })) } catch (e) {} await startSession(); location.hash = "#/"; render(); toast("🎉 أهلاً " + esc(name.split(/\s+/)[0]) + "! تم إنشاء حسابك"); return } catch (e) {}
       view().innerHTML = `<div class="login lx"><img src="icons/icon-192.png" alt=""><h1>✅ تم إرسال طلبك</h1>
         <p class="sub" style="text-align:center;line-height:1.9">شكراً ${esc(name.split(/\s+/)[0])}! طلبك الآن عند الأستاذ للمراجعة.<br>بعد الموافقة ادخل برقم جوالك <b class="ltr">${esc(B.normPhone(ph))}</b> ورمزك السري.</p>
         <button class="btn primary block lg" onclick="renderLogin()">العودة لصفحة الدخول</button></div>`;
     } catch (x) {
       er.textContent = { exists: "هذا الرقم مسجّل ومقبول مسبقاً — ادخل برقمك ورمزك.", suspended: "هذا الحساب موقوف. تواصل مع الأستاذ.", same: "رقم ولي الأمر يجب أن يختلف عن رقمك.", invalid: "تأكد من البيانات المدخلة.",
         full: "طلبات التسجيل كثيرة الآن. تواصل مع الأستاذ.", offline: "لا يوجد اتصال بالإنترنت.", server: "تعذّر الاتصال بالخادم. هل أعدّ الأستاذ التسجيل؟" }[x.message] || "تعذّر إرسال الطلب.";
-      b.disabled = false; b.textContent = "إرسال طلب التسجيل";
+      b.disabled = false; b.textContent = "✨ أنشئ حسابي وادخل";
     }
   };
 }
@@ -679,7 +681,7 @@ async function startSession() { await UREADY; if (!B.student.viewAs) setTimeout(
   if (B.student.viewAs) { if (!P.avatar && B.student.avatar) P.avatar = B.student.avatar; vasBar() }
   else if (remote && local && JSON.stringify(remote).length !== JSON.stringify(P).length) { dirty = true; setTimeout(() => sync(true), 4000) } /* دمج جهازين: نرفع النسخة المدمجة */
   else if (!remote && local) { dirty = true; setTimeout(() => sync(true), 4000) } /* أول رفع للتقدّم */
-  if (asgOK()) mycFetch(true).then(() => { renderSideClass(); mycCard() }), mycLoop();
+  if (asgOK()) { const k0 = String(NCL()) + inClass(); mycFetch(true).then(() => { renderSideClass(); mycCard(); accInfo(); if (String(NCL()) + inClass() !== k0 && B.student) render() }), mycLoop() }
 }
 
 function homeContinue() {
@@ -723,7 +725,7 @@ function lvLoad(force) {
 async function lvFill(n) {
   const el = $("#lvid"); if (!el) return; const V0 = await lvLoad(); const el2 = $("#lvid"); if (!el2 || curLesson !== n) return;
   const links = (V0[n] || []).filter(x => x && x.u), TM = TMODE();
-  let h = links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb" onclick="A.lvOpen('${n}',${k})"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "";
+  let h = links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb ${lockedL(n) ? "glk" : ""}" onclick="${lockedL(n) ? "A.ncl()" : `A.lvOpen('${n}',${k})`}"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "";
   if (TM) h += `<details class="lved"><summary>🎬 فيديوهات الدرس (${links.length}) <span class="lvedit">✏️ ${links.length ? "تعديل" : "إضافة"}</span> <small>· يظهر لك فقط</small></summary>
       <p class="small">ضع كل رابط في سطر. ويمكنك كتابة عنوان قبله ثم علامة | مثل: <b dir="ltr">الحصة الأولى | https://t.me/c/123/45</b></p>
       <textarea id="lvta" dir="ltr" rows="4" placeholder="https://t.me/...">${esc(links.map(x => (x.t ? x.t + " | " : "") + x.u).join("\n"))}</textarea>
@@ -748,7 +750,7 @@ async function renderMyMz() {
     const tiles = L0.map(([n, t]) => { const o = mzOrder(U.lessons[n]), r = o.filter(id => mzState(n, id) === "right").length, w = o.filter(id => mzState(n, id) === "wrong").length, pc = o.length ? Math.round(100 * r / o.length) : 0; ur += r; ut += o.length;
       return `<a class="mymz-l ${pc >= 100 ? "full" : ""} ${n === ml ? "cur" : ""}" href="#/l/${n}"><span class="mymz-n2">${n}</span><b>${esc(t)}</b><small>حللت ${r} من ${o.length}${w ? ` · <i>${w} خطأ</i>` : ""}</small><span class="mzh-bar"><i style="width:${pc}%"></i></span></a>` }).join("");
     const upc = ut ? Math.round(100 * ur / ut) : 0;
-    h += `<div class="mymz-u" style="--uc:${col}"><div class="mymz-uh"><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small><em>${upc}%</em></div><div class="mymz-g">${tiles}</div></div>` });
+    h += `<details class="mymz-u" style="--uc:${col}"><summary class="mymz-uh"><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small><em>${upc}%</em><i class="mymz-ch">▾</i></summary><div class="mymz-g">${tiles}</div></details>` });
   view().innerHTML = h; setLast("ملزمتي");
 }
 function mzHomeCard() { if (TMODE() || !inClass()) return ""; const ml = myMzLesson(), last = ml && P.mzl[ml];
@@ -760,7 +762,7 @@ function renderHome() {
   curLesson = null; setBar(C.appName, "");
   const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
-  view().innerHTML = teacherBanner() + guestBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
+  view().innerHTML = teacherBanner() + guestBanner() + browseBanner() + fullBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
       <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])}</b><small>${esc(C.grade)}</small></div>
       ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
     <div id="mission">${missionHtml(null, [])}</div>${mzHomeCard()}
@@ -988,17 +990,17 @@ function renderLesson(n, tab, pg, qid) {
     const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : -1, col = UCV(u);
     const nx = firstUnmastered(n), nxd = nx && L.ideas[nx - 1], pct = lessonPct(n);
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
-    const cls = (inClass() || TMODE()) && !!L.mz;
+    const cls = (inClass() || TMODE()) && !!L.mz, LK = lockedL(n), tH = i => LK ? `#/i/${n}/${i}` : `#/t/${n}/${i}/0`;
     const tl = (c, href, ico, title, sub, wide) => `<button class="ltl ${c} ${wide ? "wide" : ""}" onclick="location.hash='${href}'"><span class="lti2">${LIC[ico]}</span><span class="ltx2"><b>${title}</b><small>${sub}</small></span>${wide ? `<em class="ltg2">‹</em>` : ""}</button>`;
     const stList = () => `<div class="stlist" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
         const here = si === (cst < 0 ? 0 : cst), dn = t && g >= t;
         if (st.ideas.length === 1) { const i = st.ideas[0], d = L.ideas[i - 1], m = ideaMastery(n, i), qb = quizBest(n + "|i" + i), vid = videoFor(n, "ideas", i);
-          return `<div class="strow st1 ${here ? "here" : ""} ${dn ? "done" : ""}"><button class="strh" onclick="location.hash='#/t/${n}/${i}/0'"><span class="stn">${dn ? "✓" : si + 1}</span><span class="stx"><b>${esc(st.t === d.n ? d.n : st.t)}${here ? ` <em class="sthere">أنت هنا</em>` : ""}</b><small>${st.t !== d.n ? "💡 " + esc(d.n) + " · " : ""}${g} من ${t}${vid ? " · ▶️" : ""}</small><span class="ltp"><i style="width:${p2}%"></i></span></span></button>
+          return `<div class="strow st1 ${here ? "here" : ""} ${dn ? "done" : ""}"><button class="strh" onclick="location.hash='${tH(i)}'"><span class="stn">${dn ? "✓" : si + 1}</span><span class="stx"><b>${esc(st.t === d.n ? d.n : st.t)}${here ? ` <em class="sthere">أنت هنا</em>` : ""}</b><small>${st.t !== d.n ? "💡 " + esc(d.n) + " · " : ""}${g} من ${t}${vid ? " · ▶️" : ""}</small><span class="ltp"><i style="width:${p2}%"></i></span></span></button>
             <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }
         let r = `<div class="strow ${si === sel ? "on" : ""} ${here ? "here" : ""} ${dn ? "done" : ""}"><button class="strh" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-expanded="${si === sel}"><span class="stn">${dn ? "✓" : si + 1}</span><span class="stx"><b>${esc(st.t)}${here ? ` <em class="sthere">أنت هنا</em>` : ""}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><em class="stchev">${si === sel ? "▴" : "▾"}</em></button></div>`;
         if (si === sel) r += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
           let g2 = 0, t2 = 0; for (const k in m.per) if (k !== "q") { g2 += m.per[k][0]; t2 += m.per[k][1] } const p3 = t2 ? Math.round(100 * g2 / t2) : 0, qb = quizBest(n + "|i" + i);
-          return `<div class="itile ${i === ci ? "now" : ""} ${m.got >= m.need ? "done" : ""}"><button class="itn" onclick="location.hash='#/t/${n}/${i}/0'"><span class="inum">${i}</span><b>${esc(d.n)}</b>${vid ? `<span class="vi">▶️</span>` : ""}</button>
+          return `<div class="itile ${i === ci ? "now" : ""} ${m.got >= m.need ? "done" : ""}"><button class="itn" onclick="location.hash='${tH(i)}'"><span class="inum">${i}</span><b>${esc(d.n)}</b>${vid ? `<span class="vi">▶️</span>` : ""}</button>
             <span class="ltp"><i style="width:${p3}%"></i></span>
             <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g2}/${t2}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("") + `</div>`;
         return r }).join("")}</div>`;
@@ -1008,7 +1010,7 @@ function renderLesson(n, tab, pg, qid) {
     const tBk = L.book ? tl("c-bk", "#/l/" + n + "/book", "b", "الكتاب المدرسي", bo.length + " تمريناً · حللت " + bRight) : "";
     const sec = (k, t, c) => `<div class="lsec3 ${c || ""}"><span class="lsn">${k}</span>${t}</div>`;
     h = `<div class="lh2 ${cls ? "slim" : ""}" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
-        ${cls ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>`;
+        ${cls || LK ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>`;
     if (cls) {
       h += mzHero(n, col) + sec("②", "بعد الملزمة: تدرّب واختبر نفسك") + `<div class="ltl-g">${tTr}${tTs}${tXp}${tBk}</div>`;
       h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary>${LIC.s}<span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;
@@ -1017,6 +1019,7 @@ function renderLesson(n, tab, pg, qid) {
       h += sec("①", "مراحل الدرس") + stList();
       if (L.mz || L.book) h += sec("②", "تدرّب أكثر") + `<div class="ltl-g">${L.mz ? tl("c-mz", "#/l/" + n + "/mz", "m", "الملزمة", mo.length + " سؤالاً · حللت " + mRight) : ""}${tBk}</div>`;
       h += sec(L.mz || L.book ? "③" : "②", "اختبر نفسك في الدرس") + `<div class="ltl-g">${tTr}${tTs}${tXp}</div>`;
+      if (NOTCLS() || BROWSE()) h += sec(L.mz || L.book ? "④" : "③", "مع الأستاذ في الفصل") + `<div class="ltl-g">${["w|شرح الأستاذ|شرح أسئلة الملزمة على السبورة", "m|واجب الملزمة|يتابع الأستاذ إنجازك", "x|الاختبار السريع|على صفحات الملزمة بعد الحصة", "v|الحصة المباشرة|مع الأستاذ وزملائك"].map(x => { const [ic, t, sub] = x.split("|"); return `<button class="ltl c-cls glk" onclick="A.ncl()"><span class="lti2">${LIC[ic]}</span><span class="ltx2"><b>${t}</b><small>${sub}</small></span></button>` }).join("")}</div>`;
     }
     setLast("الدرس " + n + ": التدريبات");
     view().innerHTML = h; math(view()); return;
@@ -1486,6 +1489,7 @@ window.A = {
     try { const c = B.teacherClient && B.teacherClient(); if (c) await c.auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
+  ncl() { nclModal() },
   lvOpen(n, k) { const x = ((LV || {})[n] || [])[k]; if (!x) return; P.vid["lv|" + n + "|" + k] = (P.vid["lv|" + n + "|" + k] || 0) + 1; saveP();
     const id = /youtu/i.test(x.u) ? ytId(x.u) : ""; if (id) openVideo(id, x.t || "شرح الدرس " + n, "lv|" + n); else window.open(x.u, "_blank", "noopener") },
   async lvSave(n) { const ta = $("#lvta"); if (!ta) return; const c = B.teacherClient && B.teacherClient(); if (!c) return toast("سجّل دخولك كمعلم أولاً");
@@ -2366,6 +2370,56 @@ function guestOK(h) {
     }
   } catch (e) { return false }
 }
+/* ---------- v272: الطالب المسجّل غير المنضم لفصل — الدرسان الأولان من كل وحدة كاملان، وفي باقي الدروس شرح الأفكار والكتاب ---------- */
+const UFREE = n => { const u = +String(n).split(".")[0], cu = (C.units || []).find(x => +x.u === u); return !cu || cu.lessons.slice(0, 2).some(l => l[0] === n) };
+function accInfo() { if (MYC.d) { const o = { f: MYC.d.full_until || null, k: MYC.d.kind || null }; lsSet("acc", JSON.stringify(o)); return o } try { return JSON.parse(lsGet("acc") || "null") || {} } catch (e) { return {} } }
+const fullUntil = () => { const f = accInfo().f; return f && new Date(f).getTime() > Date.now() ? f : null };
+const NOTCLS = () => asgOK() && !inClass() && !(!MYC.d && lsGet("incls") === null);
+const NCL = () => NOTCLS() && !fullUntil() && accInfo().k !== "gift";
+const BROWSE = () => !!(B.student && B.student.browse);
+const UFREE1 = n => { const u = +String(n).split(".")[0], cu = (C.units || []).find(x => +x.u === u); return !cu || cu.lessons[0][0] === n };
+const LOCKM = () => BROWSE() || NCL();
+const lockedL = n => LOCKM() && !!lessonOf(n) && !(BROWSE() ? UFREE1(n) : UFREE(n));
+async function startBrowse() { B.student = { uid: "browse", code: "browse", name: "زائر", browse: 1 }; try { sessionStorage.setItem("imz_session", JSON.stringify(B.student)) } catch (e) {} await startSession(); location.hash = "#/"; render() }
+window.startBrowse = startBrowse;
+async function endBrowse(reg) { { const m = document.getElementById("nclm"); if (m) m.remove() } try { localStorage.removeItem("imz_progress_browse") } catch (e) {} await B.logout(); P = null; try { history.replaceState(null, "", location.pathname + location.search + "#/") } catch (e) {} renderSide(); bnav(); if (reg) renderRegister(); else render() }
+window.endBrowse = endBrowse;
+function browseBanner() { return BROWSE() ? `<div class="brbn"><span>👀 أنت تتصفح المنصة — الدرس الأول من كل وحدة مفتوح، وتقدّمك لا يُحفظ.</span><button class="btn sm primary" onclick="endBrowse(1)">✨ أنشئ حسابك</button></div>` : "" }
+function nclOK(h) {
+  switch (h[0]) {
+    case "t": case "q": case "m": case "r": case "xl": return !lockedL(h[1]);
+    case "lt": return /^\d+\.\d+$/.test(h[1] || "") ? !lockedL(h[1]) : false;
+    case "l": return !(h[2] === "mz" && lockedL(h[1]));
+    case "x": { if (!h[2]) return true; const U = UNITS[+h[1]], q = U && U.exams && (U.exams.q || []).find(x => String(x.id) === String(h[2])); return !(q && q.l && lockedL(q.l)) }
+    case "xp": return false;
+    default: return true;
+  }
+}
+const nclWA = () => `https://wa.me/${TPHONE}?text=${encodeURIComponent("السلام عليكم أستاذ أحمد، أنا " + ((B.student && B.student.name) || "") + ". أرغب في الانضمام لأحد الفصول.")}`;
+function nclModal() {
+  if (BROWSE()) return browseModal();
+  let m = document.getElementById("nclm"); if (m) m.remove();
+  m = document.createElement("div"); m.id = "nclm"; m.className = "nclm"; m.onclick = e => { if (e.target === m) m.remove() };
+  m.innerHTML = `<div class="nclbox"><div class="ncli">🔒</div><b>أنت غير منضم لأحد الفصول</b><p>هذا الجزء لطلاب الفصول. الدرسان الأولان من كل وحدة مفتوحان لك كاملين، وفي باقي الدروس: شرح الأفكار والكتاب المدرسي.</p>
+    <a class="btn primary lg" href="${nclWA()}" target="_blank" rel="noopener">💬 للانضمام</a><button class="lnk" onclick="document.getElementById('nclm').remove()">إغلاق</button></div>`;
+  document.body.appendChild(m);
+}
+function browseModal() {
+  let m = document.getElementById("nclm"); if (m) m.remove();
+  m = document.createElement("div"); m.id = "nclm"; m.className = "nclm"; m.onclick = e => { if (e.target === m) m.remove() };
+  m.innerHTML = `<div class="nclbox"><div class="ncli">✨</div><b>أنشئ حسابك لتكمل</b><p>أنت تتصفح المنصة دون حساب. أنشئ حسابك مجاناً وادخل فوراً: يُفتح لك الدرسان الأولان من كل وحدة كاملين، وشرح الأفكار والكتاب في كل الدروس، ويُحفظ تقدّمك.</p>
+    <button class="btn primary lg" onclick="endBrowse(1)">✨ أنشئ حسابك</button><button class="lnk" onclick="document.getElementById('nclm').remove()">إغلاق</button></div>`;
+  document.body.appendChild(m);
+}
+function renderNclLock() {
+  if (BROWSE()) { curLesson = null; setBar("أنشئ حسابك لتكمل", "#/"); view().innerHTML = `<div class="card glocked"><div class="gl-ic">✨</div><h1 class="pt">أنشئ حسابك لتكمل</h1><p>أنت تتصفح المنصة دون حساب. أنشئ حسابك مجاناً وادخل فوراً ليُفتح لك المزيد ويُحفظ تقدّمك.</p><div class="pp-act"><button class="btn primary lg" onclick="endBrowse(1)">✨ أنشئ حسابك</button><button class="btn lg" onclick="history.length > 1 ? history.back() : (location.hash = '#/')">‹ رجوع</button></div></div>`; return }
+  curLesson = null; setBar("أنت غير منضم لأحد الفصول", "#/");
+  view().innerHTML = `<div class="card glocked"><div class="gl-ic">🔒</div><h1 class="pt">أنت غير منضم لأحد الفصول</h1>
+    <p>هذا الجزء لطلاب الفصول. الدرسان الأولان من كل وحدة مفتوحان لك كاملين، وفي باقي الدروس: شرح الأفكار والكتاب المدرسي.</p>
+    <div class="pp-act"><a class="btn primary lg" href="${nclWA()}" target="_blank" rel="noopener">💬 للانضمام</a><button class="btn lg" onclick="history.length > 1 ? history.back() : (location.hash = '#/')">‹ رجوع</button></div></div>`;
+}
+document.addEventListener("click", e => { if (!LOCKM()) return; const t = e.target.closest && e.target.closest("#view .glk, #side .glk"); if (!t) return; e.preventDefault(); e.stopPropagation(); nclModal() }, true);
+function fullBanner() { const f = NOTCLS() && accInfo().k !== "gift" && fullUntil(); if (!f) return ""; let d = ""; try { d = new Date(f).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" }) } catch (e) {} return `<div class="fullbn">🔓 لديك وصول كامل للمنصة حتى <b>${d}</b></div>` }
 function renderLocked() {
   curLesson = null; setBar("غير متاح للضيف", "#/");
   view().innerHTML = `<div class="card glocked"><div class="gl-ic">🔒</div><h1 class="pt">هذا الجزء غير متاح في حساب الضيف</h1>
@@ -2375,10 +2429,10 @@ function renderLocked() {
 function guestBanner() { return GUEST() ? `<div class="gbanner">👤 <span>حساب ضيف — <b>ثلث المحتوى متاح</b>، والأجزاء المقفلة عليها 🔒</span></div>` : "" }
 /* علامة 🔒 على كل زر أو رابط يقود إلى جزء غير متاح للضيف */
 function markLocks() {
-  if (!GUEST()) return;
+  const G = GUEST(), N = !G && LOCKM(); if (!G && !N) return;
   view().querySelectorAll("[onclick],a[href^='#/']").forEach(el => {
     const src = el.getAttribute("onclick") || el.getAttribute("href") || "", m = src.match(/#\/[^'"`)\s]*/); if (!m) return;
-    const ok = guestOK(m[0].slice(2).split("/")); el.classList.toggle("glk", !ok);
+    const hh = m[0].slice(2).split("/"), ok = G ? guestOK(hh) : nclOK(hh); el.classList.toggle("glk", !ok);
   });
 }
 new MutationObserver(() => { clearTimeout(markLocks._t); markLocks._t = setTimeout(markLocks, 30) }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
@@ -2396,6 +2450,7 @@ function render() {
   { const cu0 = /^(u|l|i|t|q|b|m|mz|lt)$/.test(h[0]) && h[1] ? String(h[1]).split(".")[0] : h[0] === "x" || h[0] === "p" ? h[1] : null;
     if (cu0 && UC[+cu0]) document.body.style.setProperty("--cu", UCV(cu0)); else document.body.style.removeProperty("--cu") }
   if (GUEST() && !guestOK(h)) return renderLocked();
+  if (!GUEST() && LOCKM() && !nclOK(h)) return renderNclLock();
   try {
     switch (h[0]) {
       case "u": return renderUnit(+h[1]);

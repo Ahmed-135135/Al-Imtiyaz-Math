@@ -25,17 +25,21 @@
   /* تبديل الصفة: 🎓 طالب مسجّل · 🎁 هدية · 👤 ضيف — الحالية مضاءة */
   const KN = { student: "🎓 طالب", gift: "🎁 هدية", guest: "👤 ضيف" };
   const KNH = { student: "🎓 طالب", gift: '<img class="emi" src="icons/e/gift.webp" alt=""> هدية', guest: '<img class="emi" src="icons/e/guest.webp" alt=""> ضيف' };
-  const kseg = (s, K) => `<span class="kseg" title="غيّر الصفة">${["student", "gift", "guest"].map(k => `<button class="${k === K ? "on k-" + k : ""}" data-a="k:${k}" data-c="${s.code}" ${k === K ? "disabled" : ""}>${KNH[k]}</button>`).join("")}</span>`;
+  const kseg = (s, K) => `<span class="kseg" title="غيّر الصفة">${["student", "gift"].concat(K === "guest" ? ["guest"] : []).map(k => `<button class="${k === K ? "on k-" + k : ""}" data-a="k:${k}" data-c="${s.code}" ${k === K ? "disabled" : ""}>${KNH[k]}</button>`).join("")}</span>`;
   const avI = st => st && /^p[1-9]$/.test(st.avatar || "") ? `<img class="stav" src="icons/av/${st.avatar.slice(1)}.webp" alt="">` : "";
+  /* v272: وصول كامل مؤقت (شهر قابل للتجديد) لطالب خارج الفصول */
+  const fuOn = s => s.full_until && new Date(s.full_until).getTime() > Date.now();
+  const fuBtn = s => s.kind === "gift" ? "" : fuOn(s) ? `<span class="fuon">🔓 وصول كامل حتى ${fmt(s.full_until)}</span><button class="btn" data-a="fu" data-c="${s.code}" title="يمدّ شهراً من تاريخ الانتهاء">🔄 تجديد شهر</button><button class="btn" data-a="nofu" data-c="${s.code}">إلغاء الوصول</button>`
+    : `<button class="btn fub" data-a="fu" data-c="${s.code}" title="المنصة كاملة لمدة شهر دون الانضمام لفصل — يُقفل تلقائياً بعده">🔓 وصول كامل شهر</button>`;
   function row(s) {
     const [t, c] = ST[s.status] || [s.status, "na"];
     const K = kindOf(s);
-    if (K === "guest") { const ga = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول الضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button>`
-        : s.status === "approved" ? `${kseg(s, "guest")}<button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
+    if (K === "guest") { const ga = s.status === "pending" ? `<button class="btn primary" data-a="ok" data-c="${s.code}">✅ قبول الضيف</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`
+        : s.status === "approved" ? `${kseg(s, "guest")}<button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>` : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
       return `<tr><td>${KIC.guest}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td><td class="small">—</td><td class="small">—</td>
         <td class="small">${fmt(s.status === "approved" && s.approved_at ? s.approved_at : s.created_at)}</td><td><span class="sc ${c}">${t}</span></td><td><div class="acts">${ga}</div></td></tr>` }
-    const acts = s.status === "pending" ? `<span class="kacc"><button class="btn primary" data-a="ok" data-c="${s.code}" title="المنصة كاملة + تقارير ولي الأمر">🎓 طالب مسجّل</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="المنصة كاملة بدون تواصل مع ولي الأمر"><img class="emi" src="icons/e/gift.webp" alt=""> هدية</button><button class="btn kgu" data-a="asguest" data-c="${s.code}" title="ثلث المحتوى واختبار نهائي واحد من كل فصل"><img class="emi" src="icons/e/guest.webp" alt=""> ضيف</button><button class="btn" data-a="no" data-c="${s.code}">❌ رفض</button></span>`
-      : s.status === "approved" ? `${kseg(s, K)}<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a><a class="btn vasb" target="_blank" rel="noopener" href="index.html?as=${encodeURIComponent(s.code)}" title="افتح المنصة كما يراها هذا الطالب — للعرض فقط">👁 كأنك هو</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="stop" data-c="${s.code}">⛔ إيقاف</button>`
+    const acts = s.status === "pending" ? `<span class="kacc"><button class="btn primary" data-a="ok" data-c="${s.code}" title="المنصة كاملة + تقارير ولي الأمر">🎓 طالب مسجّل</button><button class="btn gift" data-a="gift" data-c="${s.code}" title="المنصة كاملة بدون تواصل مع ولي الأمر"><img class="emi" src="icons/e/gift.webp" alt=""> هدية</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button></span>`
+      : s.status === "approved" ? `${kseg(s, K)}<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(s.phone, welcome(s)))}">🟢 إبلاغ الطالب</a>${fuBtn(s)}<a class="btn vasb" target="_blank" rel="noopener" href="index.html?as=${encodeURIComponent(s.code)}" title="افتح المنصة كما يراها هذا الطالب — للعرض فقط">👁 كأنك هو</a><button class="btn" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="ed" data-c="${s.code}">✏️ تعديل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`
       : `<button class="btn" data-a="ok" data-c="${s.code}">✅ تفعيل</button><button class="btn" data-a="del" data-c="${s.code}">🗑 حذف</button>`;
     return `<tr><td>${avI(s)}${KIC[K]}<b>${esc(s.name)}</b><div class="small ltr">${esc(s.code)}</div></td>
       <td class="ltr"><a href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">${esc(s.phone)}</a></td>
@@ -79,13 +83,13 @@
         <td><div class="acts"><button class="btn primary" data-a="pin" data-c="${s.code}">🔑 رمز جديد</button><button class="btn" data-a="nor" data-c="${s.code}">تجاهل</button></div></td></tr>`).join("")}</tbody></table></div></div>` : ""}
     <div class="card ${pend.length ? "pendc" : ""}"><div class="trow"><h1 class="pt" style="margin:0">🆕 طلبات التسجيل ${pend.length ? `<span class="badge">${pend.length}</span>` : ""}</h1><span class="tsp"></span>
       ${pend.length > 1 ? `<button class="btn primary" id="okall">✅ قبول الكل (${pend.length})</button>` : ""}<button class="btn" id="srf">↻ تحديث</button></div>
-      <p class="small">الطالب يسجّل باسمه ورقم جواله ورقم ولي أمره ورمز سري يختاره، ولا يدخل المنصة حتى تقبله هنا.</p>
+      <p class="small">الطالب يسجّل باسمه ورقم جواله ورقم ولي أمره ورمز سري يختاره، ويدخل فوراً كطالب خارج الفصول. هنا تظهر فقط الطلبات القديمة التي كانت بانتظار الموافقة.</p>
       ${pend.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${pend.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا توجد طلبات جديدة.</p>`}
       <p class="small">رابط التسجيل الذي ترسله للطلاب: <a class="ltr" href="${esc(site())}" target="_blank">${esc(site())}</a> ← «سجّل الآن»</p></div>
     <div class="card"><div class="trow"><h2 class="pt" style="margin:0;font-size:1.1rem">✅ المقبولون (${L.filter(s => s.status === "approved").length})</h2><span class="kcount">${["student", "gift", "guest"].map(k => `${KIC[k]} ${L.filter(s => s.status === "approved" && kindOf(s) === k).length}`).join(" · ")}</span><span class="tsp"></span>
       <input class="inp" id="sq" placeholder="🔎 بحث بالاسم أو الرقم" value="${esc(q)}" style="width:auto;min-width:200px"></div>
       ${app.length ? `<div style="overflow-x:auto"><table class="tbl">${head}<tbody>${app.map(row).join("")}</tbody></table></div>` : `<p class="empty">لا يوجد طلاب مقبولون${q ? " بهذا البحث" : " بعد"}.</p>`}</div>
-    ${other.length ? `<details class="card"><summary><b>⛔ الموقوفون والمرفوضون (${other.length})</b></summary><div style="overflow-x:auto"><table class="tbl">${head}<tbody>${other.map(row).join("")}</tbody></table></div></details>` : ""}`;
+    ${other.length ? `<details class="card"><summary><b>🗑 حسابات قديمة موقوفة أو مرفوضة (${other.length}) — احذفها</b></summary><div style="overflow-x:auto"><table class="tbl">${head}<tbody>${other.map(row).join("")}</tbody></table></div></details>` : ""}`;
     $("#srf").onclick = () => { note = ""; load() };
     $("#sq").oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); const i = $("#sq"); i.focus(); i.setSelectionRange(p, p) };
     if ($("#okall")) $("#okall").onclick = async () => { if (!confirm("قبول كل الطلبات (" + pend.length + ")؟")) return; for (const s of pend) await approve(s, true); note = "✅ تم قبول " + pend.length + " طلاب. أبلغهم من زر «🟢 إبلاغ الطالب»."; load() };
@@ -112,6 +116,10 @@
     if (!s) return; btn.disabled = true;
     const upd = async (o, msg) => { const { error } = await sb.from("students").update(o).eq("code", s.code); if (error) alert(error.message); else note = msg; load() };
     if (a === "nor") return upd({ reset_req: null }, "تم تجاهل طلب " + esc(s.name) + ".");
+    if (a === "fu" || a === "nofu") { const base = a === "fu" && fuOn(s) ? new Date(s.full_until).getTime() : Date.now(), until = a === "fu" ? new Date(base + 30 * 864e5).toISOString() : null;
+      const { error } = await sb.from("students").update({ full_until: until }).eq("code", s.code);
+      if (error) { alert(/full_until/.test(error.message) ? "نفّذ ملف supabase_v272.sql في Supabase أولاً." : error.message); btn.disabled = false; return }
+      note = a === "fu" ? `🔓 <b>${esc(s.name)}</b> لديه وصول كامل للمنصة حتى ${fmt(until)}.` : `أُلغي الوصول الكامل لـ <b>${esc(s.name)}</b>.`; return load() }
     if (a === "ok") { if (await approve(s)) load(); else btn.disabled = false; return }
     if (a === "gift") { if (await approve(s, false, true)) load(); else btn.disabled = false; return }
     if (a === "asguest") { if (await approve(s, false, false, "guest")) load(); else btn.disabled = false; return }
