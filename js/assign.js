@@ -144,7 +144,7 @@
     const out = [];
     for (const n of lessons) { const L = lessonOf(n); if (!L) continue;
       for (const k in (L.mcq || {})) (L.mcq[k] || []).forEach((x, j) => { const res = j % 4 === 2; if ((res || withPrac) && okF(x)) out.push({ qid: n + "|" + k + "|" + x.id, n, k: +k, res, src: "plat" }) });
-      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.ck && q.ck.o && okF(q)) out.push({ qid: n + "|M|mz:" + id, n, k: +q.idea || 0, res: false, src: "mz" }) }));
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && !q.xsrc && q.ck && q.ck.o && okF(q)) out.push({ qid: n + "|M|mz:" + id, n, k: +q.idea || 0, res: false, src: "mz" }) }));
       const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && x.o && x.a != null) out.push({ qid: n + "|M|px:" + x.id, n, k: 0, res: true, src: "px" }) }) }
     const seen = new Set(); return out.filter(x => !seen.has(x.qid) && seen.add(x.qid));
   }
@@ -152,7 +152,7 @@
   function ebank(lessons) {
     const out = [];
     for (const n of lessons) { const L = lessonOf(n); if (!L) continue; const seen = new Set();
-      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && q.q && !seen.has(id) && okF(q)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true, src: "mz" }) } }));
+      ((L.mz && L.mz.g) || []).forEach(G => (G.ids || []).forEach(id => { const q = L.mz.q[id]; if (q && !q.xsrc && q.q && !seen.has(id) && okF(q)) { seen.add(id); out.push({ qid: n + "|E|mz:" + id, n, k: +q.idea || 0, res: true, src: "mz" }) } }));
       Object.keys((L.book && L.book.q) || {}).forEach(id => { const q = L.book.q[id]; if (q && q.q && okF(q)) out.push({ qid: n + "|E|bk:" + id, n, k: +q.idea || 0, res: false, src: "bk" }) });
       const U = unitOf(n); ((U && U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && !x.o) out.push({ qid: n + "|E|px:" + x.id, n, k: 0, res: false, src: "px" }) });
       (L.ideas || []).forEach((I, ii) => (I.ex || []).filter(okF).forEach(x => out.push({ qid: n + "|E|ex:" + (ii + 1) + ":" + x.id, n, k: ii + 1, res: false, src: "plat" }))) }

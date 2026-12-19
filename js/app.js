@@ -215,7 +215,7 @@ function lessonPct(n) {
   let tot = 0, got = 0;
   if (L.ideas) L.ideas.forEach((d, i) => { tot++; const m = ideaMastery(n, i + 1); got += m.need ? m.got / m.need : 0 });
   if (L.book) for (const id in L.book.q) { tot++; const s = bookState(n, id); got += s === "right" ? 1 : s ? .6 : 0 }
-  if (L.mz) for (const id in L.mz.q) { tot++; const s = mzState(n, id); got += s === "right" ? 1 : s ? .6 : 0 }
+  if (L.mz) for (const id in L.mz.q) { if (L.mz.q[id].hid) continue; tot++; const s = mzState(n, id); got += s === "right" ? 1 : s ? .6 : 0 }
   return tot ? Math.round(100 * got / tot) : 0;
 }
 function summary() {

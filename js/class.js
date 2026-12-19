@@ -215,7 +215,7 @@
     }
     /* ===================== v270: واجب الملزمة للفصل ===================== */
     const HW = { n: null, pages: new Set(), cls: new Set() };
-    const mzPagesOf = L => { const M = {}; Object.values((L && L.mz && L.mz.q) || {}).forEach(q => { const p = +q.pg; if (p) M[p] = (M[p] || 0) + 1 }); return Object.keys(M).map(Number).sort((a, b) => a - b).map(p => [p, M[p]]) };
+    const mzPagesOf = L => { const M = {}; Object.values((L && L.mz && L.mz.q) || {}).forEach(q => { const p = +q.pg; if (p && !q.hid) M[p] = (M[p] || 0) + 1 }); return Object.keys(M).map(Number).sort((a, b) => a - b).map(p => [p, M[p]]) };
     async function hwPage(n, cid) {
       const ML = []; for (const cu of UNITS_C) { let U = null; try { U = await loadUnit(cu.u) } catch (e) {} cu.lessons.forEach(([k, t]) => { const L = U && U.lessons[k]; if (L && L.mz && mzPagesOf(L).length) ML.push([k, t]) }) }
       if (!n || !ML.some(x => x[0] === n)) n = (ML[0] || [])[0];
@@ -249,7 +249,7 @@
     async function hwStat(id) {
       const x = (HW.rows || []).find(k => k.id === id), el = $("#hws" + id); if (!x || !el) return; if (el.innerHTML) { el.innerHTML = ""; return }
       el.innerHTML = `<p class="small">جارٍ الحساب…</p>`;
-      const L = await lesson(x.lesson), pages = (x.pages || []).map(Number), ids = Object.keys((L && L.mz && L.mz.q) || {}).filter(k => pages.includes(+L.mz.q[k].pg));
+      const L = await lesson(x.lesson), pages = (x.pages || []).map(Number), ids = Object.keys((L && L.mz && L.mz.q) || {}).filter(k => pages.includes(+L.mz.q[k].pg) && !L.mz.q[k].hid);
       const M = memOf(x.class_id); if (!M.length) { el.innerHTML = `<p class="small">لا يوجد طلاب في هذا الفصل.</p>`; return }
       const r = await db().from("student_progress").select("code,json").in("code", M.map(s => s.code)); const PJ = {}; (r.data || []).forEach(k => { let j = k.json; if (typeof j === "string") try { j = JSON.parse(j) } catch (e) { j = null } PJ[k.code] = j });
       const rows = M.map(s => { const a = (PJ[s.code] && PJ[s.code].att) || {}; let ok = 0, wr = 0; ids.forEach(q => { const t = a[x.lesson + "|m|" + q]; if (t && t.r === 1) ok++; else if (t && t.r === 0) wr++ }); return { s, ok, wr } }).sort((a, b) => b.ok - a.ok);
