@@ -488,3 +488,15 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .hwtb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
 .hwst1{display:flex;justify-content:space-between;gap:6px;border-radius:10px;padding:6px 10px;border:1.5px solid var(--line)}
 .hwst1.ok{background:#dcfce7;border-color:#86efac}.hwst1.mid{background:#fef9c3;border-color:#fde047}.hwst1.no{background:#fee2e2;border-color:#fca5a5}.hwst1 i{font-style:normal;color:#b91c1c}
+/* ===== v271: الحصة بصفحات الملزمة ===== */
+.gpg{border:1.5px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:6px}
+.gpg.on{border-color:var(--p);background:var(--ps)}
+.gpg>b{display:block;font-size:.9rem;color:var(--p);margin-bottom:4px}
+.gpq{display:flex;flex-wrap:wrap;gap:4px}
+.gpq button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:2px 8px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;color:var(--ink)}
+.gpq button.done{background:#dcfce7;border-color:#86efac}
+.gpq button.cur{background:var(--p);border-color:var(--p);color:#fff}
+.qc small{font-weight:500;opacity:.7;font-size:.72rem}
+.hwqz{margin-top:14px;border:2px dashed #fdba74;background:#fff7ed;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.hwqz b{color:#c2410c}.hwqz small{color:var(--mute)}
+.hwqr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:6px}.hwqr input{width:64px;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit}

@@ -460,7 +460,7 @@ function renderSide() {
     <nav class="sd-nav">
       <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
       ${inClass() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">الحصة التفاعلية</span><i class="badge" hidden></i></a>` : ""}
-      ${inClass() ? (() => { const ml = myMzLesson() || (cur && lessonOf(cur) && lessonOf(cur).mz ? cur : null); return ml ? `<a class="sd-item dup sd-mz ${location.hash.indexOf("#/l/" + ml + "/mz") === 0 ? "on" : ""}" href="#/l/${ml}"><span class="si sdmzi">📒</span><span class="st">ملزمتي<small>الدرس ${ml}</small></span></a>` : "" })() : ""}
+      ${inClass() ? (() => { const ml = myMzLesson() || (cur && lessonOf(cur) && lessonOf(cur).mz ? cur : null); return `<a class="sd-item dup sd-mz ${location.hash === "#/mzh" ? "on" : ""}" href="#/mzh"><span class="si sdmzi">📒</span><span class="st">ملزمتي${ml ? `<small>آخر درس: ${ml}</small>` : ""}</span></a>` })() : ""}
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
         if (!U) return `<div class="sd-unit soon"><span class="si">${ic[cu.u]}</span><span class="st">${esc(cu.name)}<small>قريباً</small></span></div>`;
@@ -488,7 +488,9 @@ DESK.addEventListener("change", () => { openDrawer(false); renderSide() });
 /* ---------- الشاشات ---------- */
 const view = () => $("#view");
 
+const goAfter = () => { let a = null; try { a = sessionStorage.getItem("imz_after"); sessionStorage.removeItem("imz_after") } catch (e) {} location.hash = a || "#/"; render() };
 function renderLogin(err) {
+  try { if (/^#\/l\/[\d.]+\/mz/.test(location.hash)) sessionStorage.setItem("imz_after", location.hash) } catch (e) {} /* v271: رمز QR من الملزمة يعود لصفحته بعد الدخول */
   /* رابط واحد للجميع: المعلم المسجَّل دخوله يذهب مباشرة إلى لوحته */
   const wantT = /[?&]login=t/.test(location.search);
   try { const t = JSON.parse(localStorage.getItem("imz-teacher-auth") || "null"); if (!wantT && !err && t && (t.access_token || t.refresh_token || t.currentSession)) { location.replace("teacher.html"); return } } catch (e) {}
@@ -574,7 +576,7 @@ function renderLogin(err) {
     if (smode === "phone") {
       const ph = $("#sphone").value, pin = $("#spin").value;
       if (!B.normPhone(ph) || !pin) { $("#lerr").textContent = "اكتب رقم جوالك ورمزك السري."; b.disabled = false; b.textContent = "دخول"; return }
-      try { await B.phoneLogin(ph, pin, $("#srem").checked); try { const o = lastStu() || {}; localStorage.setItem("imz_last", JSON.stringify({ phone: B.normPhone(ph), name: B.student.name, av: o.phone === B.normPhone(ph) ? o.av : null })) } catch (e) {} await startSession(); location.hash = "#/"; render() }
+      try { await B.phoneLogin(ph, pin, $("#srem").checked); try { const o = lastStu() || {}; localStorage.setItem("imz_last", JSON.stringify({ phone: B.normPhone(ph), name: B.student.name, av: o.phone === B.normPhone(ph) ? o.av : null })) } catch (e) {} await startSession(); goAfter() }
       catch (x) {
         const m = { none: "هذا الرقم غير مسجّل. اضغط «سجّل الآن» أولاً.", wrong: "الرمز السري غير صحيح.", pending: "⏳ طلبك قيد المراجعة. ستتمكن من الدخول بعد موافقة الأستاذ.", rejected: "لم يُقبل طلب تسجيلك. تواصل مع الأستاذ.",
           suspended: "حسابك موقوف. تواصل مع الأستاذ.", locked: "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة.", offline: "لا يوجد اتصال بالإنترنت.", server: "تعذّر الاتصال بالخادم. حاول بعد قليل." }[x.message] || "تعذّر الدخول.";
@@ -583,7 +585,7 @@ function renderLogin(err) {
       }
       return;
     }
-    try { await B.login($("#code").value); await startSession(); location.hash = "#/"; render() }
+    try { await B.login($("#code").value); await startSession(); goAfter() }
     catch (x) {
       const m = { empty: "اكتب رمز الدخول أولاً.", badcode: "الرمز غير صحيح. تأكد منه وحاول مرة أخرى.", inactive: "هذا الحساب موقوف. تواصل مع الأستاذ.", noprofile: "الحساب غير مكتمل. تواصل مع الأستاذ.", network: "لا يوجد اتصال بالإنترنت. أول دخول يحتاج اتصالاً." }[x.message] || "تعذّر الدخول، حاول مرة أخرى.";
       $("#lerr").textContent = m; b.disabled = false; b.textContent = "دخول";
@@ -604,7 +606,7 @@ function renderGuest(msg) {
       <button type="button" class="lnk" id="gnew">ليس اسمي؟ أرسل طلباً جديداً</button></div>
       <button type="button" class="lnk" onclick="renderLogin()">‹ العودة</button></div>`;
     const go = async quiet => { const b = $("#gchk"); if (!b) return; b.disabled = true;
-      try { await B.guestLogin(); clearInterval(renderGuest._t); await startSession(); location.hash = "#/"; render() }
+      try { await B.guestLogin(); clearInterval(renderGuest._t); await startSession(); goAfter() }
       catch (x) { b.disabled = false; if (quiet) return; const m = { pending: "⏳ لم يوافق الأستاذ بعد. حاول بعد قليل.", rejected: "لم يوافق الأستاذ على طلبك.", suspended: "تم إيقاف حساب الضيف.", none: "انتهى طلبك. أرسل طلباً جديداً.", offline: "لا يوجد اتصال بالإنترنت." }[x.message] || "تعذّر الاتصال، حاول مرة أخرى.";
         if (x.message === "none" || x.message === "rejected") return renderGuest(m); $("#gerr").textContent = m } };
     $("#gchk").onclick = () => go(false);
@@ -728,6 +730,32 @@ async function lvFill(n) {
       <div class="lvact"><button class="btn primary" onclick="A.lvSave('${n}')">💾 احفظ للطلاب</button>${V0._err ? `<small class="lverr">تعذّر تحميل الروابط — هل نُفّذ ملف SQL الخاص بهذا التحديث؟</small>` : ""}</div></details>`;
   el2.innerHTML = h; el2.hidden = !h;
 }
+/* ===== v271: صفحة «ملزمتي» لطالب الفصل ===== */
+async function renderMyMz() {
+  curLesson = null; setBar("📒 ملزمتي", "#/"); view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+  const CU = (C.units || []).filter(cu => cu.file); await Promise.all(CU.map(cu => loadUnit(cu.u).catch(() => null)));
+  const d = inClass() ? await mycFetch() : null; if (location.hash !== "#/mzh") return;
+  const ml = myMzLesson(), last = ml && P.mzl[ml], lq = last && lessonOf(ml) && lessonOf(ml).mz.q[last.id];
+  const HW = ((d && d.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).map(x => { const [r, t] = hwDone(x.lesson, x.pages); return Object.assign({ r, t, ok: t && r >= t }, x) });
+  const open = HW.filter(x => !x.ok), done = HW.filter(x => x.ok);
+  const hwCard = x => { const pg = x.pages.slice().sort((a, b) => a - b); return `<a class="mzhw ${x.ok ? "ok" : ""}" href="#/l/${x.lesson}/mz/${pg[0]}"><span class="hwi">${x.ok ? "✅" : "📌"}</span><span><b>الدرس ${esc(x.lesson)} — ${pg.length > 1 ? "الصفحات" : "صفحة"} ${pg.join("، ")}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}<small>${x.ok ? "أنجزته كاملاً 👏" : "أنجزت " + x.r + " من " + x.t}</small></span><em>‹</em></a>` };
+  let h = `<div class="mymz-h"><h1>📒 ملزمتي</h1><p>كل ما تحتاجه من ملزمة الأستاذ في مكان واحد: الواجبات، ومن حيث توقفت، وتقدّمك في كل درس.</p></div>`;
+  if (lq) h += `<a class="mzh-go big" href="#/l/${ml}/mz/${last.pg}/${last.id}" style="--uc:${UCV(ml.split(".")[0])}">▶ تابع من حيث توقفت: الدرس ${ml} · صفحة ${last.pg} · سؤال ${esc(lq.l)}</a>`;
+  h += `<div class="lsec3"><span class="lsn">📌</span>واجبات الملزمة${open.length ? ` <small class="mymz-n">${open.length} مطلوب</small>` : ""}</div>` + (HW.length ? `<div class="mymz-hw">${open.map(hwCard).join("")}${done.slice(0, 4).map(hwCard).join("")}</div>` : `<p class="small mymz-empty">لا توجد واجبات من الأستاذ حالياً.</p>`);
+  h += `<div class="lsec3"><span class="lsn">📊</span>ملزمة كل درس</div>`;
+  CU.forEach(cu => { const U = UNITS[cu.u]; if (!U) return; const col = UCV(cu.u), L0 = cu.lessons.filter(([n]) => U.lessons[n] && U.lessons[n].mz);
+    if (!L0.length) return; let ur = 0, ut = 0;
+    const tiles = L0.map(([n, t]) => { const o = mzOrder(U.lessons[n]), r = o.filter(id => mzState(n, id) === "right").length, w = o.filter(id => mzState(n, id) === "wrong").length, pc = o.length ? Math.round(100 * r / o.length) : 0; ur += r; ut += o.length;
+      return `<a class="mymz-l ${pc >= 100 ? "full" : ""} ${n === ml ? "cur" : ""}" href="#/l/${n}"><span class="mymz-n2">${n}</span><b>${esc(t)}</b><small>حللت ${r} من ${o.length}${w ? ` · <i>${w} خطأ</i>` : ""}</small><span class="mzh-bar"><i style="width:${pc}%"></i></span></a>` }).join("");
+    const upc = ut ? Math.round(100 * ur / ut) : 0;
+    h += `<div class="mymz-u" style="--uc:${col}"><div class="mymz-uh"><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small><em>${upc}%</em></div><div class="mymz-g">${tiles}</div></div>` });
+  view().innerHTML = h; setLast("ملزمتي");
+}
+function mzHomeCard() { if (TMODE() || !inClass()) return ""; const ml = myMzLesson(), last = ml && P.mzl[ml];
+  return `<a class="mzhome" href="#/mzh"><span class="mzh-i">${LIC.m}</span><span class="mzh-t"><b>📒 ملزمتي</b><small id="mzhomeS">${last ? "آخر ما حللته: الدرس " + ml + " · صفحة " + last.pg : "واجبات الملزمة وتقدّمك في كل درس"}</small></span><em>‹</em></a>` }
+async function mzHomeFill() { if (TMODE() || !inClass()) return; const d = await mycFetch(); const el = $("#mzhomeS"); if (!el) return;
+  const open = ((d && d.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).filter(x => { const [r, t] = hwDone(x.lesson, x.pages); return !(t && r >= t) });
+  if (open.length) { el.textContent = "📌 لديك " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات") + " في الملزمة"; el.parentNode.parentNode.classList.add("hashw") } }
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
   const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
@@ -735,13 +763,13 @@ function renderHome() {
   view().innerHTML = teacherBanner() + guestBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
       <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])}</b><small>${esc(C.grade)}</small></div>
       ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
-    <div id="mission">${missionHtml(null, [])}</div>
+    <div id="mission">${missionHtml(null, [])}</div>${mzHomeCard()}
     <div class="gates g${ng}" id="gates">
       ${cls ? `<a class="gate gcls" href="class.html" id="gcls"><img src="icons/smart.webp" alt=""><b>الحصة التفاعلية</b><small id="gclsS">مع الأستاذ</small></a>` : ""}
       ${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
       <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>الدروس والاختبارات السابقة وتقريري</small>" })()}</span><i class="gch">‹</i></a>
     </div>${TM || cls ? "" : contactHtml()}${TM ? "" : installOnce()}`;
-  if (ok) homeLive();
+  if (ok) homeLive(); if (cls) mzHomeFill();
 }
 /* أولوية «مهمتك الآن»: حصة الآن ← مطلوب من الأستاذ ← تابع من حيث توقفت ← ابدأ */
 function missionHtml(c, todo) {
@@ -907,7 +935,7 @@ function mzHero(n, col) {
   return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LIC.m}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
     <span class="mzh-bar"><i style="width:${pc}%"></i></span>${go}<div id="mzhw"></div>${pages}
     <div class="lvid inhero" id="lvid"></div>
-    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz">📑 كل صفحات الملزمة</a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}">${LIC.w}<span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 حدّد واجباً لفصل</a>` : ""}</div></div>`;
+    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz">📑 كل صفحات الملزمة</a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}">${LIC.w}<span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
 }
 function hwDone(n, pages) { const L = lessonOf(n); if (!L || !L.mz) return [0, 0]; const ids = mzOrder(L).filter(id => pages.includes(+L.mz.q[id].pg)); return [ids.filter(id => mzState(n, id) === "right").length, ids.length] }
 async function mzHwFill(n) {
@@ -2390,6 +2418,7 @@ function render() {
       case "me": W = null; return renderMe();
       case "news": W = null; return renderNews();
       case "as": W = null; return h[1] ? renderAsg(h[1]) : renderAsgList();
+      case "mzh": W = null; return renderMyMz();
       case "st": W = null; renderStudy(); return studyTail();
       case "tx": W = null; return renderTX();
       case "w": return goRetrain(h[1] ? decodeURIComponent(h.slice(1).join("/")) : "");
