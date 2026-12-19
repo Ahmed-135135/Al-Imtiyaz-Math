@@ -474,3 +474,17 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .gi.gfb{border-top:1px dashed var(--line);margin-top:6px;color:#5b21b6}
 .fbview{display:flex;flex-direction:column;gap:10px}.fbv canvas{width:100%;height:auto;border-radius:10px}
 @media (max-width:700px){.fbt{max-width:none}.fbhome small{display:none}}
+/* ===== v270: واجب الملزمة ===== */
+.hwf{display:flex;flex-direction:column;gap:6px}
+.hwl{font-weight:800;margin-top:8px}.hwl small{font-weight:500;color:var(--mute)}
+.hwf select,.hwf input{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:#fff}
+.hwpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.hwp{display:flex;flex-direction:column;align-items:center;border:2px solid #c4b5fd;background:#fff;border-radius:12px;padding:8px 4px;color:#5b21b6;line-height:1.4}
+.hwp small{color:var(--mute);font-size:.75rem}.hwp.on{background:#6d28d9;border-color:#6d28d9;color:#fff}.hwp.on small{color:#ede9fe}
+.hwcl{display:flex;flex-wrap:wrap;gap:4px 16px}
+.hwrow{padding:12px 14px}.hwrh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.hwrh>span:first-child{display:flex;flex-direction:column}.hwrh small{color:var(--mute)}.hwra{display:flex;gap:6px}
+.hwsum{margin:10px 0 6px;font-weight:700}
+.hwtb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.hwst1{display:flex;justify-content:space-between;gap:6px;border-radius:10px;padding:6px 10px;border:1.5px solid var(--line)}
+.hwst1.ok{background:#dcfce7;border-color:#86efac}.hwst1.mid{background:#fef9c3;border-color:#fde047}.hwst1.no{background:#fee2e2;border-color:#fca5a5}.hwst1 i{font-style:normal;color:#b91c1c}

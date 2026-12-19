@@ -202,12 +202,54 @@
       if (was && was !== S.inSess && !sessionStorage.getItem("cl_fb_auto")) { const e = document.getElementById("enddlg"); if (e) e.remove(); setTimeout(() => askEnd(was), 50) }
       document.body.classList.toggle("board-mode", h[0] === "s" || (h[0] === "fb" && !!h[1]));
       if (h[0] === "fb") return h[1] ? fbOpen(h[1], h[2]) : fbList();
+      if (h[0] === "hw") return hwPage(h[1], h[2]);
       if (h[0] === "m") return manage();
       if (h[0] === "rv") return pendPage();
       if (h[0] === "c" && h[1]) { if (h[2]) { S.cpanel = h[2]; S.cpcls = h[1] } return classPage(h[1]) }
       if (h[0] === "s" && h[1]) return session(h[1], h[2], +h[3] || 0);
       if (h[0] === "v" && h[1]) return boardView(h[1], h[2], +h[3] || 0);
       home();
+    }
+    /* ===================== v270: واجب الملزمة للفصل ===================== */
+    const HW = { n: null, pages: new Set(), cls: new Set() };
+    const mzPagesOf = L => { const M = {}; Object.values((L && L.mz && L.mz.q) || {}).forEach(q => { const p = +q.pg; if (p) M[p] = (M[p] || 0) + 1 }); return Object.keys(M).map(Number).sort((a, b) => a - b).map(p => [p, M[p]]) };
+    async function hwPage(n, cid) {
+      const ML = []; for (const cu of UNITS_C) { let U = null; try { U = await loadUnit(cu.u) } catch (e) {} cu.lessons.forEach(([k, t]) => { const L = U && U.lessons[k]; if (L && L.mz && mzPagesOf(L).length) ML.push([k, t]) }) }
+      if (!n || !ML.some(x => x[0] === n)) n = (ML[0] || [])[0];
+      if (HW.n !== n) { HW.n = n; HW.pages = new Set() }
+      if (cid) HW.cls = new Set([cid]); else if (!HW.cls.size && classes.length === 1) HW.cls = new Set([classes[0].id]);
+      bar("📌 واجب الملزمة", cid ? "#/c/" + cid : () => { if (history.length > 1) history.back(); else location.hash = "#/" });
+      const L = n ? await lesson(n) : null, PG = mzPagesOf(L);
+      view().innerHTML = `<div class="hero sm"><h1>📌 واجب الملزمة</h1><p>اختر الدرس والصفحات، فيظهر الواجب لطلاب الفصل داخل بطاقة الملزمة، وتتابع من أنجزه.</p></div>
+        <div class="card hwf">
+          <label class="hwl">الدرس</label><select id="hwn" onchange="location.hash='#/hw/'+this.value">${ML.map(([k, t]) => `<option value="${k}" ${k === n ? "selected" : ""}>${k} — ${esc(t)}</option>`).join("")}</select>
+          <label class="hwl">الصفحات <small>(اختر صفحة أو أكثر)</small></label>
+          <div class="hwpg">${PG.map(([p, c]) => `<button class="hwp ${HW.pages.has(p) ? "on" : ""}" onclick="CL.hwPg(${p})"><b>ص ${p}</b><small>${c} ${c > 10 ? "سؤالاً" : c > 2 ? "أسئلة" : "سؤال"}</small></button>`).join("")}</div>
+          <label class="hwl">الفصل</label>
+          <div class="hwcl">${classes.map(c => `<label class="fbcl"><input type="checkbox" ${HW.cls.has(c.id) ? "checked" : ""} onchange="CL.hwCls('${c.id}',this.checked)"> ${esc(c.name)} <small>(${memOf(c.id).length})</small></label>`).join("") || `<p class="small">لا توجد فصول.</p>`}</div>
+          <label class="hwl">ملاحظة للطلاب <small>(اختياري)</small></label><input id="hwnote" maxlength="300" placeholder="مثل: حلّوا في الملزمة ثم تحقّقوا هنا قبل حصة الأحد">
+          <button class="btn primary big" style="margin-top:12px;width:100%" onclick="CL.hwSave()">📌 أرسل الواجب</button></div>
+        <h3 class="sec">📋 الواجبات المرسلة</h3><div id="hwlist" class="small">جارٍ التحميل…</div>`;
+      hwList();
+    }
+    async function hwList() {
+      const r = await db().from("class_homework").select("*").order("created_at", { ascending: false }).limit(40); const el = $("#hwlist"); if (!el) return;
+      if (r.error) { el.innerHTML = `<div class="card"><p>لتفعيل واجب الملزمة نفّذ ملف <b>supabase_v270.sql</b> في Supabase أولاً.</p></div>`; return }
+      const R = r.data || []; if (!R.length) { el.innerHTML = `<p class="small">لم ترسل واجبات بعد.</p>`; return }
+      el.innerHTML = R.map(x => { const c = classes.find(k => k.id === x.class_id);
+        return `<div class="card hwrow" id="hwr${x.id}"><div class="hwrh"><span><b>${esc(c ? c.name : "فصل")} · الدرس ${esc(x.lesson)}</b><span>📌 ${(x.pages || []).length > 1 ? "الصفحات" : "صفحة"} ${(x.pages || []).join("، ")}</span><small>${fmtT(x.created_at)}${x.note ? " · " + esc(x.note) : ""}</small></span>
+          <span class="hwra"><button class="btn sm" onclick="CL.hwStat(${x.id})">📊 من أنجز؟</button><button class="btn sm danger" onclick="CL.hwDel(${x.id})">حذف</button></span></div><div class="hwst" id="hws${x.id}"></div></div>` }).join("");
+      HW.rows = R;
+    }
+    async function hwStat(id) {
+      const x = (HW.rows || []).find(k => k.id === id), el = $("#hws" + id); if (!x || !el) return; if (el.innerHTML) { el.innerHTML = ""; return }
+      el.innerHTML = `<p class="small">جارٍ الحساب…</p>`;
+      const L = await lesson(x.lesson), pages = (x.pages || []).map(Number), ids = Object.keys((L && L.mz && L.mz.q) || {}).filter(k => pages.includes(+L.mz.q[k].pg));
+      const M = memOf(x.class_id); if (!M.length) { el.innerHTML = `<p class="small">لا يوجد طلاب في هذا الفصل.</p>`; return }
+      const r = await db().from("student_progress").select("code,json").in("code", M.map(s => s.code)); const PJ = {}; (r.data || []).forEach(k => { let j = k.json; if (typeof j === "string") try { j = JSON.parse(j) } catch (e) { j = null } PJ[k.code] = j });
+      const rows = M.map(s => { const a = (PJ[s.code] && PJ[s.code].att) || {}; let ok = 0, wr = 0; ids.forEach(q => { const t = a[x.lesson + "|m|" + q]; if (t && t.r === 1) ok++; else if (t && t.r === 0) wr++ }); return { s, ok, wr } }).sort((a, b) => b.ok - a.ok);
+      const done = rows.filter(k => k.ok >= ids.length).length;
+      el.innerHTML = `<p class="hwsum">✅ أنجزه كاملاً <b>${done}</b> من ${rows.length} · عدد أسئلة الواجب ${ids.length}</p><div class="hwtb">${rows.map(k => `<div class="hwst1 ${k.ok >= ids.length ? "ok" : k.ok ? "mid" : "no"}"><b>${esc(k.s.name)}</b><span>${k.ok}/${ids.length}${k.wr ? ` · <i>${k.wr} خطأ</i>` : ""}</span></div>`).join("")}</div>`;
     }
     /* ===================== «سبوراتي»: سبورة حرة للمعلم (v269) ===================== */
     const FBG = [["grid", "▦ مربعات"], ["lines", "☰ أسطر"], ["plain", "▢ فارغة"], ["axes", "📈 مستوى إحداثي"], ["numline", "↔ خط الأعداد"], ["unit", "◯ دائرة الوحدة"]];
@@ -409,7 +451,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}" ${String(cur || "4.").split(".")[0] == cu.u ? "open" : ""}><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
         <div class="ctp" data-ct="mem" hidden>
-          <div class="cqa"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><button class="btn" id="cqmsg">📢 رسالة</button></div>
+          <div class="cqa"><a class="btn primary" href="teacher.html#w/new/test/${cid}">📝 أرسل اختباراً</a><a class="btn" href="teacher.html#w/new/hw/${cid}">📚 أرسل واجباً</a><a class="btn" href="#/hw//${cid}">📌 واجب الملزمة</a><button class="btn" id="cqmsg">📢 رسالة</button></div>
           <div class="csub"><button data-cs="stu">👥 الطلاب (${mem.length})</button><button data-cs="asg">📝 الاختبارات والواجبات <i class="cbdg2" id="cspend" hidden></i></button><button data-cs="msg">📢 الرسائل</button></div>
           <div class="csp" data-cs="stu"><div class="crow small">${(() => { const nU = memAll(cid).filter(x => !isReg(x)).length; return nU ? `<button class="btn sm chide ${HU ? "on" : ""}" onclick="CL.chide('${cid}')">${HU ? '<img class="emi" src="icons/e/eye.webp" alt=""> أظهر غير المسجلين (' + nU + ")" : '<img class="emi" src="icons/e/eyeoff.webp" alt=""> إخفاء غير المسجلين (' + nU + ")"}</button> · ` : "" })()}<a href="#/m">✏️ تعديل الطلاب</a> · <a href="teacher.html#s/f/${cid}">📈 التقدّم وتقارير أولياء الأمور</a></div>
             <div id="cstu">${mem.length ? `<p class="small">جارٍ التحميل…</p>` : `<p class="small">لا يوجد طلاب. أضفهم من <a href="#/m">إدارة الفصول والطلاب</a>.</p>`}</div></div>
@@ -754,6 +796,13 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
             <button class="btn" onclick="CL.dlgx();location.hash='#/c/${S.cls}'">🚪 خروج من السبورة</button></div></div>`;
       },
       fbNew: () => { location.hash = "#/fb/new" },
+      hwPg: p => { HW.pages.has(p) ? HW.pages.delete(p) : HW.pages.add(p); document.querySelectorAll(".hwp").forEach(b => { const q = +b.querySelector("b").textContent.replace(/\D/g, ""); b.classList.toggle("on", HW.pages.has(q)) }) },
+      hwCls: (c, on) => { on ? HW.cls.add(c) : HW.cls.delete(c) },
+      hwSave: async () => { if (!HW.pages.size) return toast("اختر صفحة واحدة على الأقل"); if (!HW.cls.size) return toast("اختر الفصل"); const note = ($("#hwnote").value || "").trim() || null, pages = [...HW.pages].sort((a, b) => a - b);
+        const r = await db().from("class_homework").insert([...HW.cls].map(c => ({ class_id: c, lesson: HW.n, pages, note }))); if (r.error) return toast(/class_homework/.test(r.error.message || "") ? "نفّذ ملف supabase_v270.sql في Supabase أولاً" : "تعذّر الإرسال");
+        toast("وصل الواجب لطلاب الفصل ✓"); HW.pages = new Set(); $("#hwnote").value = ""; document.querySelectorAll(".hwp.on").forEach(b => b.classList.remove("on")); hwList() },
+      hwDel: async id => { if (!confirm("حذف هذا الواجب؟ سيختفي من عند الطلاب.")) return; await db().from("class_homework").delete().eq("id", id); hwList() },
+      hwStat: id => hwStat(id),
       fbFromSess: async () => { await saveBoard(); sessionStorage.setItem("cl_fb_back", location.hash); const nid = await fbCreate(S.cls); if (!nid) return; sessionStorage.setItem("cl_fb_auto", String(nid)); location.hash = "#/fb/" + nid + "/" + S.cls },
       fbDel: async id => { if (!confirm("حذف هذه السبورة نهائياً؟ ستُحذف أيضاً من الفصول التي أظهرتها لها.")) return; await db().from("class_boards").delete().eq("lesson", "free").eq("g", id); const r = await db().from("teacher_boards").delete().eq("id", id); toast(r.error ? "تعذّر الحذف" : "حُذفت السبورة"); fbList() },
       fbTitle: v => { FB.row.title = String(v || "").trim() || "سبورة"; bar("🧑‍🏫 " + FB.row.title, FB.cid && sessionStorage.getItem("cl_fb_back") ? sessionStorage.getItem("cl_fb_back") : "#/fb", `<span class="savest" id="savest"></span>`); fbDirty() },
@@ -807,6 +856,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       await tick(true); S.pollT = setInterval(tick, POLL_S);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
       const hh = location.hash; if ((hh === "#mine" || hh === "#sh" || hh === "#pr") && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : hh === "#pr" ? sself() : slist() }
+      else if (/^#sb=[\d.]+$/.test(hh) && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); boards(hh.slice(4)) }
     }
     async function tick(first) {
       if (document.hidden && !first) return;
@@ -1143,7 +1193,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), qstep: d => Teacher.qstep(d), fbNew: () => Teacher.fbNew(), fbFromSess: () => Teacher.fbFromSess(), fbDel: i => Teacher.fbDel(i), fbTitle: v => Teacher.fbTitle(v), fbBg: v => Teacher.fbBg(v), fbPage: i => Teacher.fbPage(i), fbPdel: () => Teacher.fbPdel(), fbBc: () => Teacher.fbBc(), fbMore: () => Teacher.fbMore(), fbShare: (c, o) => Teacher.fbShare(c, o), fbPdf: () => Teacher.fbPdf(), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), qstep: d => Teacher.qstep(d), fbNew: () => Teacher.fbNew(), hwPg: p => Teacher.hwPg(p), hwCls: (c, o) => Teacher.hwCls(c, o), hwSave: () => Teacher.hwSave(), hwDel: i => Teacher.hwDel(i), hwStat: i => Teacher.hwStat(i), fbFromSess: () => Teacher.fbFromSess(), fbDel: i => Teacher.fbDel(i), fbTitle: v => Teacher.fbTitle(v), fbBg: v => Teacher.fbBg(v), fbPage: i => Teacher.fbPage(i), fbPdel: () => Teacher.fbPdel(), fbBc: () => Teacher.fbBc(), fbMore: () => Teacher.fbMore(), fbShare: (c, o) => Teacher.fbShare(c, o), fbPdf: () => Teacher.fbPdf(), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c), rvq: i => Teacher.rvq(i),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },

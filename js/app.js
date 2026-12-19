@@ -460,6 +460,7 @@ function renderSide() {
     <nav class="sd-nav">
       <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
       ${inClass() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">الحصة التفاعلية</span><i class="badge" hidden></i></a>` : ""}
+      ${inClass() ? (() => { const ml = myMzLesson() || (cur && lessonOf(cur) && lessonOf(cur).mz ? cur : null); return ml ? `<a class="sd-item dup sd-mz ${location.hash.indexOf("#/l/" + ml + "/mz") === 0 ? "on" : ""}" href="#/l/${ml}"><span class="si sdmzi">📒</span><span class="st">ملزمتي<small>الدرس ${ml}</small></span></a>` : "" })() : ""}
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
         if (!U) return `<div class="sd-unit soon"><span class="si">${ic[cu.u]}</span><span class="st">${esc(cu.name)}<small>قريباً</small></span></div>`;
@@ -721,7 +722,7 @@ async function lvFill(n) {
   const el = $("#lvid"); if (!el) return; const V0 = await lvLoad(); const el2 = $("#lvid"); if (!el2 || curLesson !== n) return;
   const links = (V0[n] || []).filter(x => x && x.u), TM = TMODE();
   let h = links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb" onclick="A.lvOpen('${n}',${k})"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "";
-  if (TM) h += `<details class="lved" ${links.length ? "" : "open"}><summary>✏️ ${links.length ? "عدّل" : "أضف"} روابط فيديو الدرس <small>(يظهر هذا لك فقط)</small></summary>
+  if (TM) h += `<details class="lved"><summary>🎬 فيديوهات الدرس (${links.length}) <span class="lvedit">✏️ ${links.length ? "تعديل" : "إضافة"}</span> <small>· يظهر لك فقط</small></summary>
       <p class="small">ضع كل رابط في سطر. ويمكنك كتابة عنوان قبله ثم علامة | مثل: <b dir="ltr">الحصة الأولى | https://t.me/c/123/45</b></p>
       <textarea id="lvta" dir="ltr" rows="4" placeholder="https://t.me/...">${esc(links.map(x => (x.t ? x.t + " | " : "") + x.u).join("\n"))}</textarea>
       <div class="lvact"><button class="btn primary" onclick="A.lvSave('${n}')">💾 احفظ للطلاب</button>${V0._err ? `<small class="lverr">تعذّر تحميل الروابط — هل نُفّذ ملف SQL الخاص بهذا التحديث؟</small>` : ""}</div></details>`;
@@ -865,23 +866,63 @@ function mzMount(root) {
     if (d && d.s) I.load(d.s, d.h); I.onchange = x => { MZI[id] = x.data() };
     Ink.toolbar(I, root.querySelector(`.ltitb[data-z="${id}"]`), { colors: [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]], tools: ["pen", "erase"], bg: false, compact: true, more: true }) });
 }
-function renderMzPage(n, pg) {
+function renderMzPage(n, pg, qid) {
   const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
   const pp = P0[ix]; curLesson = n; setBar("الملزمة ص " + pg, "#/l/" + n + "/mz"); setLast("الدرس " + n + ": الملزمة ص " + pg);
-  let lastG = null, h = `<h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc(pp.gs.map(g => g.t).join(" · "))}</h1>`;
+  let lastG = null, h = `<div class="mzstrip">${P0.map(q0 => { const full = q0.ids.every(id => mzState(n, id) === "right"); return `<a class="mzs ${q0.pg === pg ? "on" : ""} ${full ? "full" : ""}" href="#/l/${n}/mz/${q0.pg}">ص ${q0.pg}${full ? " ✓" : ""}</a>` }).join("")}</div>
+    <h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc(pp.gs.map(g => g.t).join(" · "))}</h1>`;
   pp.ids.forEach(id => { const g = L.mz.g.find(G => G.ids.includes(id)); if (g !== lastG) { lastG = g; if (pp.gs.length > 1 || (g.d && !/^ص /.test(g.d))) h += `<div class="mzgh"><b>${esc(g.t)}</b>${g.d && !/^ص /.test(g.d) ? `<small>${g.d}</small>` : ""}</div>` } h += mzCard(n, id) });
   const pv = P0[ix - 1], nx = P0[ix + 1];
   h += `<div class="mznav">${pv ? `<a class="btn" href="#/l/${n}/mz/${pv.pg}">‹ ص ${pv.pg}</a>` : "<span></span>"}<a class="btn" href="#/l/${n}/mz">كل الصفحات</a>${nx ? `<a class="btn primary" href="#/l/${n}/mz/${nx.pg}">ص ${nx.pg} ›</a>` : "<span></span>"}</div>`;
   view().innerHTML = h; math(view()); mzMount(view()); window.scrollTo(0, 0);
+  { const on = view().querySelector(".mzs.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }) }
+  if (qid && L.mz.q[qid]) { mzLast(n, pg, qid); setTimeout(() => { const el = document.getElementById("mzq-" + qid); if (!el) return; const bh = (document.querySelector(".bar") || {}).offsetHeight || 0; window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - bh - 10, behavior: "smooth" }); el.classList.add("mzflash"); setTimeout(() => el.classList.remove("mzflash"), 2200) }, 120) }
 }
 function mzRefresh(n, id) { const el = document.getElementById("mzq-" + id); if (!el) return; el.outerHTML = mzCard(n, id); const nw = document.getElementById("mzq-" + id); if (nw) { math(nw); mzMount(nw) } }
 function mzCur(n, id) { const q = lessonOf(n).mz.q[id]; if (!CUR || CUR.key !== n + "|m|" + id) CUR = { kind: "mz", n, id, key: n + "|m|" + id, steps: pickSteps(q), q, t0: Date.now(), A: {} }; return CUR }
-function renderLesson(n, tab, pg) {
+/* ===== v270: الملزمة أولاً — بطاقة الملزمة الكبيرة في صفحة الدرس + واجب الحصة ===== */
+const LIC = {
+  t: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
+  m: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h6M10 12h6M10 16h4"/></svg>',
+  b: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8z"/><path d="M8 5.5H6v15.5h12V5.5h-2"/><path d="M9 13.5l2 2 4-4.5"/></svg>',
+  e: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4V11"/><path d="M21.5 9v5"/></svg>',
+  s: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg>',
+  v: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>',
+  w: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20l4-4 4 4M7 9l3 2.5L14 8l3 2"/></svg>'
+};
+function mzLast(n, pg, id) { if (!P.mzl) P.mzl = {}; const o = P.mzl[n]; if (o && o.pg === pg && o.id === id) return; P.mzl[n] = { pg, id, t: Date.now() }; saveP() }
+function myMzLesson() { const M = P.mzl || {}; let b = null; for (const k in M) if (lessonOf(k) && (!b || (M[k].t || 0) > (M[b].t || 0))) b = k; return b }
+function mzHero(n, col) {
+  const L = lessonOf(n), mo = mzOrder(L), mR = mo.filter(x => mzState(n, x) === "right").length, pc = mo.length ? Math.round(100 * mR / mo.length) : 0;
+  const byPg = MZP(n), P0 = byPg ? mzPages(L) : [], last = P.mzl && P.mzl[n], lq = last && L.mz.q[last.id];
+  const nxP = P0.find(pp => pp.ids.some(id => mzState(n, id) !== "right"));
+  let go;
+  if (lq && byPg) go = `<a class="mzh-go" href="#/l/${n}/mz/${last.pg}/${last.id}">▶ تابع: صفحة ${last.pg} · سؤال ${esc(lq.l)}</a>`;
+  else if (nxP) { const id0 = nxP.ids.find(id => mzState(n, id) !== "right"); go = `<a class="mzh-go" href="#/l/${n}/mz/${nxP.pg}/${id0}">${mR ? "▶ تابع: صفحة " + nxP.pg + " · سؤال " + esc(L.mz.q[id0].l) : "▶ ابدأ الملزمة من صفحة " + nxP.pg}</a>` }
+  else go = byPg ? `<span class="mzh-go done">🌟 أنهيت كل أسئلة الملزمة</span>` : `<a class="mzh-go" href="#/l/${n}/mz">▶ افتح الملزمة</a>`;
+  const pages = byPg ? `<div class="mzh-l">صفحات الملزمة</div><div class="mzh-pg">${P0.map(pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length, full = r === pp.ids.length;
+      return `<a class="mzh-p ${full ? "full" : ""} ${last && last.pg === pp.pg ? "cur" : ""}" href="#/l/${n}/mz/${pp.pg}" data-pg="${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${r}/${pp.ids.length}${w ? ` · <i>${w}✖</i>` : ""}</small></a>` }).join("")}</div>` : "";
+  setTimeout(() => { lvFill(n); mzHwFill(n) }, 0);
+  return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LIC.m}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
+    <span class="mzh-bar"><i style="width:${pc}%"></i></span>${go}<div id="mzhw"></div>${pages}
+    <div class="lvid inhero" id="lvid"></div>
+    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz">📑 كل صفحات الملزمة</a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}">${LIC.w}<span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 حدّد واجباً لفصل</a>` : ""}</div></div>`;
+}
+function hwDone(n, pages) { const L = lessonOf(n); if (!L || !L.mz) return [0, 0]; const ids = mzOrder(L).filter(id => pages.includes(+L.mz.q[id].pg)); return [ids.filter(id => mzState(n, id) === "right").length, ids.length] }
+async function mzHwFill(n) {
+  if (TMODE() || !inClass()) return; const d = await mycFetch(); const el = $("#mzhw"); if (!el || curLesson !== n) return;
+  const H = ((d && d.hw) || []).filter(x => x.lesson === n && (x.pages || []).length); if (!H.length) { el.innerHTML = ""; return }
+  el.innerHTML = H.slice(0, 2).map(x => { const pg = x.pages.slice().sort((a, b) => a - b), [r, t] = hwDone(n, pg), ok = t && r >= t;
+    return `<a class="mzhw ${ok ? "ok" : ""}" href="#/l/${n}/mz/${pg[0]}"><span class="hwi">${ok ? "✅" : "📌"}</span><span><b>واجب الحصة: ${pg.length > 1 ? "الصفحات " : "صفحة "}${pg.join("، ")}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}<small>${ok ? "أنجزت الواجب كاملاً 👏" : "أنجزت " + r + " من " + t}</small></span><em>‹</em></a>` }).join("");
+}
+function renderLesson(n, tab, pg, qid) {
   const L = lessonOf(n); if (!L) { location.hash = "#/"; return }
   const u = n.split(".")[0]; curLesson = n;
   if (tab !== "ideas" && tab !== "book" && tab !== "mz") tab = "";
   if (tab === "ideas" && !L.ideas) tab = "";
-  if (tab === "mz" && L.mz && MZP(n)) return pg ? renderMzPage(n, +pg) : renderMzPages(n);
+  if (!tab && L.ideas) tab = "ideas"; /* v270: صفحة الدرس الموحّدة */
+  if (tab === "mz" && L.mz && MZP(n)) return pg ? renderMzPage(n, +pg, qid) : renderMzPages(n);
   setBar("الدرس " + n, tab === "ideas" || !tab ? "#/u/" + u : L.ideas ? "#/l/" + n + "/ideas" : "#/u/" + u);
   const pct = lessonPct(n);
   const bo = bookOrder(L), bRight = bo.filter(x => bookState(n, x) === "right").length;
@@ -919,28 +960,36 @@ function renderLesson(n, tab, pg) {
     const sel = OPEN_STAGE[n] != null ? OPEN_STAGE[n] : -1, col = UCV(u);
     const nx = firstUnmastered(n), nxd = nx && L.ideas[nx - 1], pct = lessonPct(n);
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
-    h = `<div class="lh2" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
-        ${nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>
-      <div class="lvid" id="lvid" style="--uc:${col}"></div>${(setTimeout(() => lvFill(n), 0), "")}
-      <div class="lsec" style="--uc:${col}">مراحل الدرس</div>
-      <div class="stgrid" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
-        const here = si === (cst < 0 ? 0 : cst);
+    const cls = (inClass() || TMODE()) && !!L.mz;
+    const tl = (c, href, ico, title, sub, wide) => `<button class="ltl ${c} ${wide ? "wide" : ""}" onclick="location.hash='${href}'"><span class="lti2">${LIC[ico]}</span><span class="ltx2"><b>${title}</b><small>${sub}</small></span>${wide ? `<em class="ltg2">‹</em>` : ""}</button>`;
+    const stList = () => `<div class="stlist" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
+        const here = si === (cst < 0 ? 0 : cst), dn = t && g >= t;
         if (st.ideas.length === 1) { const i = st.ideas[0], d = L.ideas[i - 1], m = ideaMastery(n, i), qb = quizBest(n + "|i" + i), vid = videoFor(n, "ideas", i);
-          return `<div class="stt2 st1 ${here ? "here" : "later"} ${m.got >= m.need ? "done" : ""}"><button class="st1h" onclick="location.hash='#/t/${n}/${i}/0'"><span class="stlab">المرحلة ${si + 1}${here ? " · أنت هنا" : ""}</span><b>${esc(st.t === d.n ? d.n : st.t)}</b>${st.t !== d.n ? `<small>💡 ${esc(d.n)}</small>` : ""}${vid ? `<span class="vi">▶️</span>` : ""}</button><span class="ltp"><i style="width:${p2}%"></i></span>
+          return `<div class="strow st1 ${here ? "here" : ""} ${dn ? "done" : ""}"><button class="strh" onclick="location.hash='#/t/${n}/${i}/0'"><span class="stn">${dn ? "✓" : si + 1}</span><span class="stx"><b>${esc(st.t === d.n ? d.n : st.t)}${here ? ` <em class="sthere">أنت هنا</em>` : ""}</b><small>${st.t !== d.n ? "💡 " + esc(d.n) + " · " : ""}${g} من ${t}${vid ? " · ▶️" : ""}</small><span class="ltp"><i style="width:${p2}%"></i></span></span></button>
             <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }
-        return `<button class="stt2 ${si === sel ? "on" : ""} ${here ? "here" : "later"}" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-pressed="${si === sel}"><span class="stlab">المرحلة ${si + 1}${here ? " · أنت هنا" : ""}</span><b>${esc(st.t)}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g}/${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></button>` }).join("")}</div>`;
-    const st = stages[sel];
-    if (st) h += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
-        let g = 0, t = 0; for (const k in m.per) if (k !== "q") { g += m.per[k][0]; t += m.per[k][1] } const p3 = t ? Math.round(100 * g / t) : 0, qb = quizBest(n + "|i" + i);
-        return `<div class="itile ${i === ci ? "now" : ""} ${m.got >= m.need ? "done" : ""}"><button class="itn" onclick="location.hash='#/t/${n}/${i}/0'"><span class="inum">${i}</span><b>${esc(d.n)}</b>${vid ? `<span class="vi">▶️</span>` : ""}</button>
-          <span class="ltp"><i style="width:${p3}%"></i></span>
-          <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g}/${t}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("") + `</div>`;
-    const lt = quizBest(n + "|T"), ltr = P.quiz[n + "|T"];
-    if (L.mz || L.book) h += `<div class="lsec" style="--uc:${col}">📚 تدرّب أكثر</div><div class="lshort lsh2" style="--uc:${col}">${L.mz ? `<a href="#/l/${n}/mz"><b>الملزمة</b><small>${mo.length} سؤالاً · حللت ${mRight}</small></a>` : ""}${L.book ? `<a href="#/l/${n}/book"><b>الكتاب المدرسي</b><small>${bo.length} تمريناً · حللت ${bRight}</small></a>` : ""}</div>`;
-    h += `<div class="lsec" style="--uc:${col}">🏁 اختبر نفسك في الدرس${ltr && lt != null ? ` <small>أفضل نتيجة ${lt}%</small>` : ""}</div><div class="lend2" style="--uc:${col}">
-        <button onclick="location.hash='#/r/${n}'"><b>وضع التدريب</b><small>الحل بعد كل سؤال</small></button><button onclick="location.hash='#/lt/${n}'"><b>وضع الاختبار</b><small>درجة في النهاية · وللطباعة</small></button></div>`;
-    { const XQ = (examsOf(+u) || []).filter(q => q.l === n); if (XQ.length) { const xd = XQ.filter(q => examState(+u, q)).length;
-      h += `<button class="lxp" style="--uc:${col}" onclick="location.hash='#/xl/${n}'"><span>🎓</span><span><b>أسئلة الاختبارات السابقة على هذا الدرس</b><small>${XQ.length} سؤالاً من اختبارات الأعوام السابقة · حللت ${xd}</small></span><em>‹</em></button>` } }
+        let r = `<div class="strow ${si === sel ? "on" : ""} ${here ? "here" : ""} ${dn ? "done" : ""}"><button class="strh" onclick="A.stage('${n}',${si === sel ? -1 : si})" aria-expanded="${si === sel}"><span class="stn">${dn ? "✓" : si + 1}</span><span class="stx"><b>${esc(st.t)}${here ? ` <em class="sthere">أنت هنا</em>` : ""}</b><small>${st.ideas.length} ${st.ideas.length > 2 ? "أفكار" : st.ideas.length === 2 ? "فكرتان" : "فكرة"} · ${g} من ${t}</small><span class="ltp"><i style="width:${p2}%"></i></span></span><em class="stchev">${si === sel ? "▴" : "▾"}</em></button></div>`;
+        if (si === sel) r += `<div class="igrid2" style="--uc:${col}">` + st.ideas.map(i => { const d = L.ideas[i - 1], m = ideaMastery(n, i), vid = videoFor(n, "ideas", i);
+          let g2 = 0, t2 = 0; for (const k in m.per) if (k !== "q") { g2 += m.per[k][0]; t2 += m.per[k][1] } const p3 = t2 ? Math.round(100 * g2 / t2) : 0, qb = quizBest(n + "|i" + i);
+          return `<div class="itile ${i === ci ? "now" : ""} ${m.got >= m.need ? "done" : ""}"><button class="itn" onclick="location.hash='#/t/${n}/${i}/0'"><span class="inum">${i}</span><b>${esc(d.n)}</b>${vid ? `<span class="vi">▶️</span>` : ""}</button>
+            <span class="ltp"><i style="width:${p3}%"></i></span>
+            <div class="itbx"><button onclick="location.hash='#/t/${n}/${i}/0'">🎯 تمارين <small>${g2}/${t2}</small></button>${m.per.q ? `<button class="${m.per.q[0] ? "ok" : ""}" onclick="location.hash='#/q/${n}/i/${i}'">✅ تحقّق <small>${qb != null ? qb + "/" + QCFG.i.n : "ابدأ"}</small></button>` : ""}</div></div>` }).join("") + `</div>`;
+        return r }).join("")}</div>`;
+    const lt = quizBest(n + "|T"), ltr = P.quiz[n + "|T"], XQ = (examsOf(+u) || []).filter(q => q.l === n), xd = XQ.filter(q => examState(+u, q)).length;
+    const tTr = tl("c-tr", "#/r/" + n, "t", "وضع التدريب", "الحل بعد كل سؤال"), tTs = tl("c-ts", "#/lt/" + n, "x", "وضع الاختبار", ltr && lt != null ? "أفضل نتيجة " + lt + "%" : "درجة في النهاية · وللطباعة");
+    const tXp = XQ.length ? tl("c-xp", "#/xl/" + n, "e", "أسئلة الاختبارات السابقة", XQ.length + " سؤالاً على هذا الدرس · حللت " + xd, !cls) : "";
+    const tBk = L.book ? tl("c-bk", "#/l/" + n + "/book", "b", "الكتاب المدرسي", bo.length + " تمريناً · حللت " + bRight) : "";
+    const sec = (k, t, c) => `<div class="lsec3 ${c || ""}"><span class="lsn">${k}</span>${t}</div>`;
+    h = `<div class="lh2 ${cls ? "slim" : ""}" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
+        ${cls ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>`;
+    if (cls) {
+      h += mzHero(n, col) + sec("②", "بعد الملزمة: تدرّب واختبر نفسك") + `<div class="ltl-g">${tTr}${tTs}${tXp}${tBk}</div>`;
+      h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary>${LIC.s}<span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;
+    } else {
+      h += `<div class="lvid" id="lvid" style="--uc:${col}"></div>${(setTimeout(() => lvFill(n), 0), "")}`;
+      h += sec("①", "مراحل الدرس") + stList();
+      if (L.mz || L.book) h += sec("②", "تدرّب أكثر") + `<div class="ltl-g">${L.mz ? tl("c-mz", "#/l/" + n + "/mz", "m", "الملزمة", mo.length + " سؤالاً · حللت " + mRight) : ""}${tBk}</div>`;
+      h += sec(L.mz || L.book ? "③" : "②", "اختبر نفسك في الدرس") + `<div class="ltl-g">${tTr}${tTs}${tXp}</div>`;
+    }
     setLast("الدرس " + n + ": التدريبات");
     view().innerHTML = h; math(view()); return;
   }
@@ -1450,7 +1499,7 @@ window.A = {
   },
   mzk(n, id, k) { const C0 = mzCur(n, id), q = C0.q, a = att(C0.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", !!(MZO[id] && MZO[id].s))) } saveP(); mzRefresh(n, id) },
-  mzt(n, id, k) { mzCur(n, id); const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+  mzt(n, id, k) { mzCur(n, id); { const q = lessonOf(n).mz.q[id]; if (q && q.pg) mzLast(n, +q.pg, id) } const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
   mzx(n, id) { delete MZO[id]; mzRefresh(n, id); const el = document.getElementById("mzq-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }) },
   mzr(n, id, r) { const C0 = mzCur(n, id), a = att(C0.key); a.r = r; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!r, "self", true)) } else if (C0.logged === 1 && !r !== !C0.lastOk && !C0.autoDone) errUpdate(curEv(!!r, "self", true), Date.now());
@@ -2322,7 +2371,7 @@ function render() {
   try {
     switch (h[0]) {
       case "u": return renderUnit(+h[1]);
-      case "l": if (!["#/l/", "#/i/", "#/t/", "#/q/"].some(p => PREV_ROUTE.indexOf(p + h[1] + "/") === 0)) delete OPEN_STAGE[h[1]]; return renderLesson(h[1], h[2], h[3]);
+      case "l": if (PREV_ROUTE !== "#/l/" + h[1] && !["#/l/", "#/i/", "#/t/", "#/q/"].some(p => PREV_ROUTE.indexOf(p + h[1] + "/") === 0)) delete OPEN_STAGE[h[1]]; return renderLesson(h[1], h[2], h[3], h[4]);
       case "i": { const d0 = ideaObj(h[1], +h[2]); if (d0 && soleIdea(h[1], +h[2])) { location.replace("#/t/" + h[1] + "/" + h[2] + "/" + (d0.flat ? 1 : nextLevel(h[1], +h[2]))); return } return renderIdea(h[1], +h[2]); }
       case "t": return renderTrain(h[1], +h[2], +h[3], false, h[4]);
       case "r": return renderTrain(h[1], 0, 0, h[2] ? +h[2] : true);
