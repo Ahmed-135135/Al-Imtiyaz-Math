@@ -16,7 +16,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/app.css" id="themecss">
-<script>try{var th=localStorage.getItem("imz-theme");if(th==="classic"){document.getElementById("themecss").href="css/classic.css";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content="#1B2A57"})}else if(th!=="new"){document.write('<link rel="stylesheet" href="css/imz.css" id="themex">'+(th==="pastel"?'<link rel="stylesheet" href="css/pastel.css" id="themep">':'<link rel="stylesheet" href="css/vivid.css" id="themev">'));document.querySelectorAll('meta[name="theme-color"]').forEach(function(m,i){m.content=th==="pastel"?(i?"#4a1f86":"#7b3fc4"):(i?"#1e3a8a":"#1d4ed8")})}}catch(e){}</script>
+<script>try{var th=localStorage.getItem("imz-theme");document.documentElement.setAttribute("data-th",th==="classic"||th==="new"||th==="pastel"?th:"imz");if(th==="classic"){document.getElementById("themecss").href="css/classic.css";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content="#1B2A57"})}else if(th!=="new"){document.write('<link rel="stylesheet" href="css/imz.css" id="themex">'+(th==="pastel"?'<link rel="stylesheet" href="css/pastel.css" id="themep">':'<link rel="stylesheet" href="css/vivid.css" id="themev">'));document.querySelectorAll('meta[name="theme-color"]').forEach(function(m,i){m.content=th==="pastel"?(i?"#4a1f86":"#7b3fc4"):(i?"#1e3a8a":"#1d4ed8")})}}catch(e){}</script>
 </head>
 <body>
 <aside class="side" id="side" hidden aria-label="القائمة الجانبية"></aside>

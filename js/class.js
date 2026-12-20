@@ -198,6 +198,75 @@
         if (!r.error) { c.live_mode = "idle"; toast("انتهت الحصة ✓ — أُغلقت عند الطلاب، وشرحك محفوظ") } else toast("تعذّر إنهاء الحصة");
         d.remove(); then ? then() : route() };
     }
+    /* ---------- ⚡ اختبار بداية الحصة: يختار الأستاذ الدرس وعدد الأسئلة ونوعها، ونتائج مباشرة ---------- */
+    async function q0Bank(n) {
+      const U = await loadUnit(+String(n).split(".")[0]), L = U.lessons[n] || {}, B0 = { px: [], mz: [], pl: [] };
+      ((U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && x.o && x.a != null) B0.px.push({ qid: n + "|M|px:" + x.id, q: x.q, o: x.o.map((t, i) => ({ t, ok: i === x.a })) }) });
+      ((L.mz && L.mz.g) || []).forEach(G => G.ids.forEach(id => { const q = L.mz.q[id]; if (q && !q.xsrc && q.ck && q.ck.o) B0.mz.push({ qid: n + "|M|mz:" + id, q: String(q.q).replace(/<div class="opts[^"]*">(?:<div>[\s\S]*?<\/div>)*<\/div>/, ""), o: q.ck.o, l: q.l }) }));
+      for (const k in (L.mcq || {})) (L.mcq[k] || []).forEach(x => { if (x.o) B0.pl.push({ qid: n + "|" + k + "|" + x.id, q: x.q, o: x.o }) });
+      return B0;
+    }
+    const q0Shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+    async function q0Page(cid) {
+      const c = classes.find(x => x.id === cid); if (!c) { location.hash = "#/"; return }
+      bar("⚡ اختبار بداية الحصة — " + c.name, "#/c/" + cid);
+      const bq = await db().from("class_boards").select("lesson,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
+      const last = (c.live_lesson && LESSONS.includes(c.live_lesson) ? c.live_lesson : null) || ((bq.data || []).map(r => r.lesson).find(x => LESSONS.includes(x))) || LESSONS[0];
+      const sv = LS.get("q0_cfg", { px: 3, mz: 2, pl: 0, m: 15 });
+      view().innerHTML = `<div class="card q0c"><h2>⚡ اختبار بداية الحصة</h2><p class="small">أسئلة اختيار من متعدد على الدرس السابق، تصل لطلاب «${esc(c.name)}» فوراً، وترى النتائج مباشرة.</p>
+        <label>الدرس <select id="q0n">${UNITS_C.map(cu => `<optgroup label="${esc(cu.name)}">${cu.lessons.map(l => `<option value="${l[0]}" ${l[0] === last ? "selected" : ""}>${l[0]} — ${esc(l[1])}</option>`).join("")}</optgroup>`).join("")}</select></label>
+        <div class="q0t" id="q0t"></div>
+        <label>المدة <input id="q0m" type="number" min="3" max="60" value="${sv.m}"> دقيقة</label>
+        <p class="small" id="q0sum"></p>
+        <button class="btn primary big" id="q0go">⚡ أرسل الاختبار الآن</button></div>`;
+      const T = [["px", "📜 أسئلة الاختبارات السابقة"], ["mz", "📒 أسئلة الملزمة"], ["pl", "🎯 تدريبات المنصة"]];
+      let B0 = null;
+      const sum = () => { if (!B0) return; const t = T.reduce((s, [k]) => s + Math.min(+($("#q0_" + k) || {}).value || 0, B0[k].length), 0); $("#q0sum").textContent = t ? `المجموع ${t} ${t > 10 ? "سؤالاً" : t > 2 ? "أسئلة" : "سؤال"}، تُختار عشوائياً.` : "اختر عدد الأسئلة."; };
+      const load = async () => { $("#q0t").innerHTML = `<p class="small">جارٍ التحميل…</p>`; B0 = await q0Bank($("#q0n").value);
+        $("#q0t").innerHTML = T.map(([k, t]) => `<div class="q0r ${B0[k].length ? "" : "off"}"><b>${t}</b><small>متاح ${B0[k].length}</small><span class="q0s"><button data-d="-1" data-k="${k}">−</button><input id="q0_${k}" type="number" min="0" max="${B0[k].length}" value="${Math.min(sv[k] || 0, B0[k].length)}"><button data-d="1" data-k="${k}">+</button></span></div>`).join("");
+        $("#q0t").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { const i = $("#q0_" + b.dataset.k); i.value = Math.max(0, Math.min(+i.max, (+i.value || 0) + +b.dataset.d)); sum() });
+        $("#q0t").querySelectorAll("input").forEach(i => i.oninput = sum); sum() };
+      $("#q0n").onchange = load; await load();
+      $("#q0go").onclick = async () => {
+        const n = $("#q0n").value, mins = Math.max(3, Math.min(60, +$("#q0m").value || 15)), pick = [], cfg = { m: mins };
+        T.forEach(([k]) => { const v = Math.min(+$("#q0_" + k).value || 0, B0[k].length); cfg[k] = v; pick.push(...q0Shuf(B0[k]).slice(0, v)) });
+        if (!pick.length) return toast("اختر عدد الأسئلة"); LS.set("q0_cfg", cfg);
+        const now = new Date(), akey = {}; pick.forEach(x => akey[x.qid] = x.o.map((o, i) => o.ok ? i : -1).filter(i => i >= 0));
+        const row = { class_id: cid, kind: "test", title: "⚡ اختبار بداية الحصة — الدرس " + n, lessons: [n], qids: pick.map(x => x.qid), nq: pick.length, minutes: mins, opens_at: now.toISOString(), due_at: new Date(now.getTime() + (mins + 3) * 60000).toISOString(), akey };
+        $("#q0go").disabled = true;
+        let r = await db().from("assignments").insert(row).select("id").single();
+        if (r.error && /akey/.test(r.error.message || "")) { delete row.akey; r = await db().from("assignments").insert(row).select("id").single() }
+        if (r.error || !r.data) { $("#q0go").disabled = false; return toast("تعذّر إرسال الاختبار") }
+        location.hash = "#/q0r/" + r.data.id + "/" + cid;
+      };
+    }
+    async function q0Res(aid, cid) {
+      const c = classes.find(x => x.id === cid); bar("⚡ النتائج المباشرة", "#/c/" + cid);
+      const ar = await db().from("assignments").select("*").eq("id", aid).single(); const a = ar.data; if (!a) { view().innerHTML = `<p class="empty">الاختبار غير موجود.</p>`; return }
+      const n = a.lessons[0], B0 = await q0Bank(n), IT = {}; ["px", "mz", "pl"].forEach(k => B0[k].forEach(x => IT[x.qid] = x));
+      const Q = (a.qids || []).filter(q => IT[q]), mem = memOf(cid, true), end = new Date(a.opens_at).getTime() + a.minutes * 60000;
+      view().innerHTML = `<div class="card q0h"><div><b>${esc(a.title)}</b><small>${esc(c ? c.name : "")} · ${Q.length} أسئلة</small></div><div class="q0clk" id="q0clk">--:--</div></div>
+        <div class="q0k" id="q0k"></div><div id="q0b"></div>
+        <div class="crow"><button class="btn danger" id="q0end">🏁 أنهِ الاختبار الآن</button><a class="btn" href="#/s/${cid}/${n}/0">✍️ ابدأ الشرح</a></div>`;
+      const clk = () => { const el = $("#q0clk"); if (!el) return false; const s = Math.max(0, Math.round((end - Date.now()) / 1000)); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); el.classList.toggle("up", !s); return true };
+      $("#q0end").onclick = async () => { if (!confirm("إنهاء الاختبار الآن؟ لن يستطيع من لم يسلّم أن يسلّم بعد ذلك.")) return; const now = new Date().toISOString(); await db().from("assignments").update({ due_at: now, minutes: Math.max(1, Math.ceil((Date.now() - new Date(a.opens_at).getTime()) / 60000)) }).eq("id", aid); a.due_at = now; toast("انتهى الاختبار ✓"); draw() };
+      const draw = async () => {
+        if (!$("#q0b")) return stopPoll();
+        const r = await db().from("assignment_subs").select("code,started_at,submitted_at,score,answers").eq("assignment_id", aid); const S0 = r.data || [];
+        const by = {}; S0.forEach(s => by[s.code] = s); const done = S0.filter(s => s.submitted_at), avg = done.length ? Math.round(done.reduce((t, s) => t + (s.score || 0), 0) / done.length) : 0;
+        const qst = Q.map((q, i) => { let ok = 0, tot = 0; done.forEach(s => { const v = s.answers && s.answers[q]; if (v == null) { tot++; return } tot++; if (IT[q].o[v] && IT[q].o[v].ok) ok++ }); return { q, i, ok, tot, p: tot ? Math.round(100 * ok / tot) : null } });
+        const worst = qst.filter(x => x.tot).sort((x, y) => x.p - y.p)[0];
+        $("#q0k").innerHTML = `<div class="q0kp"><b>${done.length}/${mem.length}</b><small>سلّموا</small></div><div class="q0kp"><b>${S0.length - done.length}</b><small>يحلّون الآن</small></div><div class="q0kp"><b>${done.length ? avg + "%" : "—"}</b><small>المتوسط</small></div>`;
+        const top = done.slice().sort((x, y) => (y.score || 0) - (x.score || 0) || String(x.submitted_at).localeCompare(String(y.submitted_at))).slice(0, 3);
+        $("#q0b").innerHTML = `<h3 class="sec">📊 نسبة الإجابة الصحيحة لكل سؤال</h3><div class="q0qs">${qst.map(x => `<button class="q0q ${x.p == null ? "" : x.p < 50 ? "bad" : x.p < 75 ? "mid" : "good"}" data-i="${x.i}"><span>س${x.i + 1}</span><b>${x.p == null ? "—" : x.p + "%"}</b><i style="width:${x.p || 0}%"></i></button>`).join("")}</div>
+          ${worst && worst.p < 100 ? `<div class="card q0w"><b>❗ أكثر سؤال أخطأ فيه الطلاب: س${worst.i + 1} (${worst.p}% صحيح)</b><div class="qtext">${IT[worst.q].q}</div><div class="q0o">${IT[worst.q].o.map(o => `<span class="${o.ok ? "ok" : ""}">\\(${o.t}\\)</span>`).join("")}</div></div>` : ""}
+          ${top.length ? `<details class="card q0top"><summary>🏆 الأوائل (اضغط لإظهار الأسماء)</summary>${top.map((s, k) => `<div>${["🥇", "🥈", "🥉"][k]} ${esc(sname(s.code))} — ${s.score}%</div>`).join("")}</details>` : ""}
+          <h3 class="sec">👥 الطلاب</h3><div class="q0st">${mem.map(st => { const s = by[st.code]; return `<div class="q0s1 ${s ? s.submitted_at ? "dn" : "go" : ""}">${avC(st.code)}<b>${esc(st.name)}</b><small>${s ? s.submitted_at ? s.score + "%" : "يحلّ…" : "لم يبدأ"}</small></div>` }).join("")}</div>`;
+        $("#q0b").querySelectorAll(".q0q").forEach(b => b.onclick = () => { const it = IT[Q[+b.dataset.i]]; const d = document.createElement("div"); d.className = "q0dlg"; d.innerHTML = `<div class="card"><b>س${+b.dataset.i + 1}</b><div class="qtext">${it.q}</div><div class="q0o">${it.o.map(o => `<span class="${o.ok ? "ok" : ""}">\\(${o.t}\\)</span>`).join("")}</div><button class="btn">إغلاق</button></div>`; d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") d.remove() }; document.body.appendChild(d); math(d) });
+        math($("#q0b"));
+      };
+      await draw(); clk(); stopPoll(); S.pollT = setInterval(() => { if (!clk()) return stopPoll(); if (!document.hidden) draw() }, 4000); clearInterval(S._q0c); S._q0c = setInterval(() => { if (!clk()) clearInterval(S._q0c) }, 1000);
+    }
     function route() {
       stopPoll(); if (S.ink && S.dirty) saveBoard(); if (FB.dirty) fbSave();
       const h = location.hash.replace(/^#\/?/, "").split("/");
@@ -206,6 +275,8 @@
       document.body.classList.toggle("board-mode", h[0] === "s" || (h[0] === "fb" && !!h[1]));
       if (h[0] === "fb") return h[1] ? fbOpen(h[1], h[2]) : fbList();
       if (h[0] === "hw") return hwPage(h[1], h[2]);
+      if (h[0] === "q0") return q0Page(h[1]);
+      if (h[0] === "q0r") return q0Res(h[1], h[2]);
       if (h[0] === "m") return manage();
       if (h[0] === "rv") return pendPage();
       if (h[0] === "c" && h[1]) { if (h[2]) { S.cpanel = h[2]; S.cpcls = h[1] } return classPage(h[1]) }
@@ -298,18 +369,18 @@
             <button class="btn sm" onclick="CL.fbPdf()" title="تصدير PDF">📄<span class="lbl"> PDF</span></button>
             <button class="btn sm" onclick="CL.fbMore()" title="المزيد" aria-label="المزيد">⋯</button></div>
           <div class="stop2"><div id="tb"></div><select id="fbbg" class="fbbg" onchange="CL.fbBg(this.value)" aria-label="خلفية الصفحة">${FBG.map(([k, t]) => `<option value="${k}" ${(pgs[FB.page].bg || "grid") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
-            <div class="pgnav">${pgs.map((_, i) => `<button class="pg ${i === FB.page ? "on" : ""}" onclick="CL.fbPage(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.fbPage(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.fbPdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
+            <div class="pgnav">${pgs.map((_, i) => `<button class="pg ${i === FB.page ? "on" : ""}" onclick="CL.fbPage(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.fbPage(-1)" title="صفحة جديدة">＋</button><button class="pg dup" onclick="CL.fbPdup()" title="نسخ الصفحة المفتوحة إلى صفحة جديدة">⧉</button><button class="pg del" onclick="CL.fbPdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
           <div class="mmenu" id="mmenu" hidden><div class="qmh">أظهر هذه السبورة للطلاب في «شاهد الشرح»:</div>${classes.map(x => `<label class="fbcl"><input type="checkbox" ${FB.inCls.includes(x.id) ? "checked" : ""} onchange="CL.fbShare('${x.id}',this.checked)"> ${esc(x.name)}</label>`).join("") || `<p class="small">لا توجد فصول.</p>`}
             ${back && FB.cid ? `<button class="btn" onclick="location.hash=sessionStorage.getItem('cl_fb_back')">⬅ رجوع للدرس</button>` : ""}</div>
         </div>
         <div id="board" class="board"></div>
-        <button class="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="ارجع لأعلى السبورة">⤒ لأعلى</button>
+        <div class="tonav"><button class="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="ارجع لأعلى السبورة">⤒ لأعلى</button><button class="totop tobot" onclick="CL.bot(1)" title="انزل إلى آخر ما كتبته">⤓ لآخر الكتابة</button></div>
       </section></div>`;
       document.body.classList.add("sess-on", "board-mode"); fixBarH();
       const pg = pgs[FB.page];
       FB.ink = new Ink($("#board"), { h: pg.h, bg: pg.bg || "grid", color: "#1d4ed8", onchange: I => { FB.row.pages[FB.page] = Object.assign(I.data(), { bg: I.bg }); fbDirty() } });
       FB.ink.load(pg.s, pg.h);
-      Ink.toolbar(FB.ink, $("#tb"), { bg: false });
+      Ink.toolbar(FB.ink, $("#tb"), { bg: false, pro: true });
     }
     function fbDirty() { FB.dirty = true; const el = $("#savest"); if (el) el.textContent = "…"; clearTimeout(FB._sv); FB._sv = setTimeout(fbSave, FB.bc ? 1200 : 2500) }
     async function fbSave() {
@@ -452,7 +523,7 @@
       view().innerHTML = `<div class="hero sm" style="background:linear-gradient(135deg,${ccol(c)},#0b2f33)"><h1>${esc(c.name)}</h1><p>${mem.length} طالباً${cur ? ` · آخر حصة: الدرس ${esc(cur)}` : ""}</p></div>
 ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جارية الآن على جوالات الطلاب${c.live_mode === "practice" ? " (التدريب مفتوح)" : ""}.</b><button class="btn no" onclick="CL.endLive('${cid}')">🏁 إنهاء الحصة</button></div>` : ""}
         <div class="cico" id="cico">${T5.map(([k, t, d]) => `<button data-ct="${k}">${k === "mem" ? `<span class="gicimg"><img src="icons/students.webp" alt=""></span>` : k === "go" ? `<span class="gicimg"><img src="icons/e/start.webp" alt=""></span>` : k === "brd" ? `<span class="gicimg"><img src="icons/e/explain.webp" alt=""></span>` : gi(k)}<b>${t}</b><small>${d}</small></button>`).join("")}</div>
-        <div class="ctp" data-ct="go"><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
+        <div class="ctp" data-ct="go"><a class="q0btn" href="#/q0/${cid}"><img src="icons/u/fin.webp" alt=""><b>⚡ اختبار بداية الحصة</b><small>أسئلة سريعة على الدرس السابق ونتائج مباشرة</small></a><div class="cleg small"><span class="lg cur">▶ نبدأ من هنا</span><span class="lg done">✓ تم شرحه</span><span class="lg">لم يُشرح بعد</span></div>
           ${UNITS_C.map(cu => `<details class="cu" style="--uc:${ucol(cu.u + ".")}"><summary><b>${esc(cu.name)}</b><small>${esc(cu.title)}</small>${cu.lessons.some(l => DONE.has(l[0])) ? `<em>${cu.lessons.filter(l => DONE.has(l[0])).length}/${cu.lessons.length} ✓</em>` : ""}</summary>
             <div class="cards">${cu.lessons.map(lcard).join("")}</div></details>`).join("")}</div>
         <div class="ctp" data-ct="mem" hidden>
@@ -489,9 +560,9 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const Ls = {}; for (const r of rows) Ls[r.lesson] = Ls[r.lesson] || await lesson(r.lesson).catch(() => null);
       const R2 = rows.slice().sort((a, b) => (a.lesson === b.lesson ? a.g - b.g : String(a.lesson).localeCompare(String(b.lesson), "en", { numeric: true })));
       const byL = {}; R2.forEach(r => (byL[r.lesson] = byL[r.lesson] || []).push(r));
-      el.innerHTML = Object.keys(byL).map(n => `<div class="bgl" style="--uc:${ucol(n)}"><b class="bgln">الدرس ${esc(n)} — ${esc(lessonTitle(n))}</b><span class="small">${byL[n].length} ${byL[n].length === 1 ? "فكرة" : "أفكار"}</span></div>
+      el.innerHTML = `<div class="bdelall"><button class="btn sm danger" onclick="CL.bdelAll('${cid}')">🗑 حذف كل شروحات هذا الفصل</button></div>` + Object.keys(byL).map(n => `<div class="bgl" style="--uc:${ucol(n)}"><b class="bgln">الدرس ${esc(n)} — ${esc(lessonTitle(n))}</b><span class="small">${byL[n].length} ${byL[n].length === 1 ? "شرح" : "شروحات"}</span><button class="btn sm danger bdl" onclick="CL.bdelL('${cid}','${n}')">🗑 حذف شروحات الدرس</button></div>
         <div class="bgrid tgrid lv2" style="--uc:${ucol(n)}">${byL[n].map(r => { const G = Ls[r.lesson] && groups(Ls[r.lesson])[r.g];
-          return `<a class="btile tbt" href="#/v/${cid}/${r.lesson}/${r.g}"><span class="qn">الفكرة ${r.g + 1}</span><span class="bqt"><b>${esc(G ? G.t : "")}</b></span><small>🕒 ${fmtT(r.updated_at)}${r.video ? " · 🎬 فيديو" : ""}</small></a>` }).join("")}</div>`).join("");
+          return `<a class="btile tbt" href="#/v/${cid}/${r.lesson}/${r.g}"><span class="qn">الفكرة ${r.g + 1}</span><span class="bqt"><b>${esc(G ? G.t : "")}</b></span><small>🕒 ${fmtT(r.updated_at)}${r.video ? " · 🎬 فيديو" : ""}</small><button class="bx1" title="حذف هذا الشرح" onclick="event.preventDefault();event.stopPropagation();CL.bdel1('${cid}','${r.lesson}',${r.g})">✕</button></a>` }).join("")}</div>`).join("");
     }
     /* ---------- عرض شرح محفوظ ---------- */
     async function boardView(cid, n, g) {
@@ -554,14 +625,14 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
               ${practicing ? `<button class="btn sm primary" onclick="CL.mon(1)">👀<span class="lbl"> المتابعة</span> <span id="mcount"></span></button><button class="btn sm warn" onclick="CL.stopPr()" title="أوقف التدريب">⏸</button>`
                 : `<button class="btn sm primary" onclick="CL.sendDlg()">📤 أرسل<span class="lbl"> التدريب</span></button>`}
               <button class="btn sm" onclick="CL.more()" title="المزيد" aria-label="المزيد">⋯</button></div>
-            <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
+            <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button><button class="pg dup" onclick="CL.pdup()" title="نسخ الصفحة المفتوحة إلى صفحة جديدة">⧉</button></div></div>
             <div class="qmenu" id="qmenu" hidden><div class="qmh">${esc(Gx.t)} (${gPages(Gx)}) — ✓ على السبورة · 📤 أُرسل للطلاب</div><div class="qmg">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""} ${onB.has(x.id) ? "done" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}${x.pg ? ` <small>ص${x.pg}</small>` : ""}${onB.has(x.id) ? " ✓" : ""}${sent.has(x.id) ? " 📤" : ""}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
             <div class="mmenu" id="mmenu" hidden><button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
               ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">المجموعة التالية في الملزمة ⬅</button>` : ""}<button class="btn" onclick="CL.fbFromSess()">🧑‍🏫 سبورة حرة</button><button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
           </div>
           ${q ? `<div class="qhead ${S.qfold ? "fold" : ""}"><button class="qfold" onclick="CL.qfold()" title="${S.qfold ? "أظهر نص السؤال" : "اطوِ نص السؤال"}">${S.qfold ? "▾" : "▴"}</button><div class="qhb">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div></div>` : ""}
           <div id="board" class="board"></div>
-          <button class="totop" onclick="CL.top()" title="ارجع لأعلى السبورة">⤒ لأعلى</button>
+          <div class="tonav"><button class="totop" onclick="CL.top()" title="ارجع لأعلى السبورة">⤒ لأعلى</button><button class="totop tobot" onclick="CL.bot()" title="انزل إلى آخر ما كتبته">⤓ لآخر الكتابة</button></div>
         </section>
         </div><div id="mon" class="mon" hidden></div><div id="dlg" class="dlg" hidden></div>`;
       document.body.classList.add("sess-on"); fixBarH();
@@ -581,7 +652,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
           S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty(); toast(["", "حجم صغير", "حجم متوسط", "حجم كبير"][v]); return }
         const x = e.target.closest(".qx"); if (!x) return; S.ink.setBlocks(S.ink.blocks.filter(b => b.id !== x.dataset.x)); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); markDirty() };
       if (q && S.board.pages.length === 1 && !(pg.s || []).length && !(pg.q || []).length) insertQ(q.id, true); /* سبورة جديدة تماماً: السؤال الأول يُدرج تلقائياً */
-      Ink.toolbar(S.ink, $("#tb"));
+      Ink.toolbar(S.ink, $("#tb"), { pro: true });
       if (practicing) startPoll();
     }
     /* إدراج السؤال داخل صفحة الشرح تحت آخر ما كُتب — والمعلم يكتب حلّه تحته */
@@ -818,9 +889,13 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       hwDel: async id => { if (!confirm("حذف هذا الواجب؟ سيختفي من عند الطلاب.")) return; await db().from("class_homework").delete().eq("id", id); hwList() },
       hwStat: id => hwStat(id),
       fbFromSess: async () => { await saveBoard(); sessionStorage.setItem("cl_fb_back", location.hash); const nid = await fbCreate(S.cls); if (!nid) return; sessionStorage.setItem("cl_fb_auto", String(nid)); location.hash = "#/fb/" + nid + "/" + S.cls },
+      bdel1: async (cid, n, g) => { if (!confirm("حذف هذا الشرح نهائياً؟ لن يراه طلاب الفصل بعد ذلك.")) return; const r = await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", n).eq("g", g); toast(r.error ? "تعذّر الحذف" : "حُذف الشرح ✓"); route() },
+      bdelL: async (cid, n) => { if (!confirm("حذف كل شروحات الدرس " + n + " لهذا الفصل نهائياً؟")) return; const r = await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", n); toast(r.error ? "تعذّر الحذف" : "حُذفت شروحات الدرس ✓"); route() },
+      bdelAll: async cid => { if (!confirm("حذف كل شروحات هذا الفصل في كل الدروس نهائياً؟")) return; if (!confirm("تأكيد أخير: لا يمكن التراجع عن هذا الحذف. متابعة؟")) return; const r = await db().from("class_boards").delete().eq("class_id", cid).neq("lesson", "free"); toast(r.error ? "تعذّر الحذف" : "حُذفت كل الشروحات ✓"); route() },
       fbDel: async id => { if (!confirm("حذف هذه السبورة نهائياً؟ ستُحذف أيضاً من الفصول التي أظهرتها لها.")) return; await db().from("class_boards").delete().eq("lesson", "free").eq("g", id); const r = await db().from("teacher_boards").delete().eq("id", id); toast(r.error ? "تعذّر الحذف" : "حُذفت السبورة"); fbList() },
       fbTitle: v => { FB.row.title = String(v || "").trim() || "سبورة"; bar("🧑‍🏫 " + FB.row.title, FB.cid && sessionStorage.getItem("cl_fb_back") ? sessionStorage.getItem("cl_fb_back") : "#/fb", `<span class="savest" id="savest"></span>`); fbDirty() },
       fbBg: v => { FB.ink.setBg(v); FB.row.pages[FB.page] = Object.assign(FB.ink.data(), { bg: v }); fbDirty() },
+      fbPdup: async () => { if (FB.dirty) await fbSave(); const c0 = JSON.parse(JSON.stringify(FB.row.pages[FB.page] || { h: 1300, s: [] })); FB.row.pages.splice(FB.page + 1, 0, c0); FB.page++; FB.dirty = true; fbDraw(); fbSave(); toast("نُسخت الصفحة ✓ — أنت الآن على النسخة") },
       fbPage: async i => { if (FB.dirty) await fbSave(); if (i < 0) { FB.row.pages.push({ h: 1300, s: [], bg: (FB.row.pages[FB.page] || {}).bg || "grid" }); i = FB.row.pages.length - 1 } FB.page = i; FB.dirty = true; fbDraw(); fbSave() },
       fbPdel: () => { const P0 = FB.row.pages; if (!confirm(P0.length > 1 ? "حذف الصفحة " + (FB.page + 1) + "؟" : "مسح كل ما في الصفحة؟")) return; if (P0.length > 1) { P0.splice(FB.page, 1); FB.page = Math.max(0, FB.page - 1) } else P0[0] = { h: 1300, s: [], bg: P0[0].bg || "grid" }; FB.dirty = true; fbDraw(); fbSave() },
       fbBc: async () => { await fbBroadcast(!FB.bc); fbDraw() },
@@ -846,6 +921,9 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
         if (one) P[0] = { h: 1300, s: [], bg: (P[0] && P[0].bg) || "grid" }; else { P.splice(S.page, 1); S.page = Math.min(S.page, P.length - 1) }
         S.dirty = true; drawSession(); await saveBoard(); toast(one ? "مُسحت الصفحة ✓" : "حُذفت الصفحة ✓");
       },
+      bot: fb => { const I = fb ? FB.ink : S.ink, el = document.getElementById("board"); if (!I || !el) return; const y = I.bottom(); if (!y) { toast("الصفحة فارغة"); return }
+        const r = el.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + y * I.k - innerHeight * .55), behavior: "smooth" }) },
+      pdup: async () => { await saveBoard(); const c0 = JSON.parse(JSON.stringify(S.board.pages[S.page] || { h: 1300, s: [] })); S.board.pages.splice(S.page + 1, 0, c0); S.page++; S.dirty = true; drawSession(); await saveBoard(); toast("نُسخت الصفحة ✓ — أنت الآن على النسخة") },
       page: async i => { await saveBoard(); if (i < 0) { S.board.pages.push({ h: 1300, s: [] }); i = S.board.pages.length - 1; S.dirty = true } S.page = i; S.dirty = true; drawSession(); saveBoard() },
       sendDlg, dlgx, mon, rev, stu,
       mtab: t => { mtab = t; drawMon() },
@@ -872,6 +950,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       document.addEventListener("visibilitychange", () => { if (!document.hidden) tick() });
       const hh = location.hash; if ((hh === "#mine" || hh === "#sh" || hh === "#pr") && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); hh === "#mine" ? mine() : hh === "#pr" ? sself() : slist() }
       else if (/^#sb=[\d.]+$/.test(hh) && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); boards(hh.slice(4)) }
+      else if (/^#sq=[\d.]+\|[\w-]+$/.test(hh) && S.page === "home") { S.fromApp = 1; history.replaceState(null, "", location.pathname); const [n0, q0] = hh.slice(4).split("|"); boards(n0, null, q0) }
     }
     async function tick(first) {
       if (document.hidden && !first) return;
@@ -883,11 +962,21 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (d.reviews && d.reviews.length) { LS.set("cl_rev_seen_" + code(), d.reviews[0].at); if (!first) toast("✍️ وصل تصحيح الأستاذ لحلك — افتح «ردّ الأستاذ»", 4500); S.newRev = (S.newRev || 0) + d.reviews.length }
       /* زر الإيقاف أُزيل: الحصة التفاعلية يعمل دائماً للطلاب */
       if (!d.class) { try { localStorage.setItem("imz_incls_" + code(), "0") } catch (e) {} if (!S._outT) S._outT = setTimeout(() => { location.href = "index.html" }, 2500); return msg("لستَ ضمن فصل حالياً", "ستعود إلى الصفحة الأولى للمنصة…") }
+      q0Chk();
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
       const changed = key !== S.lkey; S.lkey = key; S.live = lv;
       if (lv.mode === "practice") { if (changed || first) await practice(); else if (S.page !== "pr" && S.page !== "sub") badge() }
       else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home" || (lv.mode === "teach" && S.page !== "sub")) home(); else badge() }
       else { if (S.page === "home") { badge(); if (lv.mode === "teach") liveBoard() } }
+    }
+    /* ⚡ اختبار بداية الحصة: شريط ثابت يدعو الطالب لبدء الاختبار المفتوح */
+    async function q0Chk() {
+      if (S._q0at && Date.now() - S._q0at < 12000) return; S._q0at = Date.now();
+      let r; try { r = await rpc("my_assignments", { p_code: code() }) } catch (e) { return } if (r.error) return;
+      const now = Date.now(), a = (r.data || []).find(x => /^⚡/.test(x.title || "") && new Date(x.opens_at).getTime() <= now && new Date(x.due_at).getTime() > now && !(x.subs || []).some(s => s.submitted_at));
+      let el = $("#q0bn"); if (!a) { if (el) el.remove(); return }
+      if (!el) { el = document.createElement("a"); el.id = "q0bn"; el.className = "q0bn"; document.body.appendChild(el) }
+      el.href = "index.html#/as/" + a.id; el.innerHTML = `<b>⚡ اختبار بداية الحصة بدأ!</b><span>${a.nq} أسئلة · ${a.minutes} دقيقة — اضغط لتبدأ</span>`;
     }
     function msg(t, s) { S.lkey = null; if (S.page === "msg" && view().dataset.m === t) return; S.page = "msg"; bar("الحصة التفاعلية", "", `<a class="bbtn" href="index.html"><img class="" src="icons/e/home.webp" alt="">المنصة</a>`); view().dataset.m = t; view().innerHTML = `<div class="card center"><h2>${t}</h2><p>${s}</p></div>` }
     function badge() { const b = $("#revb"); if (b) b.textContent = S.newRev ? S.newRev : "" }
@@ -1072,16 +1161,17 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     function segs(b, L) { /* تقسيم صفحات السبورة إلى مقاطع: لكل سؤال مُدرج جزؤه من الصفحة (من السؤال إلى الذي بعده) */
       const out = [], seen = {};
       (b.pages || []).forEach(p => {
-        const S0 = p.s || [], Q = (p.q || []).slice().sort((x, y) => x.y - y.y), minY = st => { let m = 1e9; for (let i = 1; i < st.p.length; i += 2) m = Math.min(m, st.p[i]); return m };
-        if (!S0.length && !Q.length) return;
+        const IM = (p.q || []).filter(x => x.src), imIn = (t, e, off) => IM.filter(x => x.y >= t - 5 && x.y < e - 5).map(x => Object.assign({}, x, { y: x.y - off }));
+        const S0 = p.s || [], Q = (p.q || []).filter(x => !x.src).slice().sort((x, y) => x.y - y.y), minY = st => { let m = 1e9; for (let i = 1; i < st.p.length; i += 2) m = Math.min(m, st.p[i]); return m };
+        if (!S0.length && !Q.length && !IM.length) return;
         if (!Q.length) { out.push({ id: null, t: "شرح", page: p }); return }
         const head = S0.filter(st => minY(st) < Q[0].y - 5);
-        if (head.length) out.push({ id: null, t: "شرح", page: { h: Q[0].y, s: head, bg: p.bg } });
+        const hIm = imIn(-1e9, Q[0].y, 0); if (head.length || hIm.length) out.push({ id: null, t: "شرح", page: { h: Q[0].y, s: head, bg: p.bg, q: hIm } });
         Q.forEach((q, i) => {
           const top = q.y, end = i + 1 < Q.length ? Q[i + 1].y : (p.h || top + 800);
           const ss = S0.filter(st => { const m = minY(st); return m >= top - 5 && m < end - 5 }).map(st => Object.assign({}, st, { p: st.p.map((v, j) => j % 2 ? v - top : v) }));
           const qq = (L && L.mz && L.mz.q[q.id]) || {}, again = seen[q.id]; seen[q.id] = 1;
-          out.push({ id: q.id, l: qq.l, t: "س" + (qq.l || "") + (again ? " — تكملة" : ""), q: qq.q || "", n: ss.length, page: { h: end - top, s: ss, bg: p.bg, q: [{ id: q.id, y: 0, hh: q.hh }] } });
+          out.push({ id: q.id, l: qq.l, t: "س" + (qq.l || "") + (again ? " — تكملة" : ""), q: qq.q || "", n: ss.length, page: { h: end - top, s: ss, bg: p.bg, q: [{ id: q.id, y: 0, hh: q.hh }].concat(imIn(top, end, top)) } });
         });
       });
       return out;
@@ -1094,31 +1184,44 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const has = R0.filter(x => x.k); const FR = await rpc("class_boards_for", { p_code: code(), p_lesson: "free" }).then(r => r.data || [], () => []); S._fr = FR;
       const frH = FR.length ? `<h2 class="pt2">🧑‍🏫 سبورات الأستاذ</h2><div class="bgrid igrid lv1">${FR.map((b, k) => `<button class="card bidea" style="--uc:#6d28d9" onclick="CL.sfree(${k})"><b>${esc(b.qid || "سبورة")}</b><small>${(b.pages || []).length} ${(b.pages || []).length === 1 ? "صفحة" : "صفحات"}</small></button>`).join("")}</div>` : "";
       if (FR.length && !has.length) { view().innerHTML = frH; return }
-      view().innerHTML = frH + (has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${x.k === 1 ? "فكرة واحدة مشروحة" : x.k === 2 ? "فكرتان مشروحتان" : x.k + " أفكار مشروحة"}</small><span class="go">‹</span></button>`).join("") + `</div>`
+      view().innerHTML = frH + (has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${"🎬 شاهد شرح الأستاذ"}</small><span class="go">‹</span></button>`).join("") + `</div>`
         : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`);
     }
     function sfree(k) { const b = (S._fr || [])[k]; if (!b) return slist(); S.page = "boards"; bar("🧑‍🏫 " + (b.qid || "سبورة الأستاذ"), () => CL.slist());
       view().innerHTML = `<div class="fbview">${(b.pages || []).map((p, i) => `<div class="card"><p class="small">صفحة ${i + 1}</p><div class="fbv" data-i="${i}"></div></div>`).join("")}</div>`;
       view().querySelectorAll(".fbv").forEach(el => { const p = b.pages[+el.dataset.i]; try { Ink.view(el, p, { bg: p.bg || "grid" }) } catch (e) {} }) }
-    async function boards(n, g) {
+    async function boards(n, g, focus) {
       S.page = "boards"; bar("شاهد الشرح — الدرس " + n, g == null ? () => CL.slist() : () => CL.sboards(n));
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       if (!S._bd || S._bd.n !== n || g == null) { const [r, L] = await Promise.all([rpc("class_boards_for", { p_code: code(), p_lesson: n }), lesson(n)]); S._bd = { n, rows: r.data || [], L } }
       const { rows, L } = S._bd, G = groups(L);
       if (!rows.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
-      if (g == null) { /* قائمة الأفكار */
-        view().innerHTML = `<div class="lbanner" style="--uc:${ucol(n)}"><small>الدرس ${esc(n)}</small><b>${esc(lessonTitle(n))}</b></div><h2 class="pt2">📘 اختر الفكرة</h2><div class="bgrid igrid lv2" style="--uc:${ucol(n)}">` + rows.slice().sort((a, b) => a.g - b.g).map(b => { const Gx = G[b.g], sg = segs(b, L), nq = sg.filter(x => x.id).length;
-          return `<button class="card bidea" onclick="CL.sboards('${n}', ${b.g})"><b>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</b><small>${nq ? nq + (nq === 1 ? " سؤال مشروح" : nq === 2 ? " سؤالان مشروحان" : " أسئلة مشروحة") : "شرح"}${b.video ? " · 🎬 فيديو" : ""}</small><span class="go">‹</span></button>` }).join("") + `</div>`;
-        return;
+      let sg, head, secs = null;
+      if (g == null || g === "all") { /* كل ما شرحه الأستاذ في الدرس — مرتّباً بترتيب أسئلة الملزمة مهما كانت الحصة التي شُرح فيها */
+        const ord = {}; G.forEach((Gx, gi) => Gx.qs.forEach((q, k) => ord[q.id] = gi * 1000 + k));
+        const RS0 = rows.slice().sort((x, y) => String(x.at || "").localeCompare(String(y.at || "")));
+        const qs = [], loose = [];
+        RS0.forEach((b, ri) => { let pre = []; segs(b, L).forEach((x, k) => { const y = Object.assign({ _g: b.g, _k: ri * 1000 + k }, x); if (!y.id) pre.push(y); else { y._pre = pre; pre = []; qs.push(y) } }); loose.push(...pre) });
+        qs.sort((a, b) => ((ord[a.id] ?? 9e6) - (ord[b.id] ?? 9e6)) || (a._k - b._k));
+        sg = []; secs = []; let cur = null;
+        qs.forEach(x => { const gi = ord[x.id] != null ? Math.floor(ord[x.id] / 1000) : -1, t = gi >= 0 && G[gi] ? G[gi].t : "أسئلة أخرى";
+          if (!cur || cur.t !== t) { cur = { t, ix: [] }; secs.push(cur) } x._pre.forEach(y => { cur.ix.push(sg.length); sg.push(y) }); cur.ix.push(sg.length); sg.push(x) });
+        if (loose.length) { cur = { t: "📖 شرح عام", ix: [] }; secs.push(cur); loose.forEach(y => { cur.ix.push(sg.length); sg.push(y) }) }
+        const vids = rows.filter(r => r.video);
+        head = `<div class="card bcard lv1" style="--uc:${ucol(n)}"><small class="bcl">الدرس ${esc(n)} · ${esc(lessonTitle(n))}</small><h3>🎬 شرح الأستاذ لهذا الدرس</h3><p class="small">${qs.length ? new Set(qs.map(x => x.id)).size + " سؤالاً مشروحاً، مرتّبة بترتيب الملزمة" : "شرح الأستاذ"}</p>${vids.map(r => `<a class="btn" target="_blank" rel="noopener" href="${esc(r.video)}">🎬 فيديو الشرح</a>`).join(" ")}</div>`;
+        g = "all";
+      } else {
+        const b = rows.find(x => x.g === g); if (!b) return boards(n);
+        const Gx = G[b.g], RS = rows.slice().sort((x, y) => x.g - y.g); sg = segs(b, L);
+        head = `<div class="card bcard lv1" style="--uc:${ucol(n)}"><small class="bcl">الدرس ${esc(n)} · ${esc(lessonTitle(n))}</small><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
+          ${RS.length > 1 ? `<div class="bchips">${RS.map(r => `<button class="bchip ${r.g === g ? "on" : ""}" onclick="CL.sboards('${n}', ${r.g})">${esc(G[r.g] ? G[r.g].t : "الفكرة " + (r.g + 1))}</button>`).join("")}</div>` : ""}</div>`;
       }
-      const b = rows.find(x => x.g === g); if (!b) return boards(n);
-      const Gx = G[b.g], sg = segs(b, L), RS = rows.slice().sort((x, y) => x.g - y.g);
-      const sk = i => "cl_seen_" + code() + "_" + n + "_" + g + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
+      if (!sg.length) { view().innerHTML = `<div class="card center"><p>لم يُحفظ شرح لفصلك في هذا الدرس بعد.</p></div>`; return }
+      const sk = i => "cl_seen_" + code() + "_" + n + "_" + (sg[i]._g ?? g) + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
       const tile = (x, i) => `<button class="btile ${x.id ? "" : "wide"} ${seen(i) ? "seen" : ""}" data-i="${i}"><span class="qn">${esc(x.id ? x.t : "📖 شرح")}</span>${seen(i) ? `<i class="bok">✓</i>` : ""}
-          ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ لهذه الفكرة</span>`}<span class="bgo"><img class="emi" src="icons/e/eye.webp" alt=""> الحل</span></button>`;
-      view().innerHTML = `<div class="card bcard lv1" style="--uc:${ucol(n)}"><small class="bcl">الدرس ${esc(n)} · ${esc(lessonTitle(n))}</small><h3>الفكرة ${b.g + 1}: ${esc(Gx ? Gx.t : "")}</h3>${b.video ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.video)}">🎬 فيديو الشرح</a>` : ""}
-          ${RS.length > 1 ? `<div class="bchips">${RS.map(r => `<button class="bchip ${r.g === g ? "on" : ""}" onclick="CL.sboards('${n}', ${r.g})">${esc(G[r.g] ? G[r.g].t : "الفكرة " + (r.g + 1))}</button>`).join("")}</div>` : ""}</div>
-        <div class="bgrid lv2" style="--uc:${ucol(n)}">${sg.map(tile).join("")}</div>`;
+          ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ</span>`}<span class="bgo"><img class="emi" src="icons/e/eye.webp" alt=""> الحل</span></button>`;
+      view().innerHTML = head + (secs ? secs.map(sc => `<h3 class="pt2 bsec">${esc(sc.t)}</h3><div class="bgrid lv2" style="--uc:${ucol(n)}">${sc.ix.map(i => tile(sg[i], i)).join("")}</div>`).join("")
+        : `<div class="bgrid lv2" style="--uc:${ucol(n)}">${sg.map(tile).join("")}</div>`);
       math(view());
       const open = i => {
         const x = sg[i]; let d = $("#bov"); if (!d) { d = document.createElement("div"); d.id = "bov"; d.className = "bov"; document.body.appendChild(d) }
@@ -1136,6 +1239,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const close = () => { const d = $("#bov"); if (d) { d.hidden = true; d.innerHTML = "" } document.body.style.overflow = ""; S._bk = null };
       if (!S._bkOn) { S._bkOn = 1; document.addEventListener("keydown", e => S._bk && S._bk(e)) }
       view().querySelectorAll(".btile").forEach(t => t.onclick = () => open(+t.dataset.i));
+      if (focus) { const i = sg.findIndex(x => x.id === focus); if (i >= 0) open(i) }
     }
     /* ---------- تصحيحاتي ---------- */
     /* قصّ الإجابة على حدود الكتابة (كتابة الطالب + قلم الأستاذ) وتكبيرها لتملأ العرض */
@@ -1208,7 +1312,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
 
   window.CL = Object.assign({}, {
     tout: () => Teacher.tout(), enable: v => Teacher.enable(v), cadd: () => Teacher.cadd(), crename: i => Teacher.crename(i), copen: i => Teacher.copen(i), cpick: i => Teacher.cpick(i), cout: c => Teacher.cout(c), cdel: i => Teacher.cdel(i), sdel: c => Teacher.sdel(c),
-    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), goQ: (g, i) => Teacher.goQ(g, i), qstep: d => Teacher.qstep(d), fbNew: () => Teacher.fbNew(), hwPg: p => Teacher.hwPg(p), hwCls: (c, o) => Teacher.hwCls(c, o), hwSave: () => Teacher.hwSave(), hwDel: i => Teacher.hwDel(i), hwQuiz: () => Teacher.hwQuiz(), hwStat: i => Teacher.hwStat(i), fbFromSess: () => Teacher.fbFromSess(), fbDel: i => Teacher.fbDel(i), fbTitle: v => Teacher.fbTitle(v), fbBg: v => Teacher.fbBg(v), fbPage: i => Teacher.fbPage(i), fbPdel: () => Teacher.fbPdel(), fbBc: () => Teacher.fbBc(), fbMore: () => Teacher.fbMore(), fbShare: (c, o) => Teacher.fbShare(c, o), fbPdf: () => Teacher.fbPdf(), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
+    side: () => Teacher.side(), done: () => Teacher.done(), scr: d => window.scrollBy({ top: d * Math.round(innerHeight * .6), behavior: "smooth" }), pickQ: i => Teacher.pickQ(i), goQ: (g, i) => Teacher.goQ(g, i), qstep: d => Teacher.qstep(d), fbNew: () => Teacher.fbNew(), hwPg: p => Teacher.hwPg(p), hwCls: (c, o) => Teacher.hwCls(c, o), hwSave: () => Teacher.hwSave(), hwDel: i => Teacher.hwDel(i), hwQuiz: () => Teacher.hwQuiz(), hwStat: i => Teacher.hwStat(i), fbFromSess: () => Teacher.fbFromSess(), fbDel: i => Teacher.fbDel(i), bot: f => Teacher.bot(f), pdup: () => Teacher.pdup(), fbPdup: () => Teacher.fbPdup(), bdel1: (c, n, g) => Teacher.bdel1(c, n, g), bdelL: (c, n) => Teacher.bdelL(c, n), bdelAll: c => Teacher.bdelAll(c), fbTitle: v => Teacher.fbTitle(v), fbBg: v => Teacher.fbBg(v), fbPage: i => Teacher.fbPage(i), fbPdel: () => Teacher.fbPdel(), fbBc: () => Teacher.fbBc(), fbMore: () => Teacher.fbMore(), fbShare: (c, o) => Teacher.fbShare(c, o), fbPdf: () => Teacher.fbPdf(), qmenu: () => Teacher.qmenu(), more: () => Teacher.more(), qfold: () => Teacher.qfold(), top: () => Teacher.top(), page: i => Teacher.page(i), pdel: () => Teacher.pdel(), sendDlg: () => Teacher.sendDlg(), dlgx: () => Teacher.dlgx(), mon: v => Teacher.mon(v), rev: i => Teacher.rev(i), stu: c => Teacher.stu(c),
     chide: c => Teacher.chide(c), tostu: c => Teacher.tostu(c), rvq: i => Teacher.rvq(i),
     mtab: t => Teacher.mtab(t), stopPr: () => Teacher.stopPr(), next: () => Teacher.next(), endLive: c => Teacher.endLive(c),
     go: async url => { try { await Teacher.flush() } catch (e) {} location.href = url },

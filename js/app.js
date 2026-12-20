@@ -754,7 +754,7 @@ async function renderMyMz() {
   view().innerHTML = h; setLast("ملزمتي");
 }
 function mzHomeCard() { if (TMODE() || !inClass()) return ""; const ml = myMzLesson(), last = ml && P.mzl[ml];
-  return `<a class="mzhome" href="#/mzh"><span class="mzh-i">${LIC.m}</span><span class="mzh-t"><b>📒 ملزمتي</b><small id="mzhomeS">${last ? "آخر ما حللته: الدرس " + ml + " · صفحة " + last.pg : "واجبات الملزمة وتقدّمك في كل درس"}</small></span><em>‹</em></a>` }
+  return `<a class="mzhome" href="#/mzh"><span class="mzh-i">${LICI("m")}</span><span class="mzh-t"><b>📒 ملزمتي</b><small id="mzhomeS">${last ? "آخر ما حللته: الدرس " + ml + " · صفحة " + last.pg : "واجبات الملزمة وتقدّمك في كل درس"}</small></span><em>‹</em></a>` }
 async function mzHomeFill() { if (TMODE() || !inClass()) return; const d = await mycFetch(); const el = $("#mzhomeS"); if (!el) return;
   const open = ((d && d.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).filter(x => { const [r, t] = hwDone(x.lesson, x.pages); return !(t && r >= t) });
   if (open.length) { el.textContent = "📌 لديك " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات") + " في الملزمة"; el.parentNode.parentNode.classList.add("hashw") } }
@@ -862,11 +862,22 @@ function renderMzPages(n) {
   setLast("الدرس " + n + ": الملزمة");
 }
 const MZO = {}; const MZI = {}; /* اللوحات المفتوحة لكل سؤال: k اختيارات، w مساحة الحل، s الحل — وحلّ الطالب بالقلم */
+/* أسئلة الملزمة التي شرحها الأستاذ لفصل الطالب (من سبورات الحصص) — زر «🎬 شرحه الأستاذ» */
+const TBX = {};
+const tbxBtn = (n, id) => `<a class="btn sm tbx" href="class.html#sq=${n}|${id}">🎬 شرحه الأستاذ</a>`;
+async function tbxLoad(n) {
+  if (!inClass() || !B.sb || !B.student || !B.student.reg || B.student.teacher) return;
+  const c = TBX[n]; if (c && Date.now() - c.at < 120000) return;
+  try { const { data, error } = await B.sb.rpc("class_boards_for", { p_code: B.student.code, p_lesson: n }); if (error) return;
+    const ids = new Set(); (data || []).forEach(b => (b.pages || []).forEach(p => (p.q || []).forEach(x => x && x.id && ids.add(x.id)))); TBX[n] = { at: Date.now(), ids };
+    ids.forEach(id => { const el = document.querySelector("#mzq-" + CSS.escape(id) + " .mzact"); if (el && !el.querySelector(".tbx")) el.insertAdjacentHTML("beforeend", tbxBtn(n, id)) });
+  } catch (e) {}
+}
 function mzCard(n, id) {
   const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), o = MZO[id] || {}, any = o.k || o.w || o.s, vid = videoFor(n, "mz", id);
   return `<div class="card mzq ${st}" id="mzq-${id}"><div class="mzqh"><span class="lnum">${esc(q.l)}</span>${st === "right" ? `<span class="mzst ok">✔ صحيح</span>` : st === "wrong" ? `<span class="mzst no">✖ أعد حلّه</span>` : ""}</div>
     <div class="qtext">${o.w && PARTS(q) ? PARTS(q).stem : q.q}</div>
-    <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}</div>
+    <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}${TBX[n] && TBX[n].ids.has(id) ? tbxBtn(n, id) : ""}</div>
     ${o.k && q.ck ? `<div class="mzck"><b>اختر الناتج الذي وصلت إليه:</b><div class="ckops">${q.ck.o.map((x, k) => `<button class="ckop ${a.ck != null ? (x.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${x.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
     ${o.w ? (PARTS(q) ? partsHtml(PARTS(q), "mz|" + n + "|" + id) : `<div class="ltink mzw"><div class="ltitb" data-z="${id}"></div><div class="ltipad" data-z="${id}"></div></div>`) : ""}
     ${o.s ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}
@@ -900,11 +911,11 @@ function renderMzPage(n, pg, qid) {
   const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
   const pp = P0[ix]; curLesson = n; setBar("الملزمة ص " + pg, "#/l/" + n + "/mz"); setLast("الدرس " + n + ": الملزمة ص " + pg);
   let lastG = null, h = `<div class="mzstrip">${P0.map(q0 => { const full = q0.ids.every(id => mzState(n, id) === "right"); return `<a class="mzs ${q0.pg === pg ? "on" : ""} ${full ? "full" : ""}" href="#/l/${n}/mz/${q0.pg}">ص ${q0.pg}${full ? " ✓" : ""}</a>` }).join("")}</div>
-    <h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc(pp.gs.map(g => g.t).join(" · "))}</h1>`;
+    <h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc([...new Set(pp.gs.map(g => g.t.replace(/\s*[①②③④⑤⑥]$/, "")))].join(" · "))}</h1>`;
   pp.ids.forEach(id => { const g = L.mz.g.find(G => G.ids.includes(id)); if (g !== lastG) { lastG = g; if (pp.gs.length > 1 || (g.d && !/^ص /.test(g.d))) h += `<div class="mzgh"><b>${esc(g.t)}</b>${g.d && !/^ص /.test(g.d) ? `<small>${g.d}</small>` : ""}</div>` } h += mzCard(n, id) });
   const pv = P0[ix - 1], nx = P0[ix + 1];
   h += `<div class="mznav">${pv ? `<a class="btn" href="#/l/${n}/mz/${pv.pg}">‹ ص ${pv.pg}</a>` : "<span></span>"}<a class="btn" href="#/l/${n}/mz">كل الصفحات</a>${nx ? `<a class="btn primary" href="#/l/${n}/mz/${nx.pg}">ص ${nx.pg} ›</a>` : "<span></span>"}</div>`;
-  view().innerHTML = h; math(view()); mzMount(view()); window.scrollTo(0, 0);
+  view().innerHTML = h; math(view()); mzMount(view()); window.scrollTo(0, 0); tbxLoad(n);
   { const on = view().querySelector(".mzs.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }) }
   if (qid && L.mz.q[qid]) { mzLast(n, pg, qid); setTimeout(() => { const el = document.getElementById("mzq-" + qid); if (!el) return; const bh = (document.querySelector(".bar") || {}).offsetHeight || 0; window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - bh - 10, behavior: "smooth" }); el.classList.add("mzflash"); setTimeout(() => el.classList.remove("mzflash"), 2200) }, 120) }
 }
@@ -921,6 +932,8 @@ const LIC = {
   v: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>',
   w: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20l4-4 4 4M7 9l3 2.5L14 8l3 2"/></svg>'
 };
+const LIM = { t: "icons/e/solve.webp", x: "icons/u/fin.webp", e: "icons/m/finals.webp", b: "icons/e/explain.webp", m: "icons/m/report.webp", w: "icons/teacher.webp", s: "icons/e/ideas.webp", v: "icons/e/start.webp" };
+const LICI = k => LIM[k] ? `<img src="${LIM[k]}" alt="" loading="lazy">` : LIC[k];
 function mzLast(n, pg, id) { if (!P.mzl) P.mzl = {}; const o = P.mzl[n]; if (o && o.pg === pg && o.id === id) return; P.mzl[n] = { pg, id, t: Date.now() }; saveP() }
 function myMzLesson() { const M = P.mzl || {}; let b = null; for (const k in M) if (lessonOf(k) && (!b || (M[k].t || 0) > (M[b].t || 0))) b = k; return b }
 function mzHero(n, col) {
@@ -932,12 +945,12 @@ function mzHero(n, col) {
   else if (nxP) { const id0 = nxP.ids.find(id => mzState(n, id) !== "right"); go = `<a class="mzh-go" href="#/l/${n}/mz/${nxP.pg}/${id0}">${mR ? "▶ تابع: صفحة " + nxP.pg + " · سؤال " + esc(L.mz.q[id0].l) : "▶ ابدأ الملزمة من صفحة " + nxP.pg}</a>` }
   else go = byPg ? `<span class="mzh-go done">🌟 أنهيت كل أسئلة الملزمة</span>` : `<a class="mzh-go" href="#/l/${n}/mz">▶ افتح الملزمة</a>`;
   const pages = byPg ? `<div class="mzh-l">صفحات الملزمة</div><div class="mzh-pg">${P0.map(pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length, full = r === pp.ids.length;
-      return `<a class="mzh-p ${full ? "full" : ""} ${last && last.pg === pp.pg ? "cur" : ""}" href="#/l/${n}/mz/${pp.pg}" data-pg="${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${r}/${pp.ids.length}${w ? ` · <i>${w}✖</i>` : ""}</small></a>` }).join("")}</div>` : "";
+      return `<a class="mzh-p ${full ? "full" : ""} ${last && last.pg === pp.pg ? "cur" : ""}" style="--f:${Math.round(100 * r / pp.ids.length)}%" href="#/l/${n}/mz/${pp.pg}" data-pg="${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${r}/${pp.ids.length}${w ? ` · <i>${w}✖</i>` : ""}</small></a>` }).join("")}</div>` : "";
   setTimeout(() => { lvFill(n); mzHwFill(n) }, 0);
-  return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LIC.m}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
+  return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LICI("m")}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
     <span class="mzh-bar"><i style="width:${pc}%"></i></span>${go}<div id="mzhw"></div>${pages}
     <div class="lvid inhero" id="lvid"></div>
-    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz">📑 كل صفحات الملزمة</a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}">${LIC.w}<span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
+    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz"><img class="mzxi" src="${LIM.m}" alt=""><span>كل صفحات الملزمة</span></a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}"><img class="mzxi" src="${LIM.w}" alt=""><span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
 }
 function hwDone(n, pages) { const L = lessonOf(n); if (!L || !L.mz) return [0, 0]; const ids = mzOrder(L).filter(id => pages.includes(+L.mz.q[id].pg)); return [ids.filter(id => mzState(n, id) === "right").length, ids.length] }
 async function mzHwFill(n) {
@@ -991,7 +1004,7 @@ function renderLesson(n, tab, pg, qid) {
     const nx = firstUnmastered(n), nxd = nx && L.ideas[nx - 1], pct = lessonPct(n);
     const SP = st => { let g = 0, t = 0; st.ideas.forEach(i => { const m = ideaMastery(n, i); for (const l in m.per) if (l !== "q") { g += m.per[l][0]; t += m.per[l][1] } }); return [g, t] };
     const cls = (inClass() || TMODE()) && !!L.mz, LK = lockedL(n), tH = i => LK ? `#/i/${n}/${i}` : `#/t/${n}/${i}/0`;
-    const tl = (c, href, ico, title, sub, wide) => `<button class="ltl ${c} ${wide ? "wide" : ""}" onclick="location.hash='${href}'"><span class="lti2">${LIC[ico]}</span><span class="ltx2"><b>${title}</b><small>${sub}</small></span>${wide ? `<em class="ltg2">‹</em>` : ""}</button>`;
+    const tl = (c, href, ico, title, sub, wide) => `<button class="ltl ${c} ${wide ? "wide" : ""}" onclick="location.hash='${href}'"><span class="lti2">${LICI(ico)}</span><span class="ltx2"><b>${title}</b><small>${sub}</small></span>${wide ? `<em class="ltg2">‹</em>` : ""}</button>`;
     const stList = () => `<div class="stlist" style="--uc:${col}">${stages.map((st, si) => { const [g, t] = SP(st), p2 = t ? Math.round(100 * g / t) : 0;
         const here = si === (cst < 0 ? 0 : cst), dn = t && g >= t;
         if (st.ideas.length === 1) { const i = st.ideas[0], d = L.ideas[i - 1], m = ideaMastery(n, i), qb = quizBest(n + "|i" + i), vid = videoFor(n, "ideas", i);
@@ -1013,13 +1026,13 @@ function renderLesson(n, tab, pg, qid) {
         ${cls || LK ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>`;
     if (cls) {
       h += mzHero(n, col) + sec("②", "بعد الملزمة: تدرّب واختبر نفسك") + `<div class="ltl-g">${tTr}${tTs}${tXp}${tBk}</div>`;
-      h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary>${LIC.s}<span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;
+      h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary><span class="stdi">${LICI("s")}</span><span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;
     } else {
       h += `<div class="lvid" id="lvid" style="--uc:${col}"></div>${(setTimeout(() => lvFill(n), 0), "")}`;
       h += sec("①", "مراحل الدرس") + stList();
       if (L.mz || L.book) h += sec("②", "تدرّب أكثر") + `<div class="ltl-g">${L.mz ? tl("c-mz", "#/l/" + n + "/mz", "m", "الملزمة", mo.length + " سؤالاً · حللت " + mRight) : ""}${tBk}</div>`;
       h += sec(L.mz || L.book ? "③" : "②", "اختبر نفسك في الدرس") + `<div class="ltl-g">${tTr}${tTs}${tXp}</div>`;
-      if (NOTCLS() || BROWSE()) h += sec(L.mz || L.book ? "④" : "③", "مع الأستاذ في الفصل") + `<div class="ltl-g">${["w|شرح الأستاذ|شرح أسئلة الملزمة على السبورة", "m|واجب الملزمة|يتابع الأستاذ إنجازك", "x|الاختبار السريع|على صفحات الملزمة بعد الحصة", "v|الحصة المباشرة|مع الأستاذ وزملائك"].map(x => { const [ic, t, sub] = x.split("|"); return `<button class="ltl c-cls glk" onclick="A.ncl()"><span class="lti2">${LIC[ic]}</span><span class="ltx2"><b>${t}</b><small>${sub}</small></span></button>` }).join("")}</div>`;
+      if (NOTCLS() || BROWSE()) h += sec(L.mz || L.book ? "④" : "③", "مع الأستاذ في الفصل") + `<div class="ltl-g">${["w|شرح الأستاذ|شرح أسئلة الملزمة على السبورة", "m|واجب الملزمة|يتابع الأستاذ إنجازك", "x|الاختبار السريع|على صفحات الملزمة بعد الحصة", "v|الحصة المباشرة|مع الأستاذ وزملائك"].map(x => { const [ic, t, sub] = x.split("|"); return `<button class="ltl c-cls glk" onclick="A.ncl()"><span class="lti2">${LICI(ic)}</span><span class="ltx2"><b>${t}</b><small>${sub}</small></span></button>` }).join("")}</div>`;
     }
     setLast("الدرس " + n + ": التدريبات");
     view().innerHTML = h; math(view()); return;
@@ -1438,7 +1451,7 @@ window.A = {
       if (error) throw error; toast(data && data.ok ? (data.dup ? "وصل بلاغك عن هذا السؤال من قبل — شكراً لك" : "✅ وصل بلاغك للأستاذ — شكراً لك") : data && data.err === "many" ? "وصلت للحد اليومي للبلاغات" : "تعذّر إرسال البلاغ") }
     catch (e) { toast("تعذّر إرسال البلاغ — تأكد من الإنترنت") }
   },
-  theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
+  theme(k) { try { localStorage.setItem("imz-theme", k) } catch (e) {} document.documentElement.setAttribute("data-th", k); const l = document.getElementById("themecss"); if (l) l.href = k === "classic" ? "css/classic.css" : "css/app.css";
     const PX = k === "imz" || k === "pastel"; let x = document.getElementById("themex"); if (PX && !x) { x = document.createElement("link"); x.rel = "stylesheet"; x.id = "themex"; x.href = "css/imz.css"; document.head.appendChild(x) } if (!PX && x) x.remove();
     let y = document.getElementById("themep"); if (k === "pastel" && !y) { y = document.createElement("link"); y.rel = "stylesheet"; y.id = "themep"; y.href = "css/pastel.css"; document.head.appendChild(y) } if (k !== "pastel" && y) y.remove(); let v = document.getElementById("themev"); if (k === "imz" && !v) { v = document.createElement("link"); v.rel = "stylesheet"; v.id = "themev"; v.href = "css/vivid.css"; document.head.appendChild(v) } if (k !== "imz" && v) v.remove();
     document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => m.content = k === "classic" ? "#1B2A57" : k === "imz" ? (i ? "#1e3a8a" : "#1d4ed8") : k === "pastel" ? (i ? "#4a1f86" : "#7b3fc4") : i ? "#5e0f27" : "#8a1538"); renderSide(); render(); toast("تم التحويل إلى ألوان «" + { imz: "الامتياز", pastel: "باستيل", new: "دافئ", classic: "هادئ" }[k] + "»") },

@@ -1981,5 +1981,39 @@ details.mymz-u[open]>summary{margin-bottom:10px}.mymz-ch{font-style:normal;trans
 .glk{filter:grayscale(.5)}.ltl.glk{filter:grayscale(.6)}
 img.emo[src$="lock.webp"]{filter:none}
 .ltl.glk,.mzh-p.glk,.lvb.glk{opacity:1;filter:none}.ltl.glk>*,.mzh-p.glk>*,.lvb.glk>*{opacity:.45;filter:grayscale(.7)}
+/* ===== v277: مربعات الدرس بألوان نظام المنصة المختار + أيقونات كبيرة في المنتصف ===== */
+html{--k1:#2563EB;--k2:#DB2777;--k3:#059669;--k4:#D97706;--k5:#7C3AED}
+html[data-th="pastel"]{--k1:#6f84cf;--k2:#9a72c6;--k3:#4f9c80;--k4:#c98a3c;--k5:#d07a9f}
+html[data-th="new"]{--k1:#8a1538;--k2:#1e4fb8;--k3:#0f7a4f;--k4:#b4541b;--k5:#6d2f73}
+html[data-th="classic"]{--k1:#1E40AF;--k2:#6D28D9;--k3:#0F766E;--k4:#EA580C;--k5:#7C3AED}
+.ltl.c-tr{--c:var(--k1)}.ltl.c-ts{--c:var(--k2)}.ltl.c-xp{--c:var(--k3)}.ltl.c-bk{--c:var(--k4)}.ltl.c-mz{--c:var(--k5)}.ltl.c-cls{--c:var(--k5)}
+.ltl{background:color-mix(in srgb,var(--c) 11%,#fff);border:2px solid color-mix(in srgb,var(--c) 45%,#fff);align-items:center;justify-content:center;text-align:center;padding:18px 12px 16px;min-height:168px;gap:10px}
+.ltl.wide{flex-direction:column;align-items:center}.ltl.wide .ltg2{display:none}
+.lti2{width:84px;height:84px;background:transparent;border-radius:0}
+.lti2 img{width:84px;height:84px;object-fit:contain;display:block}
+.ltx2{align-items:center;gap:2px}.ltx2 b{font-size:1.28rem;color:var(--c)}.ltx2 small{font-size:.92rem;color:color-mix(in srgb,var(--c) 65%,#334155)}
+.mzh-i{background:transparent}.mzh-i img{width:54px;height:54px;object-fit:contain}
+.mzhome .mzh-i img{width:48px;height:48px}
+.stdet summary .stdi img{width:40px;height:40px;object-fit:contain;display:block}
+.mzh-x a .mzxi{width:24px;height:24px;object-fit:contain;border-radius:50%}
+@media (max-width:420px){.ltl{min-height:150px;padding:14px 8px}.lti2,.lti2 img{width:68px;height:68px}.ltx2 b{font-size:1.1rem}.ltx2 small{font-size:.8rem}}
+/* v277: جدول المتطابقات المثلثية */
+.idtb{width:100%;border-collapse:separate;border-spacing:0;margin:8px 0;border:1.5px solid color-mix(in srgb,var(--k1) 40%,#fff);border-radius:12px;overflow:hidden;font-size:1rem;background:#fff}
+.idtb th{background:color-mix(in srgb,var(--k1) 14%,#fff);color:var(--k1);padding:7px 6px;font-weight:800}
+.idtb td{padding:8px 6px;text-align:center;border-top:1px solid #e5e7eb}.idtb td+td,.idtb th+th{border-right:1px solid #e5e7eb}
+.idtb td+td{color:var(--k3);font-weight:700}
+.idst{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.idst>span{flex:1 1 150px;background:color-mix(in srgb,var(--k4) 12%,#fff);border:1px solid color-mix(in srgb,var(--k4) 35%,#fff);border-radius:10px;padding:6px 8px;font-weight:700;font-size:.9rem;color:#334155}
+.idh{margin-top:4px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--k2) 9%,#fff);border-right:4px solid var(--k2);font-size:.95rem;color:#334155}
+/* v278: زر شرحه الأستاذ + حذف الشروحات */
+.mzact .tbx{background:color-mix(in srgb,var(--k5,#7c3aed) 12%,#fff);border-color:color-mix(in srgb,var(--k5,#7c3aed) 45%,#fff);color:var(--k5,#7c3aed);font-weight:800;text-decoration:none}
+/* v279: تجديد بطاقة ملزمة الدرس — خلفية بلون الوحدة، أيقونة كبيرة، صفحات تمتلئ بالتقدّم */
+.mzhero{background:linear-gradient(160deg,color-mix(in srgb,var(--uc) 13%,#fff),color-mix(in srgb,var(--uc) 5%,#fff));border:2px solid color-mix(in srgb,var(--uc) 50%,#fff)}
+.mzhero .mzh-i{width:72px;height:72px;background:transparent}.mzhero .mzh-i img{width:72px;height:72px}
+.mzhero .mzh-t b{font-size:1.4rem}.mzhero .mzh-pc{font-size:1.6rem;background:#fff;border:2px solid color-mix(in srgb,var(--uc) 35%,#fff);border-radius:14px;padding:4px 10px}
+.mzhero .mzh-bar{height:14px;background:#fff;border:1px solid color-mix(in srgb,var(--uc) 25%,#fff)}
+.mzh-p{background:linear-gradient(to top,color-mix(in srgb,var(--uc) 30%,#fff) var(--f,0%),#fff var(--f,0%));padding:10px 4px}
+.mzh-p.full{background:var(--uc)}
+.mzh-x a{flex-direction:column;gap:6px;padding:12px 8px;font-size:1rem;background:#fff;border:1.5px solid color-mix(in srgb,var(--uc) 35%,#fff);color:var(--uc)}
+.mzh-x a .mzxi{width:52px;height:52px;border-radius:0}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}

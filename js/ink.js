@@ -36,16 +36,44 @@
     const I = this; if (!src) { I.img = null; I.draw(); cb && cb(); return }
     const im = new Image(); im.onload = () => { I.img = im; const need = Math.ceil(W * im.naturalHeight / im.naturalWidth); if (need > I.h) I.h = need; I.resize(); cb && cb() }; im.src = src;
   };
-  P.data = function () { const d = { h: this.h, s: this.strokes }; if (this.blocks && this.blocks.length) d.q = this.blocks.map(b => Object.assign({ id: b.id, y: b.y, hh: b.hh || 0 }, b.sz ? { sz: b.sz } : {})); return d };
+  P.data = function () { const d = { h: this.h, s: this.strokes }; if (this.blocks && this.blocks.length) d.q = this.blocks.map(b => Object.assign({ id: b.id, y: b.y, hh: b.hh || 0 }, b.sz ? { sz: b.sz } : {}, b.src ? { src: b.src, ar: b.ar, iw: b.iw } : {})); return d };
   /* أسئلة مُدرجة داخل الصفحة: كتل نصية فوق اللوح في إحداثيات منطقية (العرض 1000) — يكتب المعلم حلّها تحتها */
   P.setBlocks = function (list, html, math) { this.blocks = list || []; if (html) this._bh = html; if (math) this._bm = math; this._rb() };
   P._rb = function () {
-    const I = this; I.wrap.querySelectorAll(".ink-q").forEach(e => e.remove()); if (!I.blocks || !I._bh) return;
+    const I = this; I.wrap.querySelectorAll(".ink-q").forEach(e => e.remove()); if (!I.blocks) return;
     let need = 0;
-    I.blocks.forEach(b => { const d = document.createElement("div"); d.className = "ink-q sz" + (b.sz || 2); d.dataset.id = b.id; d.style.top = (b.y * I.k) + "px"; d.style.transform = "scale(" + I.k + ")";
-      d.innerHTML = I._bh(b) || ""; I.wrap.appendChild(d); if (I._bm) I._bm(d); b.hh = d.offsetHeight; need = Math.max(need, b.y + b.hh + 60) });
+    I.blocks.forEach(b => { if (!b.src && !I._bh) return; const d = document.createElement("div"); d.dataset.id = b.id; d.style.top = (b.y * I.k) + "px"; d.style.transform = "scale(" + I.k + ")";
+      if (b.src) { const w = b.iw || 760, h = Math.round(w / (b.ar || 1.5)); d.className = "ink-q ink-img"; d.style.width = w + "px"; d.innerHTML = `<img src="${b.src}" alt="" style="width:${w}px;height:${h}px">${I.edit ? `<button class="qx ink-ix" data-ix="${b.id}" title="احذف الصورة">✕</button><span class="ink-isz"><button data-iz="${b.id}" data-d="-1">−</button><button data-iz="${b.id}" data-d="1">+</button></span>` : ""}`; I.wrap.appendChild(d); b.hh = h }
+      else { d.className = "ink-q sz" + (b.sz || 2); d.innerHTML = I._bh(b) || ""; I.wrap.appendChild(d); if (I._bm) I._bm(d); b.hh = d.offsetHeight }
+      need = Math.max(need, b.y + b.hh + 60) });
     if (need > I.h && !I._grow) { I._grow = 1; I.h = need + 300; I.resize(); I._grow = 0 }
   };
+  /* إدراج صورة (تُصغَّر وتُضغط) تحت آخر ما كُتب — يمكن الكتابة فوقها */
+  P.addImage = function (file) {
+    const I = this; if (!file || !/^image\//.test(file.type)) return;
+    const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => {
+      const mw = 1000, sc = Math.min(1, mw / im.width), c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      const src = c.toDataURL("image/jpeg", .72), ar = c.width / c.height, iw = Math.min(900, Math.max(300, Math.round(ar >= 1 ? 760 : 760 * ar)));
+      let by = 20; for (const st of I.strokes) for (let i = 1; i < st.p.length; i += 2) by = Math.max(by, st.p[i] + 40); for (const b of (I.blocks || [])) by = Math.max(by, b.y + (b.hh || 0) + 40);
+      I.blocks = (I.blocks || []).concat([{ id: "img" + Date.now().toString(36), y: Math.round(by), src, ar, iw }]); I._rb(); I._chg();
+      const r = I.wrap.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top + by * I.k - 160), behavior: "smooth" });
+    }; im.src = fr.result }; fr.readAsDataURL(file);
+  };
+  const SHP = (t, a, b) => { const [x0, y0] = a, [x1, y1] = b;
+    if (t === "rect") return [x0, y0, x1, y0, x1, y1, x0, y1, x0, y0];
+    if (t === "circ") { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2, p = []; for (let i = 0; i <= 48; i++) { const t2 = i / 48 * Math.PI * 2; p.push(Math.round(cx + rx * Math.cos(t2)), Math.round(cy + ry * Math.sin(t2))) } return p }
+    if (t === "arrow") { const ang = Math.atan2(y1 - y0, x1 - x0), L = Math.min(40, Math.hypot(x1 - x0, y1 - y0) * .35) + 8, a1 = ang + Math.PI * .83, a2 = ang - Math.PI * .83;
+      return [x0, y0, x1, y1, Math.round(x1 + L * Math.cos(a1)), Math.round(y1 + L * Math.sin(a1)), x1, y1, Math.round(x1 + L * Math.cos(a2)), Math.round(y1 + L * Math.sin(a2))] }
+    return [x0, y0, x1, y1] };
+  /* مؤشر الليزر: أثر أحمر مؤقت لا يُحفظ */
+  P._laserDraw = function () { const I = this; let c = I._lc; if (!c) { c = I._lc = document.createElement("canvas"); c.className = "ink-laser"; I.wrap.appendChild(c) }
+    const W0 = I.cv.width, H0 = I.cv.height; if (c.width !== W0 || c.height !== H0) { c.width = W0; c.height = H0; c.style.width = I.cv.style.width; c.style.height = I.cv.style.height }
+    const x = c.getContext("2d"), k = I.k * I.dpr, now = performance.now(); x.clearRect(0, 0, W0, H0); I._lz = (I._lz || []).filter(p => now - p[2] < 900);
+    for (let i = 1; i < I._lz.length; i++) { const a = I._lz[i - 1], b = I._lz[i]; if (b[2] - a[2] > 200) continue; const al = 1 - (now - b[2]) / 900; x.strokeStyle = `rgba(239,68,68,${al})`; x.lineWidth = 10 * k; x.lineCap = "round"; x.shadowColor = "rgba(239,68,68,.9)"; x.shadowBlur = 14 * k; x.beginPath(); x.moveTo(a[0] * k, a[1] * k); x.lineTo(b[0] * k, b[1] * k); x.stroke() }
+    if (I._lz.length) { const l = I._lz[I._lz.length - 1]; x.fillStyle = "#ef4444"; x.beginPath(); x.arc(l[0] * k, l[1] * k, 9 * k, 0, 7); x.fill() }
+    if (I._lz.length) I._lr = requestAnimationFrame(() => I._laserDraw()); else I._lr = null };
+  P._laser = function (pt) { this._lz = this._lz || []; this._lz.push([pt[0], pt[1], performance.now()]); if (!this._lr) this._laserDraw() };
   /* إدراج مساحة فارغة عند الارتفاع cut: كل ما تحته (كتابة وأسئلة) ينزل n وحدة */
   P.insertSpace = function (cut, n) {
     n = n || 300;
@@ -122,7 +150,7 @@
     x.globalAlpha = s.a || 1;
     x.beginPath(); x.moveTo(p[0] * k, p[1] * k);
     if (p.length === 2) { x.lineTo(p[0] * k + .1, p[1] * k + .1) }
-    else if (p.length === 4) { x.lineTo(p[2] * k, p[3] * k) }
+    else if (p.length === 4 || s.sh) { for (let i = 2; i < p.length; i += 2) x.lineTo(p[i] * k, p[i + 1] * k) }
     else {
       for (let i = 2; i < p.length - 2; i += 2) { const mx = (p[i] + p[i + 2]) / 2, my = (p[i + 1] + p[i + 3]) / 2; x.quadraticCurveTo(p[i] * k, p[i + 1] * k, mx * k, my * k) }
       x.lineTo(p[p.length - 2] * k, p[p.length - 1] * k);
@@ -172,6 +200,10 @@
     cv.style.touchAction = "none";
     let id = null, start = null, scrollY0 = 0, sy = 0, scroller = null, mv = null;
     const findScroller = () => { let e = I.host; while (e && e !== document.body) { const o = getComputedStyle(e).overflowY; if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e; e = e.parentElement } return document.scrollingElement };
+    I.wrap.addEventListener("click", e => { const x = e.target.closest("[data-ix],[data-iz]"); if (!x) return; e.stopPropagation();
+      if (x.dataset.ix) { if (!confirm("حذف هذه الصورة من الصفحة؟")) return; I.blocks = (I.blocks || []).filter(b => b.id !== x.dataset.ix) }
+      else { const b = (I.blocks || []).find(b => b.id === x.dataset.iz); if (b) b.iw = Math.max(250, Math.min(1000, Math.round((b.iw || 760) * (+x.dataset.d > 0 ? 1.2 : 1 / 1.2)))) }
+      I._rb(); I._chg() });
     cv.addEventListener("pointerdown", e => {
       if (e.pointerType === "pen") I.penSeen = true;
       if ((e.pointerType === "touch" && I.penSeen) || I.hand) { // إصبع بعد استخدام القلم، أو وضع «تحريك» (بالإصبع أو القلم) = تمرير الصفحة بلا كتابة
@@ -183,10 +215,12 @@
       const pt = I._pt(e); start = pt;
       if (I.tool === "erase") { I._erase(pt); return }
       if (I.tool === "axes") { const g = I._axAt(pt); if (g) { mv = { g, x: pt[0], y: pt[1] }; return } I.axes(pt[0], pt[1]); id = null; return }
-      I.cur = { c: I.color, w: I.tool === "hl" ? 18 : I.w, p: pt.slice() }; if (I.tool === "hl") I.cur.a = .3;
+      if (I.tool === "laser") { I._laser(pt); return }
+      I.cur = { c: I.color, w: I.tool === "hl" ? 18 : I.w, p: pt.slice() }; if (I.tool === "hl") I.cur.a = .3; if (I.tool === "rect" || I.tool === "circ" || I.tool === "arrow") I.cur.sh = 1;
       I.draw();
     });
     cv.addEventListener("pointermove", e => {
+      if (I.tool === "laser" && id === null && e.pointerType !== "touch") { I._laser(I._pt(e)); return }
       if (id === "scroll" + e.pointerId) { scroller.scrollTop = scrollY0 - (e.clientY - sy); return }
       if (e.pointerId !== id) return;
       if (mv) { const pt = I._pt(e), dx = pt[0] - mv.x, dy = pt[1] - mv.y; mv.x = pt[0]; mv.y = pt[1];
@@ -195,8 +229,9 @@
       for (const ev of evs) {
         const pt = I._pt(ev);
         if (I.tool === "erase") { I._erase(pt); continue }
+        if (I.tool === "laser") { I._laser(pt); continue }
         if (!I.cur) continue;
-        if (I.tool === "line") { I.cur.p = [start[0], start[1], pt[0], pt[1]]; continue }
+        if (I.tool === "line" || I.tool === "rect" || I.tool === "circ" || I.tool === "arrow") { I.cur.p = SHP(I.tool, start, pt); continue }
         const p = I.cur.p, lx = p[p.length - 2], ly = p[p.length - 1];
         if (Math.abs(pt[0] - lx) + Math.abs(pt[1] - ly) >= 2) p.push(pt[0], pt[1]);
       }
@@ -216,14 +251,16 @@
   Ink.toolbar = function (I, el, o) {
     o = o || {};
     const colors = o.colors || [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]];
-    const tools = o.tools || ["pen", "line", "hl", "erase", "axes"];
-    const TN = { pen: ["✏️", "قلم"], line: ["📏", "خط مستقيم"], hl: ["🖍", "تظليل"], erase: ["🧽", "ممحاة"], axes: ["✛", "محاور"] }, TT = { axes: "محاور: اضغط لإضافتها، واسحب مركزها لتحريكها" };
+    const tools = o.tools || (o.pro ? ["pen", "hl", "line", "arrow", "rect", "circ", "laser", "erase", "axes"] : ["pen", "line", "hl", "erase", "axes"]);
+    const TN = { pen: ["✏️", "قلم"], line: ["📏", "خط مستقيم"], hl: ["🖍", "تظليل"], erase: ["🧽", "ممحاة"], axes: ["✛", "محاور"], arrow: ["↗", "سهم"], rect: ["▭", "مستطيل"], circ: ["◯", "دائرة"], laser: ["🔴", "ليزر"] }, TT = { axes: "محاور: اضغط لإضافتها، واسحب مركزها لتحريكها", laser: "مؤشر ليزر: يشير ثم يختفي ولا يُحفظ", circ: "دائرة أو شكل بيضاوي: اسحب من زاوية لأخرى" };
+    const WS = [[3, "رفيع"], [6, "متوسط"], [11, "عريض"]];
     const draw = () => {
       el.innerHTML = `<div class="ink-tb">
         ${tools.map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TT[t] || TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("")}
         <span class="ink-sep"></span>
         ${colors.map(([c, n]) => `<button class="isw ${I.color === c ? "on" : ""}" data-c="${c}" title="${n}" style="--c:${c}"></button>`).join("")}
         <span class="ink-sep"></span>
+        ${o.pro ? WS.map(([w, n]) => `<button class="itb iw ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك ${n}"><i style="height:${Math.max(2, w * .7)}px"></i><span>${n}</span></button>`).join("") + `<span class="ink-sep"></span><button class="itb" data-a="img" title="إدراج صورة من الجهاز أو الكاميرا">🖼<span>صورة</span></button><span class="ink-sep"></span>` : ""}
         ${o.compact && !I._tbx ? `<button class="itb" data-a="tbx" title="أدوات أخرى">⋯<span>المزيد</span></button>` : ""}
         ${""/* سُمك واحد فقط: الأكبر */}${o.compact && I._tbx ? ["line", "axes"].map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("") : ""}
         <span class="ink-sep"></span>
@@ -247,6 +284,7 @@
       else if (b.dataset.a === "more") I.more(I.opt.moreBy || 500);
       else if (b.dataset.a === "bg") I.setBg(I.bg === "grid" ? "lines" : I.bg === "lines" ? "plain" : "grid");
       else if (b.dataset.a === "clear") { if (confirm("مسح كل ما كُتب في هذه الصفحة؟")) I.clear() }
+      else if (b.dataset.a === "img") { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => I.addImage(f.files[0]); f.click() }
       else if (o.onextra) o.onextra(b.dataset.a);
       draw();
     };
@@ -260,7 +298,7 @@
     if (o && o.crop && data && data.s) { let my = 0; for (const st of data.s) for (let i = 1; i < st.p.length; i += 2) my = Math.max(my, st.p[i]); h = Math.max(260, Math.min(h || 99999, my + 80)) }
     if (o && o.crop && data && data.q) for (const b of data.q) h = Math.max(h || 0, Math.min(data.h || 99999, b.y + (b.hh || 200) + 60));
     I.load((data && data.s) || [], h); if (h) { I.h = h; I.resize() }
-    if (o && o.bhtml && data && data.q && data.q.length) I.setBlocks(data.q.map(b => Object.assign({}, b)), o.bhtml, o.bmath);
+    if (data && data.q && data.q.length && ((o && o.bhtml) || data.q.some(b => b.src))) I.setBlocks(data.q.map(b => Object.assign({}, b)), o && o.bhtml, o && o.bmath);
     return I;
   };
   window.Ink = Ink;
