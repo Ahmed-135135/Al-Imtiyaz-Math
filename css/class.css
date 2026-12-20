@@ -542,3 +542,5 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .tonav{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;gap:8px}
 .tonav .totop{position:static}
 .tonav .tobot{background:#fff;color:var(--p);border:2px solid var(--p)}
+/* v285: خيارات طويلة في عمود واحد */
+.opts.o1{grid-template-columns:1fr}.opts.o1 div{padding:8px 12px}

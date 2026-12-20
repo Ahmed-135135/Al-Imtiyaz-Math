@@ -2034,5 +2034,7 @@ html[data-th="classic"]{--k1:#1E40AF;--k2:#6D28D9;--k3:#0F766E;--k4:#EA580C;--k5
 .bkgo{width:100%;font-size:1.05rem;padding:12px;margin:8px 0}.bkst{margin:8px 0;line-height:1.7}.bkst details{margin-top:6px;font-size:.88rem;color:#475569}
 .bkok{color:#15803d}.bkwarn{color:#b45309;font-weight:700}.bkr{margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px}.bkr summary{cursor:pointer;font-weight:700;color:#b91c1c}
 .gban.bkb{background:#fef3c7;border-color:#fcd34d;color:#78350f}
+/* v285: خيارات طويلة في عمود واحد */
+.opts.o1{grid-template-columns:1fr}.opts.o1 div{padding:8px 12px}
 .unit.ufin{--c1:#94A3B8;--c2:#334155}.ltile.ts{--c1:#C4B5FD;--c2:#7C3AED}
 .semsw{background:#DBEAFE}.semsw button.on{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
