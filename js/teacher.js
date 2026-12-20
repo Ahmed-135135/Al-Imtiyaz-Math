@@ -145,23 +145,33 @@ function sbTeacher() {
     TAB = t; sessionStorage.setItem("imz_ttab", t);
     if (t === "h") {
       tabs.hidden = true; $("#tnav").hidden = true; $("#btitle").textContent = "لوحة المعلم — الامتياز";
-      view.innerHTML = `<div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>لوحة المعلم</small></div></div><div class="thome">
-        <a class="hti gl" href="index.html?teacher=1"><span class="gic pimg"><img src="icons/icon-192.png?v=3" alt=""></span><b>المنصة</b><small>ادخل كمعلم: كل الوحدات والأفكار والاختبارات</small></a>
-        <a class="hti gl" href="class.html">${gic("cls")}<b>الحصة التفاعلية</b><small>الشرح بالقلم وتدريب الحصة</small></a>
-        <a class="hti gl" href="class.html#/fb"><span class="gic pimg" style="font-size:2rem;display:flex;align-items:center;justify-content:center">🧑‍🏫</span><b>سبوراتي</b><small>سبورة فارغة تشرح فيها ما تريد، وتبثّها لفصل</small></a>
-        <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الحصة التفاعلية</small></a>
-        ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}
-        <button class="hti gl" id="bktile"><span class="gic pimg" style="font-size:2rem;display:flex;align-items:center;justify-content:center">📦</span><b>النسخ الاحتياطي</b><small id="bksub">نسخة من كل بيانات المنصة على جهازك</small></button></div>`;
+      const TL = (href, ic, n, id) => `<${href ? `a href="${href}"` : `button${id ? ` id="${id}"` : ""}`} class="ttl"><img src="${ic}" alt=""><span><b>${n}</b>${id === "bktile" ? `<small id="bksub"></small>` : ""}</span></${href ? "a" : "button"}>`;
+      const D = new Date().toLocaleDateString("ar-QA-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+      view.innerHTML = `<div class="th2"><div class="thello"><img src="icons/teacher.webp" alt=""><div><b>أهلاً أ. أحمد حمدان</b><small>${D}</small></div></div>
+        <section class="tsec"><h2><img src="icons/e/start.webp" alt="">ابدأ حصتك</h2><div class="tcls" id="tcls"><span class="small">جارٍ تحميل الفصول…</span></div></section>
+        <section class="tsec"><h2><img src="icons/m/hello.webp" alt="">يحتاج انتباهك</h2><div id="tatt"><div class="tok" id="tok">✓ لا شيء ينتظرك الآن</div></div></section>
+        <div class="tgrid"><section class="tsec"><h3>التدريس</h3>
+          ${TL("index.html?teacher=1", "icons/icon-192.png?v=3", "المنصة")}${TL("class.html#/fb", "icons/m/smart.webp", "سبوراتي")}${TL("", "icons/e/follow.webp", "اختبار بداية الحصة", "tq0")}<div class="tq0c" id="tq0c" hidden></div></section>
+          <section class="tsec"><h3>الإدارة</h3>
+          ${TL("", "icons/m/student.webp", "الطلاب وأولياء الأمور", "tstu")}${TL("class.html#/m", "icons/students.webp", "إدارة الفصول")}${TL("", "icons/m/report.webp", "النتائج والدرجات", "tres")}${TL("", "icons/e/lock.webp", "النسخ الاحتياطي", "bktile")}</section></div></div>`;
+      $("#tstu").onclick = () => showTab("s"); $("#tres").onclick = () => { TOPT = { archive: true }; showTab("w") };
+      /* الفصول: زر لكل فصل يفتح الحصة مباشرة */
+      let CL = [];
+      Promise.all([sb.from("classes").select("id,name,sort").order("sort"), sb.from("class_members").select("class_id")]).then(([c, m]) => {
+        CL = c && !c.error ? c.data || [] : []; const cnt = {}; (m && !m.error ? m.data || [] : []).forEach(r => cnt[r.class_id] = (cnt[r.class_id] || 0) + 1);
+        const nm = n => n === 1 ? "طالب واحد" : n === 2 ? "طالبان" : n >= 3 && n <= 10 ? n + " طلاب" : n + " طالباً";
+        $("#tcls").innerHTML = CL.length ? CL.map(k => `<a class="tcl" href="class.html#/c/${esc(k.id)}"><b>${esc(k.name)}</b><small>${nm(cnt[k.id] || 0)}</small></a>`).join("") : `<a class="tcl" href="class.html#/m"><b>أنشئ أول فصل ←</b><small>من إدارة الفصول</small></a>`;
+      }, () => {});
+      $("#tq0").onclick = () => { const b = $("#tq0c"); if (CL.length === 1) { location.href = "class.html#/q0/" + CL[0].id; return } b.hidden = !b.hidden; b.innerHTML = `<small>اختر الفصل:</small>` + CL.map(k => `<a href="class.html#/q0/${esc(k.id)}">${esc(k.name)}</a>`).join("") };
+      /* يحتاج انتباهك: صف لكل أمر عدده أكبر من صفر */
+      const ATT = [];
+      const att = (key, txt, n, cls, fn) => { if (!n) return; ATT.push(key); $("#tok").hidden = true; const r = document.createElement("button"); r.className = "tat"; r.dataset.k = key; r.style.order = "cepqb".indexOf(key); r.innerHTML = `<span>${txt}</span><b class="tn2 ${cls}">${n}</b>`; r.onclick = fn; $("#tatt").appendChild(r) };
+      sb.from("class_subs").select("id").eq("kind", "e").is("reviewed_at", null).then(r => { const n = r && !r.error ? (r.data || []).length : 0; att("c", "حلول الحصة تنتظر التصحيح", n, "r", () => location.href = "class.html#/rv") }, () => {});
+      essayCount().then(n => att("e", "حلول الاختبارات والواجبات تنتظر التصحيح", n, "r", () => { TOPT = { grade: true, home: true }; showTab("w") }));
+      if (window.IMZ_STUDENTS) IMZ_STUDENTS.pendingCount(sb).then(n => att("p", "طلبات تسجيل جديدة", n, "y", () => { SUB = "acc"; sessionStorage.setItem("imz_tsub", "acc"); showTab("s") })).catch(() => {});
+      qrepLoad().then(L => att("q", "بلاغات الطلاب عن أخطاء في الأسئلة", L ? L.length : 0, "y", qrepList));
       if (window.IMZ_BACKUP) { $("#bktile").onclick = () => IMZ_BACKUP.open(sb); $("#bksub").textContent = "آخر نسخة: " + IMZ_BACKUP.fmt(IMZ_BACKUP.lastAt());
-        if (IMZ_BACKUP.due()) { view.insertAdjacentHTML("afterbegin", `<button class="gban bkb" id="bkban">📦 <span>${IMZ_BACKUP.lastAt() ? "مرّ أكثر من أسبوع على آخر نسخة احتياطية" : "لم تأخذ نسخة احتياطية من بيانات المنصة بعد"}</span><b>خذ نسخة الآن ←</b></button>`); $("#bkban").onclick = () => IMZ_BACKUP.open(sb) } }
-      view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
-      view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
-      $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
-
-      view.insertAdjacentHTML("afterbegin", `<button class="gban qrb" id="qrban" hidden>🚩 <span id="qrbt"></span><b>اعرضها ←</b></button>`);
-      $("#qrban").onclick = qrepList; qrepCount();
-      sb.from("class_subs").select("id").eq("kind", "e").is("reviewed_at", null).then(r => { const n = r && !r.error ? (r.data || []).length : 0, e = $("#ccnt"); if (e && n) { e.hidden = false; e.textContent = n } }, () => {});
-      essayCount().then(n => { const g = $("#gban"); if (g && n) { g.hidden = false; $("#gbt").textContent = `عندك ${n} ${n === 1 ? "حل ينتظر" : "حلول تنتظر"} تصحيحك` } });
+        if (IMZ_BACKUP.due()) att("b", IMZ_BACKUP.lastAt() ? "مرّ أكثر من أسبوع على آخر نسخة احتياطية" : "لم تأخذ نسخة احتياطية بعد", "خذها ←", "g", () => IMZ_BACKUP.open(sb)) }
     } else {
       /* التنقل صار في الشريط العلوي: 🏠 + أيقونات صغيرة، بدل صف الأيقونات الكبيرة */
       tabs.hidden = true;

@@ -39,7 +39,7 @@
     st.innerHTML = `<b class="bkok">✓ نزلت النسخة (${sz} ميغابايت)</b> — احفظ الملف في مكان آمن خارج الجهاز (Google Drive أو فلاشة).
       <details><summary>تفاصيل الجداول</summary>${rep.map(x => `<div>${esc(x.t)}: ${x.err ? "⚠ تعذّر: " + esc(x.err) : x.n + " صفاً" + (x.warn ? " ⚠ عدد غير مطابق" : "")}</div>`).join("")}</details>
       ${bad.length ? `<p class="bkwarn">⚠ بعض الجداول لم تُنسخ كاملة — أرسل لي صورة من التفاصيل.</p>` : ""}`;
-    go.disabled = false; el.querySelector("#bklast").textContent = fmt(lastAt()); const b = document.getElementById("bkban"); if (b) b.hidden = true;
+    go.disabled = false; el.querySelector("#bklast").textContent = fmt(lastAt()); const bt = document.querySelector('.tat[data-k="b"]'); if (bt) { bt.remove(); const ok = document.getElementById("tok"); if (ok && !document.querySelector(".tat")) ok.hidden = false } const b = document.getElementById("bkban"); if (b) b.hidden = true;
   }
 
   async function restore(sb, el, file) {
