@@ -944,11 +944,26 @@ function mzHero(n, col) {
   if (lq && byPg) go = `<a class="mzh-go" href="#/l/${n}/mz/${last.pg}/${last.id}">▶ تابع: صفحة ${last.pg} · سؤال ${esc(lq.l)}</a>`;
   else if (nxP) { const id0 = nxP.ids.find(id => mzState(n, id) !== "right"); go = `<a class="mzh-go" href="#/l/${n}/mz/${nxP.pg}/${id0}">${mR ? "▶ تابع: صفحة " + nxP.pg + " · سؤال " + esc(L.mz.q[id0].l) : "▶ ابدأ الملزمة من صفحة " + nxP.pg}</a>` }
   else go = byPg ? `<span class="mzh-go done">🌟 أنهيت كل أسئلة الملزمة</span>` : `<a class="mzh-go" href="#/l/${n}/mz">▶ افتح الملزمة</a>`;
+  /* «خطوتك التالية»: الملزمة (حتى 70%) ← اختبر نفسك ← راجع أخطاءك ← الاختبارات السابقة ← أتقنت */
+  let path = "";
+  if (mo.length && !(typeof lockedL === "function" && lockedL(n))) {
+    const u = +String(n).split(".")[0], XQ = (examsOf(u) || []).filter(q => q.l === n), xd = XQ.filter(q => examState(u, q)).length, tb = quizBest(n + "|T"), ER = errList().filter(x => x.n === n);
+    let st, ns;
+    const nxL = (() => { for (const cu of C.units) { const i = cu.lessons.findIndex(l => l[0] === n); if (i >= 0) return cu.lessons[i + 1] ? cu.lessons[i + 1][0] : null } return null })();
+    if (pc < 70) { st = 0; ns = go.replace('class="mzh-go"', 'class="mzh-go nx"').replace(/>▶ /, `><small>خطوتك التالية</small>▶ `) }
+    else if (tb == null) { st = 1; ns = `<a class="mzh-go nx" href="#/lt/${n}"><small>خطوتك التالية</small><b>⚡ اختبر نفسك</b><em>أنهيت ${pc}% من الملزمة · أسئلة على كل أفكار الدرس</em></a>` }
+    else if (tb < 70) { st = 1; ns = ER.length ? `<a class="mzh-go nx" href="#/w/${encodeURIComponent(ER[0].k)}"><small>خطوتك التالية</small><b>🔁 راجع أخطاءك (${ER.length})</b><em>نتيجتك ${tb}% · بعدها أعد الاختبار</em></a>` : `<a class="mzh-go nx" href="#/lt/${n}"><small>خطوتك التالية</small><b>⚡ أعد اختبار نفسك</b><em>نتيجتك ${tb}% · الهدف 70% أو أكثر</em></a>` }
+    else if (XQ.length && xd < XQ.length) { st = 2; ns = `<a class="mzh-go nx" href="#/xl/${n}"><small>خطوتك التالية</small><b>🎓 أسئلة الاختبارات السابقة</b><em>حللت ${xd} من ${XQ.length} · نتيجة اختبارك ${tb}%</em></a>` }
+    else { st = 3; ns = `<a class="mzh-go nx done" href="${nxL ? "#/l/" + nxL : "#/"}"><small>🌟 أتقنت هذا الدرس</small>${nxL ? "انتقل إلى الدرس " + nxL + " ‹" : "عُد للرئيسية"}</a>` }
+    const NM = ["الملزمة", "اختبر نفسك", "الاختبارات السابقة", "أتقنت"];
+    path = `<div class="nxl">طريقك في هذا الدرس</div><div class="nxp">${NM.map((t, i) => `<span class="${i < st ? "ok" : i === st ? "now" : ""}"><i></i>${i + 1} ${t}</span>`).join("")}</div>`;
+    if (st > 0 && byPg) go = ns + `<a class="nxalt" href="${(go.match(/href="([^"]+)"/) || [])[1] || "#/l/" + n + "/mz"}">${nxP ? "أو تابع الملزمة: صفحة " + nxP.pg : "أو راجع الملزمة"}</a>`; else go = ns;
+  }
   const pages = byPg ? `<div class="mzh-l">صفحات الملزمة</div><div class="mzh-pg">${P0.map(pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length, full = r === pp.ids.length;
       return `<a class="mzh-p ${full ? "full" : ""} ${last && last.pg === pp.pg ? "cur" : ""}" style="--f:${Math.round(100 * r / pp.ids.length)}%" href="#/l/${n}/mz/${pp.pg}" data-pg="${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${r}/${pp.ids.length}${w ? ` · <i>${w}✖</i>` : ""}</small></a>` }).join("")}</div>` : "";
   setTimeout(() => { lvFill(n); mzHwFill(n) }, 0);
   return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LICI("m")}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
-    <span class="mzh-bar"><i style="width:${pc}%"></i></span>${go}<div id="mzhw"></div>${pages}
+    <span class="mzh-bar"><i style="width:${pc}%"></i></span>${path}${go}<div id="mzhw"></div>${pages}
     <div class="lvid inhero" id="lvid"></div>
     <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz"><img class="mzxi" src="${LIM.m}" alt=""><span>كل صفحات الملزمة</span></a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}"><img class="mzxi" src="${LIM.w}" alt=""><span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
 }
