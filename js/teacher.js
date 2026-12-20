@@ -150,7 +150,10 @@ function sbTeacher() {
         <a class="hti gl" href="class.html">${gic("cls")}<b>الحصة التفاعلية</b><small>الشرح بالقلم وتدريب الحصة</small></a>
         <a class="hti gl" href="class.html#/fb"><span class="gic pimg" style="font-size:2rem;display:flex;align-items:center;justify-content:center">🧑‍🏫</span><b>سبوراتي</b><small>سبورة فارغة تشرح فيها ما تريد، وتبثّها لفصل</small></a>
         <a class="hti gl" href="class.html#/rv"><span class="gic pimg"><img src="icons/e/solve.webp" alt=""></span><b>ينتظر تصحيحك <span class="badge" id="ccnt" hidden></span></b><small>حلول الطلاب المقالية في الحصة التفاعلية</small></a>
-        ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}</div>`;
+        ${TI.map(([k, ic, n, d]) => `<button class="hti gl" data-t="${k}">${gic(k)}<b>${n}${bdg(k)}</b><small>${d}</small></button>`).join("")}
+        <button class="hti gl" id="bktile"><span class="gic pimg" style="font-size:2rem;display:flex;align-items:center;justify-content:center">📦</span><b>النسخ الاحتياطي</b><small id="bksub">نسخة من كل بيانات المنصة على جهازك</small></button></div>`;
+      if (window.IMZ_BACKUP) { $("#bktile").onclick = () => IMZ_BACKUP.open(sb); $("#bksub").textContent = "آخر نسخة: " + IMZ_BACKUP.fmt(IMZ_BACKUP.lastAt());
+        if (IMZ_BACKUP.due()) { view.insertAdjacentHTML("afterbegin", `<button class="gban bkb" id="bkban">📦 <span>${IMZ_BACKUP.lastAt() ? "مرّ أكثر من أسبوع على آخر نسخة احتياطية" : "لم تأخذ نسخة احتياطية من بيانات المنصة بعد"}</span><b>خذ نسخة الآن ←</b></button>`); $("#bkban").onclick = () => IMZ_BACKUP.open(sb) } }
       view.insertAdjacentHTML("afterbegin", `<button class="gban" id="gban" hidden>✍️ <span id="gbt"></span><b>ابدأ التصحيح ←</b></button>`);
       view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "w") TOPT = { archive: true }; showTab(b.dataset.t) });
       $("#gban").onclick = () => { TOPT = { grade: true, home: true }; showTab("w") };
