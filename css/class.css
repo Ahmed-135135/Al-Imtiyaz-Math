@@ -551,3 +551,7 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .q0pk input{width:20px;height:20px;margin-top:4px;flex:none;accent-color:#15803d}.q0pkt{flex:1;min-width:0;line-height:1.8}
 .q0o{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:.92rem;color:#475569}.q0o li{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:2px 10px}.q0o li.ok{background:#dcfce7;border-color:#86efac;color:#166534;font-weight:800}
 .cback{margin-bottom:8px}
+/* v305: «📄 حمّل PDF» للطالب */
+#pdfp{position:absolute;left:-20000px;top:0;width:680px;background:#fff}
+#pdfp .pdft{font-size:18px;text-align:center;margin:6px 0 10px}#pdfp .pdfs{break-inside:avoid;margin-bottom:10px}#pdfp .pdfs h3{font-size:14px;margin:4px 0}
+@media print{body.pdfing>*:not(#pdfp){display:none!important}body.pdfing #pdfp{position:static;left:auto;width:680px;margin:0 auto}@page{margin:10mm}}

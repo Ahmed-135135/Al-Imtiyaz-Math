@@ -23,7 +23,7 @@
   const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
     document.body.classList.remove("sess-on"); $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "ردّ الأستاذ");
-    $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { location.hash = back };
+    $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { if (/^#/.test(back)) location.hash = back; else if (window.CL && CL.go) CL.go(back); else location.href = back };
     const plat = `<a class="bbtn bpl" href="index.html${window.CL_T ? "?teacher=1" : ""}" ${window.CL_T ? `onclick="CL.go(this.href);return false"` : ""} title="المنصة الرئيسية"><img src="icons/icon-192.png?v=3" alt="">المنصة</a>`;
     $("#barRight").innerHTML = plat + (window.CL_T ? `<a class="bbtn" href="teacher.html" onclick="CL.go(this.href);return false" title="العودة إلى لوحة المعلم"><img src="icons/teacher.webp" alt="">لوحة المعلم</a><button class="bbtn bout" onclick="CL.tout()" title="تسجيل خروج المعلم"><img class="" src="icons/e/logout.webp" alt="">خروج</button>` : "") + (right || "").replace(/<a class="bbtn" href="(?:\.\/)?index\.html[^"]*"[^>]*>[\s\S]*?<\/a>/g, "");
   }
@@ -212,36 +212,33 @@
       bar("⚡ اختبار بداية الحصة — " + c.name, "#/c/" + cid);
       const bq = await db().from("class_boards").select("lesson,updated_at").eq("class_id", cid).order("updated_at", { ascending: false });
       const last = (c.live_lesson && LESSONS.includes(c.live_lesson) ? c.live_lesson : null) || ((bq.data || []).map(r => r.lesson).find(x => LESSONS.includes(x))) || LESSONS[0];
-      const sv = LS.get("q0_cfg", { px: 3, mz: 2, pl: 0, m: 15 });
-      view().innerHTML = `<div class="card q0c"><h2>⚡ اختبار بداية الحصة</h2><p class="small">اختر بنفسك أسئلة الاختيار من متعدد التي تصل لطلاب «${esc(c.name)}» فوراً، وترى النتائج مباشرة. الإجابة الصحيحة مظللة بالأخضر لك وحدك.</p>
+      const sv = LS.get("q0_cfg", { nm: 5, ne: 0, m: 15 });
+      view().innerHTML = `<div class="card q0c"><h2>⚡ اختبار بداية الحصة</h2><p class="small">حدّد عدد الأسئلة والمدة، وتختارها المنصة عشوائياً من الدرس، وتصل لطلاب «${esc(c.name)}» فوراً، وترى النتائج مباشرة.</p>
         <label>الدرس <select id="q0n">${UNITS_C.map(cu => `<optgroup label="${esc(cu.name)}">${cu.lessons.map(l => `<option value="${l[0]}" ${l[0] === last ? "selected" : ""}>${l[0]} — ${esc(l[1])}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <div class="q0t" id="q0t"></div>
         <label>المدة <input id="q0m" type="number" min="3" max="60" value="${sv.m}"> دقيقة</label>
         <p class="small" id="q0sum"></p>
         <button class="btn primary big" id="q0go">⚡ أرسل الاختبار الآن</button></div>`;
-      const T = [["px", "📜 أسئلة الاختبارات السابقة"], ["mz", "📒 أسئلة الملزمة"], ["pl", "🎯 تدريبات المنصة"]];
-      let B0 = null, ALL = [];
-      const ot = o => { let t = typeof o === "string" ? o : (o && (o.t != null ? o.t : o.x)) || ""; t = String(t); return /\\\(|\\\[|<|\$/.test(t) || !/[\\^_{}]/.test(t) ? t : "\\(" + t + "\\)" };
-      const sum = () => { const t = $("#q0t") ? $("#q0t").querySelectorAll("input.q0k:checked").length : 0; $("#q0sum").textContent = t ? `اخترت ${t} ${t > 10 ? "سؤالاً" : t > 2 ? "أسئلة" : t === 2 ? "سؤالين" : "سؤالاً واحداً"}.` : "اختر الأسئلة التي تريد إرسالها."; $("#q0go").textContent = t ? `⚡ أرسل ${t} ${t > 10 ? "سؤالاً" : t > 2 ? "أسئلة" : t === 2 ? "سؤالين" : "سؤالاً"} الآن` : "⚡ أرسل الاختبار الآن" };
-      const load = async () => { $("#q0t").innerHTML = `<p class="small">جارٍ التحميل…</p>`; B0 = await q0Bank($("#q0n").value); ALL = [];
-        T.forEach(([k]) => B0[k].forEach(x => { x.src = k; ALL.push(x) }));
-        $("#q0t").innerHTML = (ALL.length ? `<div class="q0bar"><button class="btn sm" id="q0rnd">🎲 اختر لي عشوائياً</button><input id="q0rn" type="number" min="1" max="20" value="${sv.rn || 5}" aria-label="عدد الأسئلة العشوائية"><span class="small">سؤالاً</span><button class="btn sm" id="q0clr">إلغاء الاختيار</button></div>` : `<p class="empty">لا توجد أسئلة اختيار من متعدد لهذا الدرس.</p>`)
-          + T.filter(([k]) => B0[k].length).map(([k, t]) => `<details class="q0src" open><summary><b>${t}</b><small>${B0[k].length}</small></summary>${B0[k].map((x, i) => `<div class="q0pk" role="checkbox" tabindex="0"><input type="checkbox" class="q0k" data-k="${k}" data-i="${i}" aria-label="اختر السؤال"><div class="q0qt">${x.l ? `<b class="qn">س${esc(x.l)}</b> ` : ""}${x.q}<ol class="q0o">${(x.o || []).map(o => `<li class="${o && o.ok ? "ok" : ""}">${ot(o)}</li>`).join("")}</ol></div></div>`).join("")}</details>`).join("");
-        try { math($("#q0t")) } catch (e) {}
-        $("#q0t").querySelectorAll("input.q0k").forEach(i => i.onchange = () => { i.closest(".q0pk").classList.toggle("on", i.checked); sum() });
-        $("#q0t").querySelectorAll(".q0pk").forEach(d => { const tg = e => { if (e.target.tagName === "INPUT") return; const i = d.querySelector("input"); i.checked = !i.checked; i.onchange() }; d.onclick = tg; d.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tg(e) } } });
-        if ($("#q0rnd")) $("#q0rnd").onclick = () => { const n = Math.max(1, Math.min(20, +$("#q0rn").value || 5)), box = [...$("#q0t").querySelectorAll("input.q0k")];
-          box.forEach(b => { b.checked = false; b.closest(".q0pk").classList.remove("on") });
-          const pri = q0Shuf(box.filter(b => b.dataset.k === "px")).concat(q0Shuf(box.filter(b => b.dataset.k === "mz")), q0Shuf(box.filter(b => b.dataset.k === "pl")));
-          q0Shuf(pri.slice(0, Math.max(n, Math.min(pri.length, n)))).slice(0, n).forEach(b => { b.checked = true; b.closest(".q0pk").classList.add("on") }); sum() };
-        if ($("#q0clr")) $("#q0clr").onclick = () => { $("#q0t").querySelectorAll("input.q0k").forEach(b => { b.checked = false; b.closest(".q0pk").classList.remove("on") }); sum() };
-        sum() };
+      /* v307: اختيار عشوائي — تحدّد عدد الاختياري وعدد المقالي والمدة فقط */
+      let B0 = null, EB = [];
+      const st = (id, lab, max, v) => `<div class="q0r ${max ? "" : "off"}"><b>${lab}</b><small>متاح ${max}</small><span class="q0s"><button data-d="-1" data-k="${id}">−</button><input id="${id}" type="number" min="0" max="${max}" value="${Math.min(v || 0, max)}"><button data-d="1" data-k="${id}">+</button></span></div>`;
+      const sum = () => { const m = +($("#q0nm") || {}).value || 0, e = +($("#q0ne") || {}).value || 0, t = m + e; $("#q0sum").textContent = t ? `${t} ${t > 10 ? "سؤالاً" : t > 2 ? "أسئلة" : t === 2 ? "سؤالان" : "سؤال"}${e ? ` (منها ${e} مقالي يُصحَّح من «ينتظر تصحيحك»)` : ""} — تُختار عشوائياً من الدرس.` : "حدّد عدد الأسئلة." };
+      const load = async () => { $("#q0t").innerHTML = `<p class="small">جارٍ التحميل…</p>`; const n = $("#q0n").value; B0 = await q0Bank(n);
+        const U = await loadUnit(+String(n).split(".")[0]), L = U.lessons[n] || {}; EB = [];
+        ((U.exams && U.exams.q) || []).forEach(x => { if (x.l === n && !x.o) EB.push({ qid: n + "|E|px:" + x.id, px: 1 }) });
+        ((L.mz && L.mz.g) || []).forEach(G => G.ids.forEach(id => { const q = L.mz.q[id]; if (q && !q.xsrc && !q.hid && q.q && !(q.ck && q.ck.o)) EB.push({ qid: n + "|E|mz:" + id }) }));
+        const nm = B0.px.length + B0.mz.length + B0.pl.length;
+        $("#q0t").innerHTML = st("q0nm", "🔘 عدد أسئلة الاختيار من متعدد", nm, sv.nm ?? 5) + st("q0ne", "✍️ عدد الأسئلة المقالية", EB.length, sv.ne ?? 0);
+        $("#q0t").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.k); i.value = Math.max(0, Math.min(+i.max, (+i.value || 0) + +b.dataset.d)); sum() });
+        $("#q0t").querySelectorAll("input").forEach(i => i.oninput = sum); sum() };
       $("#q0n").onchange = load; await load();
       $("#q0go").onclick = async () => {
-        const n = $("#q0n").value, mins = Math.max(3, Math.min(60, +$("#q0m").value || 15)), cfg = { m: mins, rn: +($("#q0rn") || {}).value || 5 };
-        const pick = [...$("#q0t").querySelectorAll("input.q0k:checked")].map(b => B0[b.dataset.k][+b.dataset.i]);
-        if (!pick.length) return toast("اختر سؤالاً واحداً على الأقل"); LS.set("q0_cfg", cfg);
-        const now = new Date(), akey = {}; pick.forEach(x => akey[x.qid] = x.o.map((o, i) => o.ok ? i : -1).filter(i => i >= 0));
+        const n = $("#q0n").value, mins = Math.max(3, Math.min(60, +$("#q0m").value || 15));
+        const nm = Math.min(+$("#q0nm").value || 0, +$("#q0nm").max), ne = Math.min(+$("#q0ne").value || 0, +$("#q0ne").max);
+        if (!nm && !ne) return toast("حدّد عدد الأسئلة"); LS.set("q0_cfg", { m: mins, nm, ne });
+        const mc = q0Shuf(B0.px).concat(q0Shuf(B0.mz), q0Shuf(B0.pl)).slice(0, nm), es = q0Shuf(EB.filter(x => x.px)).concat(q0Shuf(EB.filter(x => !x.px))).slice(0, ne);
+        const pick = q0Shuf(mc).concat(es);
+        const now = new Date(), akey = {}; pick.forEach(x => { if (x.o) akey[x.qid] = x.o.map((o, i) => o.ok ? i : -1).filter(i => i >= 0) });
         const row = { class_id: cid, kind: "test", title: "⚡ اختبار بداية الحصة — الدرس " + n, lessons: [n], qids: pick.map(x => x.qid), nq: pick.length, minutes: mins, opens_at: now.toISOString(), due_at: new Date(now.getTime() + (mins + 3) * 60000).toISOString(), akey };
         $("#q0go").disabled = true;
         let r = await db().from("assignments").insert(row).select("id").single();
@@ -255,7 +252,7 @@
       const ar = await db().from("assignments").select("*").eq("id", aid).single(); const a = ar.data; if (!a) { view().innerHTML = `<p class="empty">الاختبار غير موجود.</p>`; return }
       const n = a.lessons[0], B0 = await q0Bank(n), IT = {}; ["px", "mz", "pl"].forEach(k => B0[k].forEach(x => IT[x.qid] = x));
       const Q = (a.qids || []).filter(q => IT[q]), mem = memOf(cid, true), end = new Date(a.opens_at).getTime() + a.minutes * 60000;
-      view().innerHTML = `<div class="card q0h"><div><b>${esc(a.title)}</b><small>${esc(c ? c.name : "")} · ${Q.length} أسئلة</small></div><div class="q0clk" id="q0clk">--:--</div></div>
+      view().innerHTML = `<div class="card q0h"><div><b>${esc(a.title)}</b><small>${esc(c ? c.name : "")} · ${Q.length} اختياري${(a.qids || []).length > Q.length ? " + " + ((a.qids || []).length - Q.length) + " مقالي (تصحّحه من «ينتظر تصحيحك»)" : ""}</small></div><div class="q0clk" id="q0clk">--:--</div></div>
         <div class="q0k" id="q0k"></div><div id="q0b"></div>
         <div class="crow"><button class="btn danger" id="q0end">🏁 أنهِ الاختبار الآن</button><a class="btn" href="#/s/${cid}/${n}/0">✍️ ابدأ الشرح</a></div>`;
       const clk = () => { const el = $("#q0clk"); if (!el) return false; const s = Math.max(0, Math.round((end - Date.now()) / 1000)); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); el.classList.toggle("up", !s); return true };
@@ -272,7 +269,7 @@
           ${worst && worst.p < 100 ? `<div class="card q0w"><b>❗ أكثر سؤال أخطأ فيه الطلاب: س${worst.i + 1} (${worst.p}% صحيح)</b><div class="qtext">${IT[worst.q].q}</div><div class="q0o">${IT[worst.q].o.map(o => `<span class="${o.ok ? "ok" : ""}">\\(${o.t}\\)</span>`).join("")}</div></div>` : ""}
           ${top.length ? `<details class="card q0top"><summary>🏆 الأوائل (اضغط لإظهار الأسماء)</summary>${top.map((s, k) => `<div>${["🥇", "🥈", "🥉"][k]} ${esc(sname(s.code))} — ${s.score}%</div>`).join("")}</details>` : ""}
           <h3 class="sec">👥 الطلاب</h3><div class="q0st">${mem.map(st => { const s = by[st.code]; return `<div class="q0s1 ${s ? s.submitted_at ? "dn" : "go" : ""}">${avC(st.code)}<b>${esc(st.name)}</b><small>${s ? s.submitted_at ? s.score + "%" : "يحلّ…" : "لم يبدأ"}</small></div>` }).join("")}</div>`;
-        $("#q0b").querySelectorAll(".q0pk").forEach(b => b.onclick = () => { const it = IT[Q[+b.dataset.i]]; const d = document.createElement("div"); d.className = "q0dlg"; d.innerHTML = `<div class="card"><b>س${+b.dataset.i + 1}</b><div class="qtext">${it.q}</div><div class="q0o">${it.o.map(o => `<span class="${o.ok ? "ok" : ""}">\\(${o.t}\\)</span>`).join("")}</div><button class="btn">إغلاق</button></div>`; d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") d.remove() }; document.body.appendChild(d); math(d) });
+        $("#q0b").querySelectorAll(".q0q").forEach(b => b.onclick = () => { const it = IT[Q[+b.dataset.i]]; const d = document.createElement("div"); d.className = "q0dlg"; d.innerHTML = `<div class="card"><b>س${+b.dataset.i + 1}</b><div class="qtext">${it.q}</div><div class="q0o">${it.o.map(o => `<span class="${o.ok ? "ok" : ""}">\\(${o.t}\\)</span>`).join("")}</div><button class="btn">إغلاق</button></div>`; d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") d.remove() }; document.body.appendChild(d); math(d) });
         math($("#q0b"));
       };
       await draw(); clk(); stopPoll(); S.pollT = setInterval(() => { if (!clk()) return stopPoll(); if (!document.hidden) draw() }, 4000); clearInterval(S._q0c); S._q0c = setInterval(() => { if (!clk()) clearInterval(S._q0c) }, 1000);
@@ -342,7 +339,10 @@
     const FBG = [["grid", "▦ مربعات"], ["lines", "☰ أسطر"], ["plain", "▢ فارغة"], ["axes", "📈 مستوى إحداثي"], ["numline", "↔ خط الأعداد"], ["unit", "◯ دائرة الوحدة"]];
     const FB = { id: null, row: null, page: 0, cid: null, bc: false, dirty: false, ink: null, inCls: [] };
     const fbDate = d => { try { return new Date(d).toLocaleDateString("ar-QA", { day: "numeric", month: "short" }) + " · " + new Date(d).toLocaleTimeString("ar-QA", { hour: "numeric", minute: "2-digit" }) } catch (e) { return "" } };
-    async function fbDirect() { /* «سبوراتي»: افتح آخر سبورة مباشرة، أو أنشئ أول سبورة */
+    let PREVH = null; addEventListener("hashchange", e => { try { PREVH = new URL(e.oldURL).hash || "#/" } catch (x) {} });
+    const fbOrig = () => sessionStorage.getItem("cl_fb_orig") || "#/";
+    async function fbDirect() {
+      sessionStorage.setItem("cl_fb_orig", PREVH && !/^#\/fb/.test(PREVH) ? PREVH : (/teacher\.html/.test(document.referrer) ? "teacher.html" : "#/")); /* «سبوراتي»: افتح آخر سبورة مباشرة، أو أنشئ أول سبورة */
       bar("🧑‍🏫 سبوراتي", "#/"); view().innerHTML = `<p class="empty">جارٍ فتح السبورة…</p>`;
       const r = await db().from("teacher_boards").select("id").order("updated_at", { ascending: false }).limit(1);
       if (r.error) return fbList();
@@ -350,7 +350,7 @@
       const nid = await fbCreate(null); if (nid) location.replace("#/fb/" + nid); else fbList();
     }
     async function fbList() {
-      bar("🧑‍🏫 سبوراتي", "#/"); view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+      bar("🧑‍🏫 سبوراتي", fbOrig()); view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
       const r = await db().from("teacher_boards").select("id,title,updated_at,pages").order("updated_at", { ascending: false });
       if (r.error) { view().innerHTML = `<div class="card center"><h2>تعذّر فتح «سبوراتي»</h2><p>نفّذ ملف SQL الخاص بالتحديث v269 في Supabase أولاً.</p><p class="small" dir="ltr">${esc(r.error.message)}</p></div>`; return }
       const L = r.data || [];
@@ -379,7 +379,7 @@
     }
     function fbDraw() {
       const pgs = FB.row.pages, c = FB.cid && classes.find(x => x.id === FB.cid), back = sessionStorage.getItem("cl_fb_back");
-      bar("🧑‍🏫 " + FB.row.title, FB.cid && back ? back : "#/fbl", `<span class="savest" id="savest"></span>`);
+      bar("🧑‍🏫 " + FB.row.title, FB.cid && back ? back : fbOrig(), `<span class="savest" id="savest"></span>`);
       view().innerHTML = `<div class="sess fbsess"><section class="smain">
         <div class="stop" id="stop">
           <div class="stop1"><input id="fbt" class="fbt" value="${esc(FB.row.title)}" aria-label="اسم السبورة" onchange="CL.fbTitle(this.value)"><span class="ssp"></span>
@@ -853,7 +853,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
     const api = {
       start,
       rvq: i => { const id = (S.rvq || [])[i]; if (id) rev(id, 1) },
-      flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
+      flush: async () => { stopPoll(); if (S.dirty) { clearTimeout(S._sv); await saveBoard() } if (FB.dirty) { clearTimeout(FB._sv); await fbSave() } if (S.inSess) { const cid = S.inSess; await new Promise(r => askEnd(cid, r)) } },
       tout: async () => { if (!confirm("تسجيل خروج المعلم من الحصة التفاعلية والمنصة ولوحة المعلم؟")) return; try { await flushSafe() } catch (e) {} try { await db().auth.signOut() } catch (e) {} try { localStorage.removeItem("imz-teacher-auth"); sessionStorage.removeItem("imz_tmode") } catch (e) {} location.href = "index.html" },
       enable: async v => { const r = await db().from("class_settings").update({ enabled: v }).eq("id", 1); if (r.error) return toast("تعذّر الحفظ"); settings.enabled = v; home(); toast(v ? "تم تفعيل الحصة التفاعلية للطلاب" : "تم إيقاف الحصة التفاعلية") },
       cadd: async () => { const n = $("#ncn").value.trim(); if (!n) return toast("اكتب اسم الفصل"); const r = await db().from("classes").insert({ name: n, sort: classes.reduce((m, c) => Math.max(m, (c.sort || 0) + 1), 0) }).select(); if (r.error) return toast("تعذّر الإنشاء: " + r.error.message); classes.push(r.data[0]); manage(); toast("تم إنشاء " + n) },
@@ -913,7 +913,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       bdelL: async (cid, n) => { if (!confirm("حذف كل شروحات الدرس " + n + " لهذا الفصل نهائياً؟")) return; const r = await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", n); toast(r.error ? "تعذّر الحذف" : "حُذفت شروحات الدرس ✓"); route() },
       bdelAll: async cid => { if (!confirm("حذف كل شروحات هذا الفصل في كل الدروس نهائياً؟")) return; if (!confirm("تأكيد أخير: لا يمكن التراجع عن هذا الحذف. متابعة؟")) return; const r = await db().from("class_boards").delete().eq("class_id", cid).neq("lesson", "free"); toast(r.error ? "تعذّر الحذف" : "حُذفت كل الشروحات ✓"); route() },
       fbDel: async id => { if (!confirm("حذف هذه السبورة نهائياً؟ ستُحذف أيضاً من الفصول التي أظهرتها لها.")) return; await db().from("class_boards").delete().eq("lesson", "free").eq("g", id); const r = await db().from("teacher_boards").delete().eq("id", id); toast(r.error ? "تعذّر الحذف" : "حُذفت السبورة"); fbList() },
-      fbTitle: v => { FB.row.title = String(v || "").trim() || "سبورة"; bar("🧑‍🏫 " + FB.row.title, FB.cid && sessionStorage.getItem("cl_fb_back") ? sessionStorage.getItem("cl_fb_back") : "#/fbl", `<span class="savest" id="savest"></span>`); fbDirty() },
+      fbTitle: v => { FB.row.title = String(v || "").trim() || "سبورة"; bar("🧑‍🏫 " + FB.row.title, FB.cid && sessionStorage.getItem("cl_fb_back") ? sessionStorage.getItem("cl_fb_back") : fbOrig(), `<span class="savest" id="savest"></span>`); fbDirty() },
       fbBg: v => { FB.ink.setBg(v); FB.row.pages[FB.page] = Object.assign(FB.ink.data(), { bg: v }); fbDirty() },
       fbPdup: async () => { if (FB.dirty) await fbSave(); const c0 = JSON.parse(JSON.stringify(FB.row.pages[FB.page] || { h: 1300, s: [] })); FB.row.pages.splice(FB.page + 1, 0, c0); FB.page++; FB.dirty = true; fbDraw(); fbSave(); toast("نُسخت الصفحة ✓ — أنت الآن على النسخة") },
       fbPage: async i => { if (FB.dirty) await fbSave(); if (i < 0) { FB.row.pages.push({ h: 1300, s: [], bg: (FB.row.pages[FB.page] || {}).bg || "grid" }); i = FB.row.pages.length - 1 } FB.page = i; FB.dirty = true; fbDraw(); fbSave() },
@@ -1207,9 +1207,19 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       view().innerHTML = frH + (has.length ? `<h2 class="pt2">📒 اختر الدرس</h2><div class="bgrid igrid lv1">` + has.map(x => `<button class="card bidea" style="--uc:${ucol(x.n)}" onclick="CL.sboards('${x.n}')"><b>الدرس ${x.n}: ${esc(lessonTitle(x.n))}</b><small>${"🎬 شاهد شرح الأستاذ"}</small><span class="go">‹</span></button>`).join("") + `</div>`
         : `<div class="card center"><p>لم يحفظ الأستاذ شرحاً لفصلك بعد.</p></div>`);
     }
+    async function spdf(title, items) { /* «📄 حمّل PDF»: تُرسم صفحات الشرح ثم نافذة الطباعة ← حفظ كـ PDF */
+      let d = $("#pdfp"); if (d) d.remove(); d = document.createElement("div"); d.id = "pdfp"; document.body.appendChild(d);
+      d.innerHTML = `<h1 class="pdft">${esc(title)}</h1>` + items.map((x, i) => `<section class="pdfs">${x.label ? `<h3>${esc(x.label)}</h3>` : ""}<div class="pdfv" data-i="${i}"></div></section>`).join("");
+      d.querySelectorAll(".pdfv").forEach(el => { const x = items[+el.dataset.i]; try { Ink.view(el, x.page, Object.assign({ bg: x.page.bg || "grid" }, x.opt || {})) } catch (e) {} });
+      try { math(d) } catch (e) {}
+      document.body.classList.add("pdfing"); toast("اختر «حفظ كـ PDF» من نافذة الطباعة");
+      const done = () => { document.body.classList.remove("pdfing"); const e = $("#pdfp"); if (e) e.remove(); removeEventListener("afterprint", done) };
+      addEventListener("afterprint", done); setTimeout(() => { print(); setTimeout(() => { if (!matchMedia("print").matches) done() }, 1500) }, 400);
+    }
     function sfree(k) { const b = (S._fr || [])[k]; if (!b) return slist(); S.page = "boards"; bar("🧑‍🏫 " + (b.qid || "سبورة الأستاذ"), () => CL.slist());
-      view().innerHTML = `<div class="fbview">${(b.pages || []).map((p, i) => `<div class="card"><p class="small">صفحة ${i + 1}</p><div class="fbv" data-i="${i}"></div></div>`).join("")}</div>`;
-      view().querySelectorAll(".fbv").forEach(el => { const p = b.pages[+el.dataset.i]; try { Ink.view(el, p, { bg: p.bg || "grid" }) } catch (e) {} }) }
+      view().innerHTML = `<div class="crow"><button class="btn sm" id="spdf">📄 حمّل PDF</button></div><div class="fbview">${(b.pages || []).map((p, i) => `<div class="card"><p class="small">صفحة ${i + 1}</p><div class="fbv" data-i="${i}"></div></div>`).join("")}</div>`;
+      view().querySelectorAll(".fbv").forEach(el => { const p = b.pages[+el.dataset.i]; try { Ink.view(el, p, { bg: p.bg || "grid" }) } catch (e) {} });
+      $("#spdf").onclick = () => spdf(b.qid || "سبورة الأستاذ", (b.pages || []).map((p, i) => ({ label: (b.pages.length > 1 ? "صفحة " + (i + 1) : ""), page: p }))) }
     async function boards(n, g, focus) {
       S.page = "boards"; bar("شاهد الشرح — الدرس " + n, g == null ? () => CL.slist() : () => CL.sboards(n));
       view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
@@ -1240,6 +1250,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const sk = i => "cl_seen_" + code() + "_" + n + "_" + (sg[i]._g ?? g) + "_" + (sg[i].id || "h" + i), seen = i => !!LS.get(sk(i), null);
       const tile = (x, i) => `<button class="btile ${x.id ? "" : "wide"} ${seen(i) ? "seen" : ""}" data-i="${i}"><span class="qn">${esc(x.id ? x.t : "📖 شرح")}</span>${seen(i) ? `<i class="bok">✓</i>` : ""}
           ${x.q ? `<span class="bqt">${noOpts(x.q)}</span>` : `<span class="bqt bmut">شرح الأستاذ</span>`}<span class="bgo"><img class="emi" src="icons/e/eye.webp" alt=""> الحل</span></button>`;
+      head = head.replace(/<\/div>$/, `<button class="btn sm" id="spdf">📄 حمّل PDF</button></div>`);
       view().innerHTML = head + (secs ? secs.map(sc => `<h3 class="pt2 bsec">${esc(sc.t)}</h3><div class="bgrid lv2" style="--uc:${ucol(n)}">${sc.ix.map(i => tile(sg[i], i)).join("")}</div>`).join("")
         : `<div class="bgrid lv2" style="--uc:${ucol(n)}">${sg.map(tile).join("")}</div>`);
       math(view());
@@ -1259,6 +1270,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const close = () => { const d = $("#bov"); if (d) { d.hidden = true; d.innerHTML = "" } document.body.style.overflow = ""; S._bk = null };
       if (!S._bkOn) { S._bkOn = 1; document.addEventListener("keydown", e => S._bk && S._bk(e)) }
       view().querySelectorAll(".btile").forEach(t => t.onclick = () => open(+t.dataset.i));
+      if ($("#spdf")) $("#spdf").onclick = () => spdf("شرح الأستاذ — الدرس " + n + " · " + lessonTitle(n), sg.map(x => ({ label: x.id ? x.t : "شرح", page: x.page, opt: { crop: true, bhtml: y => qBlkS(L, y.id), bmath: math } })));
       if (focus) { const i = sg.findIndex(x => x.id === focus); if (i >= 0) open(i) }
     }
     /* ---------- تصحيحاتي ---------- */

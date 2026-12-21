@@ -2396,3 +2396,7 @@ html[data-th="classic"]{--k1:#1E40AF;--k2:#6D28D9;--k3:#0F766E;--k4:#EA580C;--k5
 .gban.bkb{background:#fef3c7;border-color:#fcd34d;color:#78350f}
 /* v285: خيارات طويلة في عمود واحد */
 .opts.o1{grid-template-columns:1fr}.opts.o1 div{padding:8px 12px}
+
+/* v306: التصفّح للمشاهدة فقط */
+body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.glocked.bview{margin-top:10px}

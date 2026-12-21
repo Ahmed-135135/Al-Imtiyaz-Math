@@ -151,7 +151,7 @@ function sbTeacher() {
         <section class="tsec"><h2><img src="icons/e/start.webp" alt="">ابدأ حصتك</h2><div class="tcls" id="tcls"><span class="small">جارٍ تحميل الفصول…</span></div></section>
         <section class="tsec"><h2><img src="icons/m/hello.webp" alt="">يحتاج انتباهك</h2><div id="tatt"><div class="tok" id="tok">✓ لا شيء ينتظرك الآن</div></div></section>
         <div class="tgrid"><section class="tsec"><h3>التدريس</h3>
-          ${TL("index.html?teacher=1", "icons/icon-192.png?v=3", "المنصة")}${TL("class.html#/fb", "icons/m/smart.webp", "سبوراتي")}${TL("", "icons/e/follow.webp", "اختبار بداية الحصة", "tq0")}<div class="tq0c" id="tq0c" hidden></div></section>
+          ${TL("index.html?teacher=1", "icons/icon-192.png?v=3", "المنصة")}${TL("class.html#/fb", "icons/m/smart.webp", "سبوراتي")}</section>
           <section class="tsec"><h3>الإدارة</h3>
           ${TL("", "icons/m/student.webp", "الطلاب وأولياء الأمور", "tstu")}${TL("class.html#/m", "icons/students.webp", "إدارة الفصول")}${TL("", "icons/m/report.webp", "النتائج والدرجات", "tres")}${TL("", "icons/e/lock.webp", "النسخ الاحتياطي", "bktile")}</section></div></div>`;
       $("#tstu").onclick = () => showTab("s"); $("#tres").onclick = () => { TOPT = { archive: true }; showTab("w") };
@@ -162,7 +162,6 @@ function sbTeacher() {
         const nm = n => n === 1 ? "طالب واحد" : n === 2 ? "طالبان" : n >= 3 && n <= 10 ? n + " طلاب" : n + " طالباً";
         $("#tcls").innerHTML = CL.length ? CL.map(k => `<a class="tcl" href="class.html#/c/${esc(k.id)}"><b>${esc(k.name)}</b><small>${nm(cnt[k.id] || 0)}</small></a>`).join("") : `<a class="tcl" href="class.html#/m"><b>أنشئ أول فصل ←</b><small>من إدارة الفصول</small></a>`;
       }, () => {});
-      $("#tq0").onclick = () => { const b = $("#tq0c"); if (CL.length === 1) { location.href = "class.html#/q0/" + CL[0].id; return } b.hidden = !b.hidden; b.innerHTML = `<small>اختر الفصل:</small>` + CL.map(k => `<a href="class.html#/q0/${esc(k.id)}">${esc(k.name)}</a>`).join("") };
       /* يحتاج انتباهك: صف لكل أمر عدده أكبر من صفر */
       const ATT = [];
       const att = (key, txt, n, cls, fn) => { if (!n) return; ATT.push(key); $("#tok").hidden = true; const r = document.createElement("button"); r.className = "tat"; r.dataset.k = key; r.style.order = "cepqb".indexOf(key); r.innerHTML = `<span>${txt}</span><b class="tn2 ${cls}">${n}</b>`; r.onclick = fn; $("#tatt").appendChild(r) };

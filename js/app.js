@@ -395,8 +395,8 @@ function bnav() {
   const nv = $("#bnav"); if (!nv) return;
   if (!B.student || !P) { nv.hidden = true; document.body.classList.remove("hasbnav"); return }
   const r = location.hash || "#/", hc = homeContinue(), it = [["#/", '<img class="icimg" src="icons/e/home.webp" alt="">', "الرئيسية", r === "#/" || r === "#"]];
-  if (TMODE()) { /* المعلم: لوحته والحصة التفاعلية بدل أزرار الطالب */
-    it.push(["teacher.html", '<img class="icimg" src="icons/teacher.webp" alt="">', "لوحة المعلم", false], ["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "الحصة التفاعلية", false]);
+  if (TMODE()) { /* المعلم: لوحته فقط بدل أزرار الطالب (v304) */
+    it.push(["teacher.html", '<img class="icimg" src="icons/teacher.webp" alt="">', "لوحة المعلم", false]);
     nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
     nv.hidden = false; document.body.classList.add("hasbnav"); return;
   }
@@ -413,7 +413,7 @@ async function logout() {
   if (B.student && B.student.viewAs) { try { sessionStorage.removeItem("imz_vas") } catch (e) {} location.href = "teacher.html"; return }
   await sync(); await B.logout(); P = null; location.hash = "#/"; render() }
 const TMODE = () => !!(B.student && B.student.teacher);
-function teacherBanner() { return TMODE() ? `<div class="tbanner"><span><img class="emi" src="icons/teacher.webp" alt=""> <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a><a class="btn sm" href="class.html">✍️ الحصة التفاعلية</a></div>` : "" }
+function teacherBanner() { return TMODE() ? `<div class="tbanner"><span><img class="emi" src="icons/teacher.webp" alt=""> <b>وضع المعلم</b> — كل المحتوى مفتوح، ولا تُسجَّل إجاباتك في تقارير الطلاب.</span><a class="btn sm" href="teacher.html">لوحة المعلم</a></div>` : "" }
 /* شريط «تشاهد كـ فلان» — وضع العرض فقط */
 function vasBar() {
   if (document.getElementById("vasbar")) return; document.body.classList.add("vmode");
@@ -421,7 +421,7 @@ function vasBar() {
   document.body.insertAdjacentHTML("afterbegin", `<div id="vasbar"><span>👁 تشاهد المنصة كـ <b>${esc(B.student.name)}</b> — للعرض فقط، لا يُحفظ شيء باسمه.${at ? ` <small>آخر تحديث لتقدّمه: ${at}</small>` : ` <small>لم يُرفع تقدّمه بعد — سيظهر بعد أن يفتح المنصة بالتحديث الجديد.</small>`}</span><button type="button" id="vasx">✕ خروج</button></div>`);
   document.getElementById("vasx").onclick = () => { try { sessionStorage.removeItem("imz_vas") } catch (e) {} if (window.opener) window.close(); location.href = "teacher.html" };
   window.addEventListener("imz-viewonly", () => toast("👁 للعرض فقط — لا يمكن الحل أو الإرسال باسم الطالب"));
-  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="class.html"]'); if (a) { e.preventDefault(); toast("صفحة الحصة التفاعلية تشاهدها من لوحتك ← الحصة التفاعلية") } }, true);
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="class.html"]'); if (a) { e.preventDefault(); toast("فصولك وحصصك تجدها في لوحة المعلم ← ابدأ حصتك") } }, true);
 }
 function setLast(label) { P.last = { h: location.hash, label, t: Date.now() }; saveP() }
 
@@ -1073,7 +1073,7 @@ function renderLesson(n, tab, pg, qid) {
     return;
   } else {
     const B2 = L.book;
-    if (L.pdf && GUEST()) h += `<div class="pdfs"><span class="glk">🔒 ورقة الطالب والحلول PDF متاحة للطلاب المسجّلين</span></div>`;
+    if (L.pdf && (GUEST() || BROWSE())) h += `<div class="pdfs"><span class="glk">🔒 ورقة الطالب والحلول PDF متاحة للطلاب المسجّلين</span></div>`;
     else if (L.pdf) h += `<div class="pdfs"><a class="w" href="${L.pdf.worksheet}" download>🖨️ ورقة الطالب PDF</a><a class="s" href="${L.pdf.solutions}" download>📥 الحلول PDF</a></div>`;
     if (B2) {
       h += `<div class="legend"><span><i style="background:linear-gradient(145deg,#4ADE80,#15803D)"></i>حللته صحيحاً</span><span><i style="background:linear-gradient(145deg,#F87171,#B91C1C)"></i>أخطأت فيه — أعد حلّه</span><span><i class="l-done"></i>بدأت فيه</span><span><i style="background:linear-gradient(145deg,#60A5FA,#4338CA)"></i>لم تبدأ بعد</span></div>
@@ -1190,6 +1190,7 @@ function renderBookQ(n, id, src) {
       ${vid ? `<button class="ideaLink" id="qv">▶️ شاهد شرح حلّ هذا التمرين</button>` : ""}
     </div>${q.ck ? `<div class="card ckbox" id="ckbox"><b>🎯 تحقق من إجابتك</b><small>حُلّ أولاً في الملزمة أو في مساحة الحل، ثم اختر الناتج الذي وصلت إليه:</small><div class="ckops">${q.ck.o.map((o, k) => `<button class="ckop ${sa.ck != null ? (o.ok ? "ok" : sa.ck === k ? "bad" : "") : ""}" onclick="A.ck(${k})" dir="ltr">\\(${o.t}\\)</button>`).join("")}</div><div class="ckmsg" id="ckmsg">${sa.ck != null ? ckMsg(q, sa.ck) : ""}</div></div>` : ""}<div class="card hints" id="hints" hidden></div>` + `<div class="card qnums"><b>${mz ? "أسئلة الملزمة" : "تمارين الدرس"}</b>${mz ? D.g.map(gg => `<div class="mzg"><small>${esc(gg.t)}</small><div class="nums">${gg.ids.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div></div>`).join("") : `<div class="nums" style="margin-top:8px">${order.map(x => `<button class="num sm ${stF(n, x)} ${x === id ? "cur" : ""}" onclick="location.replace('${R}${n}/${x}')">${esc(D.q[x].l)}</button>`).join("")}</div>`}</div>`;
   view().innerHTML = tendRow() + `<div class="qlayout"><div class="qside">${view().innerHTML}</div><div class="qmain">${solveHtml(PARTS(q))}</div></div>`;
+  if (BLOCK(n, id)) { const m0 = view().querySelector(".qmain"); if (m0) m0.innerHTML = bLockCard(); ["#ckbox", "#qv"].forEach(s0 => { const e0 = view().querySelector(s0); if (e0) e0.remove() }); view().querySelectorAll(".ideaLink,.chrow").forEach(e0 => e0.remove()); math(view().querySelector(".card")); return }
   if (vid) $("#qv").onclick = () => openVideo(vid, "تمرين " + q.l, n + (mz ? "|m" : "|b") + id);
   mountSolve(); math(view().querySelector(".card")); if ($("#ckbox")) math($("#ckbox"));
   if (PARTS(q)) { partsMount(view()); view().querySelectorAll(".pqt").forEach(e => math(e)) }
@@ -1559,7 +1560,7 @@ window.A = {
   },
   mzk(n, id, k) { const C0 = mzCur(n, id), q = C0.q, a = att(C0.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", !!(MZO[id] && MZO[id].s))) } saveP(); mzRefresh(n, id) },
-  mzt(n, id, k) { mzCur(n, id); { const q = lessonOf(n).mz.q[id]; if (q && q.pg) mzLast(n, +q.pg, id) } const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+  mzt(n, id, k) { if (BLOCK(n, id)) return browseModal(); mzCur(n, id); { const q = lessonOf(n).mz.q[id]; if (q && q.pg) mzLast(n, +q.pg, id) } const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
   mzx(n, id) { delete MZO[id]; mzRefresh(n, id); const el = document.getElementById("mzq-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }) },
   mzr(n, id, r) { const C0 = mzCur(n, id), a = att(C0.key); a.r = r; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!r, "self", true)) } else if (C0.logged === 1 && !r !== !C0.lastOk && !C0.autoDone) errUpdate(curEv(!!r, "self", true), Date.now());
@@ -1938,18 +1939,19 @@ function renderExamQ(u, id) {
   setBar(UNITS[u].exams.t + " — " + title, XF ? "#/xl/" + XF.l : "#/x/" + u); setLast(isFinal(u) ? UNITS[u].exams.t + ": سؤال " + title : UNITS[u].exams.t + " (" + uname(u) + "): سؤال " + title + " (" + q.y + ")");
   if (q.t === "e") {
     CUR = { kind: "exam", u, id, key: k, steps: pickSteps(q), q };
-    view().innerHTML = `<div class="qlayout"><div class="qside"><div class="card qcard">${examHead(u, q, Q)}</div><div class="card hints" id="hints" hidden></div>${examNums(u, q, Q)}</div><div class="qmain">${solveHtml()}</div></div>`;
+    view().innerHTML = `<div class="qlayout"><div class="qside"><div class="card qcard">${examHead(u, q, Q)}</div><div class="card hints" id="hints" hidden></div>${examNums(u, q, Q)}</div><div class="qmain">${BROWSE() ? bLockCard() : solveHtml()}</div></div>`;
+    if (BROWSE()) { math(view().querySelector(".qside")); return }
     mountSolve(); math(view().querySelector(".qside")); return;
   }
   const a = P.att[k], picked = a && a.p != null && !a.reset && !renderExamQ.retry ? a.p : null; renderExamQ.retry = false;
   const okp = i => i === q.a || (q.alt || []).includes(i), ok = picked != null && okp(picked), nx = Q[Q.indexOf(q) + 1];
   view().innerHTML = `<div class="card quiz">${examHead(u, q, Q)}
     <div class="qopts">${q.o.map((o, i) => { const cls = picked == null ? "" : okp(i) ? "right" : i === picked ? "wrong" : "dim";
-      return `<button class="qopt ${cls}" ${picked != null ? "disabled" : ""} onclick="A.xpick(${u},'${id}',${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
+      return `<button class="qopt ${cls}" ${picked != null || BROWSE() ? "disabled" : ""} ${BROWSE() ? "" : `onclick="A.xpick(${u},'${id}',${i})"`}><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
     ${picked != null ? `<div class="qfb ${ok ? "ok" : "no"}"><b>${ok ? "✓ إجابة صحيحة، أحسنت!" : "✗ إجابة غير صحيحة — الصحيح هو (" + AR[q.a] + ")"}</b>
       <details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpSwitch(q)}<div class="handwriting">${pickSteps(q).map(z => stepHtml(z)).join("")}</div></details>${qrepBtn(u + "|x|" + id)}</div>
       <div class="after"><button class="btn" onclick="A.xretry(${u},'${id}')">↻ أعد المحاولة</button>${nx ? `<button class="btn primary" onclick="location.replace('#/x/${u}/${nx.id}')">السؤال التالي ›</button>` : ""}</div>` : ""}
-  </div>${examNums(u, q, Q)}`;
+  </div>${BROWSE() ? bLockCard() : ""}${examNums(u, q, Q)}`;
   math(view());
 }
 
@@ -2407,12 +2409,23 @@ const NCL = () => NOTCLS() && !fullUntil() && accInfo().k !== "gift";
 const BROWSE = () => !!(B.student && B.student.browse);
 const UFREE1 = n => { const u = +String(n).split(".")[0], cu = (C.units || []).find(x => +x.u === u); return !cu || cu.lessons[0][0] === n };
 const LOCKM = () => BROWSE() || NCL();
-const lockedL = n => LOCKM() && !!lessonOf(n) && !(BROWSE() ? UFREE1(n) : UFREE(n));
+const lockedL = n => LOCKM() && !!lessonOf(n) && !(BROWSE() ? false : UFREE(n));
+/* v306: التصفّح دون حساب = مشاهدة فقط — يرى نصوص الأسئلة، ولا حلول نموذجية ولا حلّ ولا تدريب، إلا سؤال عيّنة واحد */
+const BSAMPLE = () => { try { const L = lessonOf("4.1"); return L && L.mz ? "4.1|" + L.mz.g[0].ids[0] : "" } catch (e) { return "" } };
+const BLOCK = (n, id) => BROWSE() && (n + "|" + id) !== BSAMPLE();
+const bLockCard = () => `<div class="card glocked bview"><div class="gl-ic">🔒</div><h2 class="pt">الحل والتدريب للطلاب المسجّلين</h2><p>أنت تتصفح المنصة للمشاهدة فقط. أنشئ حسابك مجاناً وادخل فوراً لتحلّ وترى الحلول النموذجية.</p><button class="btn primary lg" onclick="endBrowse(1)">✨ أنشئ حسابك</button></div>`;
+function browseOK(h) {
+  switch (h[0]) {
+    case "": case undefined: case "u": case "l": case "mz": case "x": case "xl": case "b": case "m": case "fe": case "fe1": case "news": case "st": case "tx": case "me": return true;
+    default: return false;
+  }
+}
 async function startBrowse() { B.student = { uid: "browse", code: "browse", name: "زائر", browse: 1 }; try { sessionStorage.setItem("imz_session", JSON.stringify(B.student)) } catch (e) {} await startSession(); location.hash = "#/"; render() }
 window.startBrowse = startBrowse;
+["copy", "cut", "contextmenu", "dragstart"].forEach(ev => document.addEventListener(ev, e => { if (BROWSE() && !(e.target.closest && e.target.closest("input,textarea"))) { e.preventDefault(); if (ev === "copy") toast("النسخ غير متاح أثناء التصفّح — أنشئ حسابك مجاناً") } }, true));
 async function endBrowse(reg) { { const m = document.getElementById("nclm"); if (m) m.remove() } try { localStorage.removeItem("imz_progress_browse") } catch (e) {} await B.logout(); P = null; try { history.replaceState(null, "", location.pathname + location.search + "#/") } catch (e) {} renderSide(); bnav(); if (reg) renderRegister(); else render() }
 window.endBrowse = endBrowse;
-function browseBanner() { return BROWSE() ? `<div class="brbn"><span>👀 أنت تتصفح المنصة — الدرس الأول من كل وحدة مفتوح، وتقدّمك لا يُحفظ.</span><button class="btn sm primary" onclick="endBrowse(1)">✨ أنشئ حسابك</button></div>` : "" }
+function browseBanner() { return BROWSE() ? `<div class="brbn"><span>👀 أنت تتصفح المنصة للمشاهدة فقط — الحلول والتدريب للطلاب المسجّلين.</span><button class="btn sm primary" onclick="endBrowse(1)">✨ أنشئ حسابك</button></div>` : "" }
 function nclOK(h) {
   switch (h[0]) {
     case "t": case "q": case "m": case "r": case "xl": return !lockedL(h[1]);
@@ -2478,7 +2491,9 @@ function render() {
   { const cu0 = /^(u|l|i|t|q|b|m|mz|lt)$/.test(h[0]) && h[1] ? String(h[1]).split(".")[0] : h[0] === "x" || h[0] === "p" ? h[1] : null;
     if (cu0 && UC[+cu0]) document.body.style.setProperty("--cu", UCV(cu0)); else document.body.style.removeProperty("--cu") }
   if (GUEST() && !guestOK(h)) return renderLocked();
-  if (!GUEST() && LOCKM() && !nclOK(h)) return renderNclLock();
+  document.body.classList.toggle("nocopy", BROWSE());
+  if (BROWSE() && !browseOK(h)) return renderNclLock();
+  if (!GUEST() && !BROWSE() && LOCKM() && !nclOK(h)) return renderNclLock();
   try {
     switch (h[0]) {
       case "u": return renderUnit(+h[1]);
