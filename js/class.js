@@ -336,7 +336,7 @@
       const r = await db().from("teacher_boards").select("id,title,updated_at,pages").order("updated_at", { ascending: false });
       if (r.error) { view().innerHTML = `<div class="card center"><h2>تعذّر فتح «سبوراتي»</h2><p>نفّذ ملف SQL الخاص بالتحديث v269 في Supabase أولاً.</p><p class="small" dir="ltr">${esc(r.error.message)}</p></div>`; return }
       const L = r.data || [];
-      view().innerHTML = `<div class="hero"><h1>🧑‍🏫 سبوراتي</h1><p>سبورة فارغة تشرح فيها ما تريد: للتحضير، أو للتسجيل، أو للبث المباشر لفصل.</p></div>
+      view().innerHTML = `<div class="hero"><h1>🧑‍🏫 سبوراتي</h1><p>سبورة فارغة تشرح فيها ما تريد: للتحضير، أو للتسجيل، ثم تُظهرها لطلاب فصل في «شاهد الشرح».</p></div>
         <div class="fbtop"><button class="btn primary big" onclick="CL.fbNew()">＋ سبورة جديدة</button></div>
         ${L.length ? `<div class="fbgrid">${L.map(b => `<div class="card fbcard"><a href="#/fb/${b.id}"><b>${esc(b.title)}</b><small>${(b.pages || []).length} ${(b.pages || []).length === 1 ? "صفحة" : "صفحات"} · ${fbDate(b.updated_at)}</small></a>
           <button class="btn sm ghost" onclick="CL.fbDel(${b.id})" title="حذف السبورة">🗑</button></div>`).join("")}</div>` : `<div class="card center"><p>لا توجد سبورات بعد. اضغط «＋ سبورة جديدة».</p></div>`}`;
@@ -354,7 +354,7 @@
       Object.assign(FB, { id: +id, row: r.data, page: 0, cid: cid || null, dirty: false, inCls: [] });
       if (!FB.row.pages || !FB.row.pages.length) FB.row.pages = [{ h: 1300, s: [], bg: "grid" }];
       const c = cid && classes.find(x => x.id === cid);
-      FB.bc = !!(c && c.live_mode !== "idle" && c.live_lesson === "free" && c.live_g === FB.id);
+      FB.bc = false; /* أُلغي البث المباشر */
       const q = await db().from("class_boards").select("class_id").eq("lesson", "free").eq("g", FB.id); FB.inCls = (q.data || []).map(x => x.class_id);
       if (cid && sessionStorage.getItem("cl_fb_auto") === String(FB.id)) { sessionStorage.removeItem("cl_fb_auto"); await fbBroadcast(true, true) }
       fbDraw();
@@ -365,7 +365,7 @@
       view().innerHTML = `<div class="sess fbsess"><section class="smain">
         <div class="stop" id="stop">
           <div class="stop1"><input id="fbt" class="fbt" value="${esc(FB.row.title)}" aria-label="اسم السبورة" onchange="CL.fbTitle(this.value)"><span class="ssp"></span>
-            ${c ? `<button class="btn sm ${FB.bc ? "live" : ""}" id="fbbc" onclick="CL.fbBc()">${FB.bc ? "📡 البث يعمل" : "📡 بث لـ" + esc(c.name)}</button>` : ""}
+            ${c ? `<button class="btn sm ${FB.inCls.includes(c.id) ? "on" : ""}" id="fbbc" onclick="CL.fbBc()">${FB.inCls.includes(c.id) ? "✓ ظاهرة لطلاب " + esc(c.name) : "📤 أظهرها لطلاب " + esc(c.name)}</button>` : ""}
             <button class="btn sm" onclick="CL.fbPdf()" title="تصدير PDF">📄<span class="lbl"> PDF</span></button>
             <button class="btn sm" onclick="CL.fbMore()" title="المزيد" aria-label="المزيد">⋯</button></div>
           <div class="stop2"><div id="tb"></div><select id="fbbg" class="fbbg" onchange="CL.fbBg(this.value)" aria-label="خلفية الصفحة">${FBG.map(([k, t]) => `<option value="${k}" ${(pgs[FB.page].bg || "grid") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
@@ -394,8 +394,8 @@
     async function fbBroadcast(on, quiet) {
       const c = FB.cid && classes.find(x => x.id === FB.cid); if (!c) return;
       S.cls = FB.cid;
-      if (on) { FB.bc = true; if (!FB.inCls.includes(FB.cid)) FB.inCls.push(FB.cid); FB.dirty = true; await fbSave(); await setLive({ live_lesson: "free", live_g: FB.id, live_mode: "teach" }); if (!quiet) toast("📡 يرى طلاب " + c.name + " السبورة الآن") }
-      else { FB.bc = false; await fbSave(); await setLive({ live_mode: "idle" }); toast("أوقفت البث — السبورة محفوظة") }
+      if (on) { if (!FB.inCls.includes(FB.cid)) FB.inCls.push(FB.cid); FB.dirty = true; await fbSave(); if (!quiet) toast("✓ تظهر لطلاب " + c.name + " في «شاهد الشرح»") }
+      else { FB.inCls = FB.inCls.filter(x => x !== FB.cid); await db().from("class_boards").delete().eq("class_id", FB.cid).eq("lesson", "free").eq("g", FB.id); toast("أخفيتها عن طلاب " + c.name + " — السبورة محفوظة عندك") }
     }
     function home() {
       bar("الحصة التفاعلية — المعلم", "", `<a class="bbtn" href="index.html?teacher=1" onclick="CL.go(this.href);return false" title="المنصة">📚 المنصة</a>`);
@@ -598,7 +598,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       S.board = (data && data[0]) || { class_id: cid, lesson: n, g, qid: G[g].qs[0] ? G[g].qs[0].id : null, pages: [{ h: 1300, s: [] }], video: null };
       if (!S.board.pages || !S.board.pages.length) S.board.pages = [{ h: 1300, s: [] }];
       const LV = c.live_lesson === n && c.live_g === g && c.live_mode === "practice";
-      if (!LV) await setLive({ live_lesson: n, live_g: g, live_mode: "teach" });
+      if (!LV) await setLive({ live_lesson: n, live_g: g, live_mode: "idle" }); /* بلا بث مباشر: نحفظ الدرس الحالي فقط */
       /* الرجوع لفكرة شُرحت سابقاً: اختر — أكمل على الشرح السابق أو صفحة جديدة */
       const used = S.board.pages.map((p, i) => ({ i, k: (p.s || []).length + (p.q || []).length })).filter(x => x.k);
       if (used.length) { S.page = used[used.length - 1].i; drawSession(); const d = $("#dlg"); d.hidden = false;
@@ -898,7 +898,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       fbPdup: async () => { if (FB.dirty) await fbSave(); const c0 = JSON.parse(JSON.stringify(FB.row.pages[FB.page] || { h: 1300, s: [] })); FB.row.pages.splice(FB.page + 1, 0, c0); FB.page++; FB.dirty = true; fbDraw(); fbSave(); toast("نُسخت الصفحة ✓ — أنت الآن على النسخة") },
       fbPage: async i => { if (FB.dirty) await fbSave(); if (i < 0) { FB.row.pages.push({ h: 1300, s: [], bg: (FB.row.pages[FB.page] || {}).bg || "grid" }); i = FB.row.pages.length - 1 } FB.page = i; FB.dirty = true; fbDraw(); fbSave() },
       fbPdel: () => { const P0 = FB.row.pages; if (!confirm(P0.length > 1 ? "حذف الصفحة " + (FB.page + 1) + "؟" : "مسح كل ما في الصفحة؟")) return; if (P0.length > 1) { P0.splice(FB.page, 1); FB.page = Math.max(0, FB.page - 1) } else P0[0] = { h: 1300, s: [], bg: P0[0].bg || "grid" }; FB.dirty = true; fbDraw(); fbSave() },
-      fbBc: async () => { await fbBroadcast(!FB.bc); fbDraw() },
+      fbBc: async () => { await fbBroadcast(!FB.inCls.includes(FB.cid)); fbDraw() },
       fbMore: () => { const m = $("#mmenu"); if (m) m.hidden = !m.hidden },
       fbShare: async (cid, on) => { if (on) { if (!FB.inCls.includes(cid)) FB.inCls.push(cid); FB.dirty = true; await fbSave(); toast("تظهر الآن للطلاب في «شاهد الشرح» ✓") }
         else { FB.inCls = FB.inCls.filter(x => x !== cid); if (FB.bc && FB.cid === cid) await fbBroadcast(false); await db().from("class_boards").delete().eq("class_id", cid).eq("lesson", "free").eq("g", FB.id); toast("أُخفيت من هذا الفصل") } },
@@ -927,7 +927,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       page: async i => { await saveBoard(); if (i < 0) { S.board.pages.push({ h: 1300, s: [] }); i = S.board.pages.length - 1; S.dirty = true } S.page = i; S.dirty = true; drawSession(); saveBoard() },
       sendDlg, dlgx, mon, rev, stu,
       mtab: t => { mtab = t; drawMon() },
-      stopPr: async () => { await setLive({ live_mode: "teach" }); stopPoll(); drawSession(); toast("أُوقف التدريب عند الطلاب") },
+      stopPr: async () => { await setLive({ live_mode: "idle" }); stopPoll(); drawSession(); toast("أُوقف التدريب عند الطلاب") },
       next: async () => { await saveBoard(); location.hash = "#/s/" + S.cls + "/" + S.n + "/" + (S.g + 1) },
       endLive: async cid => { if (cid) S.cls = cid; S.inSess = null; await saveBoard(); await setLive({ live_mode: "idle" }); toast("انتهت الحصة ✓ — شرحك محفوظ للطلاب"); location.hash = "#/c/" + S.cls },
     };
@@ -966,8 +966,8 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const lv = d.live || {}, key = [lv.lesson, lv.g, lv.mode, lv.seq].join("|");
       const changed = key !== S.lkey; S.lkey = key; S.live = lv;
       if (lv.mode === "practice") { if (changed || first) await practice(); else if (S.page !== "pr" && S.page !== "sub") badge() }
-      else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home" || (lv.mode === "teach" && S.page !== "sub")) home(); else badge() }
-      else { if (S.page === "home") { badge(); if (lv.mode === "teach") liveBoard() } }
+      else if (changed || first) { if ((S.page === "pr" && !S.self) || first || S.page === "home" ) home(); else badge() }
+      else { if (S.page === "home") badge() }
     }
     /* ⚡ اختبار بداية الحصة: شريط ثابت يدعو الطالب لبدء الاختبار المفتوح */
     async function q0Chk() {
@@ -1000,14 +1000,14 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       const col = CPAL2[(cls.sort || 0) % CPAL2.length];
       view().innerHTML = `<div class="hero" style="background:linear-gradient(135deg,${col},#0b2f33)"><p style="margin:0;opacity:.85"><img class="emi" src="icons/smart.webp" alt=""> فصلك</p><h1>${esc(cls.name)}</h1><p>مرحباً ${esc((B.student.name || "").split(/\s+/)[0])} 👋</p></div><div id="sposts"></div>
         ${lv.mode === "practice" && G ? `<div class="card livec"><span class="live">● تدريب الحصة الآن</span><h2>${esc(G.t)}</h2><button class="btn primary big" onclick="CL.spr()">✍️ عُد إلى التدريب</button></div>`
-          : lv.mode === "teach" && G ? `<div class="card livec lvwrap"><span class="live">● بث مباشر</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><div id="lvb" class="lvb"><p class="empty">ستظهر هنا سبّورة الأستاذ…</p></div><small class="lvn" id="lvn"></small></div>`
+          : false ? `<div class="card livec lvwrap"><span class="live">● بث مباشر</span><h2>الأستاذ يشرح: ${esc(G.t)}</h2><div id="lvb" class="lvb"><p class="empty">ستظهر هنا سبّورة الأستاذ…</p></div><small class="lvn" id="lvn"></small></div>`
           : `<div class="card center"><p>لا يوجد تدريب الآن. عندما يرسل الأستاذ تدريب الحصة سيظهر هنا تلقائياً.</p></div>`}
         <div class="s3t">
           <a class="s3" href="#" onclick="CL.slist();return false" style="--c:#1e4fb8"><img src="icons/e/explain.webp" alt=""><b>شاهد الشرح</b><small>شرح الأستاذ بخطه</small></a>
           <a class="s3" href="#" onclick="CL.sself();return false" style="--c:#0f766e"><img src="icons/m/finals.webp" alt=""><b>حلّ بنفسك</b><small>تدرّب على ما شُرح</small></a>
           <a class="s3" href="#" onclick="CL.smine();return false" style="--c:#c2410c"><img src="icons/e/solve.webp" alt=""><b>ردّ الأستاذ</b><small>تصحيح حلولك</small><span class="nb" id="revb">${S.newRev || ""}</span></a>
         </div>`;
-      S.lvAt = null; if (lv.mode === "teach" && G) liveBoard();
+      S.lvAt = null;
       rpc("my_class", { p_code: code() }).then(r => { const P0 = (r.data && r.data.posts) || [], el = $("#sposts"); if (!el || !P0.length) return;
         el.innerHTML = `<div class="card"><h3 style="margin:0 0 6px">📢 رسائل الأستاذ</h3>${P0.slice(0, 5).map(p => `<div class="post"><small>${p.all ? "لكل الطلاب" : "لفصلك"} · ${fmtT(p.at)}</small><p>${esc(p.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>` }, () => {});
     }
