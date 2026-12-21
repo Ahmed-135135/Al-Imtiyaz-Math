@@ -369,7 +369,7 @@
             <button class="btn sm" onclick="CL.fbPdf()" title="تصدير PDF">📄<span class="lbl"> PDF</span></button>
             <button class="btn sm" onclick="CL.fbMore()" title="المزيد" aria-label="المزيد">⋯</button></div>
           <div class="stop2"><div id="tb"></div><select id="fbbg" class="fbbg" onchange="CL.fbBg(this.value)" aria-label="خلفية الصفحة">${FBG.map(([k, t]) => `<option value="${k}" ${(pgs[FB.page].bg || "grid") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
-            <div class="pgnav">${pgs.map((_, i) => `<button class="pg ${i === FB.page ? "on" : ""}" onclick="CL.fbPage(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.fbPage(-1)" title="صفحة جديدة">＋</button><button class="pg dup" onclick="CL.fbPdup()" title="نسخ الصفحة المفتوحة إلى صفحة جديدة">⧉</button><button class="pg del" onclick="CL.fbPdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
+            <div class="pgnav">${pgs.map((_, i) => `<button class="pg ${i === FB.page ? "on" : ""}" onclick="CL.fbPage(${i})">${i + 1}</button>`).join("")}<button class="pg del" onclick="CL.fbPdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
           <div class="mmenu" id="mmenu" hidden><div class="qmh">أظهر هذه السبورة للطلاب في «شاهد الشرح»:</div>${classes.map(x => `<label class="fbcl"><input type="checkbox" ${FB.inCls.includes(x.id) ? "checked" : ""} onchange="CL.fbShare('${x.id}',this.checked)"> ${esc(x.name)}</label>`).join("") || `<p class="small">لا توجد فصول.</p>`}
             ${back && FB.cid ? `<button class="btn" onclick="location.hash=sessionStorage.getItem('cl_fb_back')">⬅ رجوع للدرس</button>` : ""}</div>
         </div>
@@ -625,10 +625,10 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
               ${practicing ? `<button class="btn sm primary" onclick="CL.mon(1)">👀<span class="lbl"> المتابعة</span> <span id="mcount"></span></button><button class="btn sm warn" onclick="CL.stopPr()" title="أوقف التدريب">⏸</button>`
                 : `<button class="btn sm primary" onclick="CL.sendDlg()">📤 أرسل<span class="lbl"> التدريب</span></button>`}
               <button class="btn sm" onclick="CL.more()" title="المزيد" aria-label="المزيد">⋯</button></div>
-            <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg add" onclick="CL.page(-1)" title="صفحة جديدة">＋</button><button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button><button class="pg dup" onclick="CL.pdup()" title="نسخ الصفحة المفتوحة إلى صفحة جديدة">⧉</button></div></div>
+            <div class="stop2"><div id="tb"></div><div class="pgnav">${S.board.pages.map((_, i) => `<button class="pg ${i === S.page ? "on" : ""}" onclick="CL.page(${i})">${i + 1}</button>`).join("")}<button class="pg del" onclick="CL.pdel()" title="حذف الصفحة المفتوحة">🗑</button></div></div>
             <div class="qmenu" id="qmenu" hidden><div class="qmh">${esc(Gx.t)} (${gPages(Gx)}) — ✓ على السبورة · 📤 أُرسل للطلاب</div><div class="qmg">${Gx.qs.map(x => `<button class="qc ${S.board.qid === x.id ? "on" : ""} ${onB.has(x.id) ? "done" : ""}" onclick="CL.pickQ('${x.id}')">س${esc(x.l || "")}${x.pg ? ` <small>ص${x.pg}</small>` : ""}${onB.has(x.id) ? " ✓" : ""}${sent.has(x.id) ? " 📤" : ""}</button>`).join("")}<button class="qc ${!S.board.qid ? "on" : ""}" onclick="CL.pickQ('')">✎ بدون سؤال</button></div></div>
             <div class="mmenu" id="mmenu" hidden><button class="btn ok" onclick="CL.done()">✅ انتهيت — احفظ للطلاب</button>
-              ${S.g < S.G.length - 1 ? `<button class="btn" onclick="CL.next()">المجموعة التالية في الملزمة ⬅</button>` : ""}<button class="btn" onclick="CL.fbFromSess()">🧑‍🏫 سبورة حرة</button><button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
+              <button class="btn" onclick="CL.endLive()">🏁 إنهاء الحصة</button></div>
           </div>
           ${q ? `<div class="qhead ${S.qfold ? "fold" : ""}"><button class="qfold" onclick="CL.qfold()" title="${S.qfold ? "أظهر نص السؤال" : "اطوِ نص السؤال"}">${S.qfold ? "▾" : "▴"}</button><div class="qhb">${Gx.d && !q.q.includes(Gx.d) ? `<small>${Gx.d}</small> ` : ""}${q.q}</div></div>` : ""}
           <div id="board" class="board"></div>
@@ -656,7 +656,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (practicing) startPoll();
     }
     /* إدراج السؤال داخل صفحة الشرح تحت آخر ما كُتب — والمعلم يكتب حلّه تحته */
-    function qBlk(L, id, teacher) { const q = L && L.mz && L.mz.q[id]; if (!q) return ""; return `${teacher ? `<span class="qszb"><button class="qsz" data-z="${esc(id)}" data-d="-1" title="تصغير السؤال">A−</button><button class="qsz" data-z="${esc(id)}" data-d="1" title="تكبير السؤال">A+</button></span><button class="qx" data-x="${esc(id)}" title="احذف السؤال من الصفحة">✕</button><button class="qsp" data-sp="${esc(id)}" title="ينزل ما تحت حلّ هذا السؤال لتكتب براحتك">＋ مساحة للحل</button>` : ""}<b class="qn">س${esc(q.l || "")}</b> ${q.q}` }
+    function qBlk(L, id, teacher) { const q = L && L.mz && L.mz.q[id]; if (!q) return ""; return `${teacher ? `<button class="qx" data-x="${esc(id)}" title="احذف السؤال من الصفحة">✕</button>` : ""}<b class="qn">س${esc(q.l || "")}</b> ${q.q}` }
     function insertQ(id, quiet) {
       if (!S.ink || !id) return; const B0 = S.ink.blocks || [], had = B0.find(b => b.id === id);
       if (!had) { const y = S.ink.strokes.length || B0.length ? Math.round(S.ink.bottom() + 40) : 20; S.ink.setBlocks(B0.concat([{ id, y }])); S.board.pages[S.page] = Object.assign(S.ink.data(), { bg: S.ink.bg }); if (!quiet) markDirty(); else S.dirty = true }

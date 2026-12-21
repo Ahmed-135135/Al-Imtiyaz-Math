@@ -434,7 +434,7 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 .qnav .qcur{border:0;border-inline:1.5px solid var(--gold);background:var(--gold);color:#fff;font-weight:800;padding:4px 12px;cursor:pointer;font:inherit;font-weight:800}
 .qnav .qcur small{opacity:.85;font-weight:600}
 .stop2{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
-.stop2 #tb{flex:1;min-width:0}.stop .ink-tb{position:static;margin:0;flex-wrap:nowrap;overflow-x:auto}
+.stop2 #tb{flex:1;min-width:0}.stop .ink-tb{position:static;margin:0;flex-wrap:wrap;overflow:visible}.ink-tb .ihand.on{background:#fde68a;border-color:#d97706}
 .stop .pgnav{margin:0;flex:none}.stop .pg{min-width:32px;padding:4px 8px}
 .qmenu,.mmenu{margin-top:8px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 10px 24px rgba(0,0,0,.12)}
 .qmh{font-size:.8rem;color:var(--mute);font-weight:700;margin-bottom:6px}

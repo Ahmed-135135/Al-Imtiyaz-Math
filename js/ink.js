@@ -251,20 +251,21 @@
   Ink.toolbar = function (I, el, o) {
     o = o || {};
     const colors = o.colors || [["#111827", "أسود"], ["#1d4ed8", "أزرق"], ["#c81e1e", "أحمر"], ["#15803d", "أخضر"]];
-    const tools = o.tools || (o.pro ? ["pen", "hl", "line", "arrow", "rect", "circ", "laser", "erase", "axes"] : ["pen", "line", "hl", "erase", "axes"]);
+    const tools = o.tools || (o.pro ? ["pen", "hl", "line", "arrow", "laser", "erase", "axes"] : ["pen", "line", "hl", "erase", "axes"]);
     const TN = { pen: ["✏️", "قلم"], line: ["📏", "خط مستقيم"], hl: ["🖍", "تظليل"], erase: ["🧽", "ممحاة"], axes: ["✛", "محاور"], arrow: ["↗", "سهم"], rect: ["▭", "مستطيل"], circ: ["◯", "دائرة"], laser: ["🔴", "ليزر"] }, TT = { axes: "محاور: اضغط لإضافتها، واسحب مركزها لتحريكها", laser: "مؤشر ليزر: يشير ثم يختفي ولا يُحفظ", circ: "دائرة أو شكل بيضاوي: اسحب من زاوية لأخرى" };
     const WS = [[3, "رفيع"], [6, "متوسط"], [11, "عريض"]];
     const draw = () => {
       el.innerHTML = `<div class="ink-tb">
+        ${o.pro && o.hand !== false ? `<button class="itb ihand ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة لأعلى وأسفل بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
         ${tools.map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TT[t] || TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("")}
         <span class="ink-sep"></span>
         ${colors.map(([c, n]) => `<button class="isw ${I.color === c ? "on" : ""}" data-c="${c}" title="${n}" style="--c:${c}"></button>`).join("")}
         <span class="ink-sep"></span>
-        ${o.pro ? WS.map(([w, n]) => `<button class="itb iw ${I.w === w ? "on" : ""}" data-w="${w}" title="سُمك ${n}"><i style="height:${Math.max(2, w * .7)}px"></i><span>${n}</span></button>`).join("") + `<span class="ink-sep"></span><button class="itb" data-a="img" title="إدراج صورة من الجهاز أو الكاميرا">🖼<span>صورة</span></button><span class="ink-sep"></span>` : ""}
+        
         ${o.compact && !I._tbx ? `<button class="itb" data-a="tbx" title="أدوات أخرى">⋯<span>المزيد</span></button>` : ""}
         ${""/* سُمك واحد فقط: الأكبر */}${o.compact && I._tbx ? ["line", "axes"].map(t => `<button class="itb ${I.tool === t ? "on" : ""}" data-t="${t}" title="${TN[t][1]}">${TN[t][0]}<span>${TN[t][1]}</span></button>`).join("") : ""}
         <span class="ink-sep"></span>
-        ${o.hand !== false ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
+        ${o.hand !== false && !o.pro ? `<button class="itb ${I.hand ? "on" : ""}" data-a="hand" title="تحريك الصفحة بالإصبع بدون كتابة">✋<span>تحريك</span></button><span class="ink-sep"></span>` : ""}
         <button class="itb" data-a="undo" title="تراجع">↶<span>تراجع</span></button>${o.compact && !I._tbx ? "" : `<button class="itb" data-a="redo" title="إعادة">↷<span>إعادة</span></button>`}
         ${o.bg !== false ? `<button class="itb" data-a="bg" title="خلفية الصفحة">${I.bg === "grid" ? "▦" : I.bg === "lines" ? "☰" : "▢"}<span>الخلفية</span></button>` : ""}
         ${o.compact && !I._tbx && !o.more ? "" : `<button class="itb" data-a="more" title="مساحة إضافية">⤓<span>مساحة</span></button>`}
