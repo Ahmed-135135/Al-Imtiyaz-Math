@@ -1182,7 +1182,7 @@ function curEv(ok, grading, saw) {
   return { kind: CUR.kind, grading, n: CUR.n, i: tr ? CUR.i : (CUR.q.idea || 0), l: tr ? CUR.l : 0, qid: tr ? CUR.ex.id : CUR.id, key: CUR.key, ok, hints: a.h || 0, saw, secs: (Date.now() - (CUR.t0 || Date.now())) / 1000, label: lab };
 }
 /* شريط ثابت في صفحات التدريب: رجوع خطوة · إنهاء التدريب · الرئيسية */
-const tendRow = () => (CUR && CUR.kind === "review" ? (CUR.stage ? stageSw(CUR.n, CUR.stage, "r") : modeSw(CUR.n, "r")) : "") + `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'"><img class="emi" src="icons/e/home.webp" alt=""> الرئيسية</button></div>`;
+const tendRow = () => CUR && CUR.kind === "review" ? `<div class="mdrow">${CUR.stage ? stageSw(CUR.n, CUR.stage, "r") : modeSw(CUR.n, "r")}<button class="tendb end sm" onclick="A.tend()">🏁 إنهاء التدريب</button></div>` : `<div class="tend"><button class="tendb back" onclick="A.tback()">‹ رجوع</button><button class="tendb end" onclick="A.tend()">🏁 إنهاء التدريب</button><button class="tendb home" onclick="location.hash='#/'"><img class="emi" src="icons/e/home.webp" alt=""> الرئيسية</button></div>`;
 function renderTrain(n, i, l, review, qid) {
   const L = lessonOf(n); if (!L || !L.ideas) { location.hash = "#/"; return }
   curLesson = n; const stg = review === true ? 0 : +review || 0; /* true = مراجعة الدرس كاملاً */
@@ -1193,7 +1193,7 @@ function renderTrain(n, i, l, review, qid) {
     const from = fresh.length ? fresh : all;
     const [k, e] = from[Math.floor(Math.random() * from.length)];
     i = k; l = e.lvl; CUR = { kind: "review", n, i, l, ex: e, stage: stg };
-    setBar("الدرس " + n + " — " + (stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"), "#/l/" + n + "/ideas"); setLast("الدرس " + n + ": " + (stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"));
+    setBar("الدرس " + n + " — " + (stg > 0 ? "المرحلة " + stg + " · وضع التدريب" : "وضع التدريب"), "#/l/" + n + "/ideas"); setLast("الدرس " + n + ": " + (stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"));
   } else {
     const d0 = L.ideas[i - 1]; if (!d0) { location.hash = "#/l/" + n; return }
     l = l === 9 && isBig(n, i) ? 9 : 0; /* 0 = الأسئلة الأساسية (10)، 9 = «تدرّب أكثر» بباقي الأسئلة */
@@ -1213,7 +1213,7 @@ function renderTrain(n, i, l, review, qid) {
   const nav = ""; /* زر «غيّر السؤال» صار كبيراً في المنتصف تحت السؤال */
   const swapB = canMore ? `<button class="qswb" onclick="A.again()" title="سؤال آخر من نفس الفكرة">🔄 سؤال آخر</button>` : "";
   const ruleB = d.r ? `<button class="tbtn rulebtn ${RULE_OPEN ? "on" : ""}" onclick="A.rule()" aria-expanded="${RULE_OPEN}" title="القاعدة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><span>القاعدة</span></button>` : "";
-  const seg = review ? `<span class="tlabel">${stg > 0 ? "مراجعة المرحلة " + stg : "مراجعة الدرس"}</span>`
+  const seg = review ? `<span class="tlabel">${stg > 0 ? "المرحلة " + stg + " · وضع التدريب" : "وضع التدريب"}</span>`
     : `<span class="tlabel"><b>${CUR.l === 9 ? "تدرّب أكثر — " : ""}سؤال ${CUR.ix + 1} من ${CUR.pool.length}</b> · ${esc(d.n)}</span>`;
   const homeBtn = `<a class="lhome" href="#/l/${n}/ideas" title="أفكار الدرس">📚<span> أفكار الدرس</span></a>`;
   const top = `<div class="card qcard"><div class="qtools">${seg}<span class="tsp"></span>${swapB}${homeBtn}${ruleB}${nav}</div>
@@ -2021,10 +2021,10 @@ function renderExamQ(u, id) {
 
 /* ---------- أنشئ اختبارك واطبعه ---------- */
 function renderPrint(u, n) {
-  curLesson = null; setBar("أنشئ اختبارك واطبعه", n ? "#/l/" + n : u ? "#/u/" + u : "#/");
+  curLesson = null; setBar(u ? "اختبار على " + ((C.units.find(x => x.u == u) || {}).name || "الوحدة") : "أنشئ اختبارك واطبعه", n ? "#/l/" + n : u ? "#/u/" + u : "#/");
   view().innerHTML = `<div id="pbox"></div>`;
   if (!window.IMTIYAZ_PRINT) { view().innerHTML = `<p class="empty">تعذّر تحميل أداة الطباعة.</p>`; return }
-  IMTIYAZ_PRINT.mount($("#pbox"), { units: UNITS, unit: u ? +u : null, lesson: n || null });
+  IMTIYAZ_PRINT.mount($("#pbox"), { units: UNITS, unit: u ? +u : null, lesson: n || null, teacher: TMODE(), col: u ? UCV(u) : null, icon: u ? "icons/u/u" + (+u) + ".webp" : null });
 }
 
 /* ---------- «أنشئ اختباراً على الدرس»: يختار الطالب عدد الاختياري والمقالي (3 و1 افتراضياً)، ثم يحلّه هنا أو يطبعه بنفس الأسئلة ---------- */
@@ -2073,9 +2073,9 @@ function ltMake(n, nm, ne) {
     date: new Date().toLocaleDateString("ar-QA-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) };
 }
 /* «اختبر نفسك»: وضعان للدرس نفسه — تدريب (الحل بعد كل سؤال) أو اختبار (درجة في النهاية) */
-const modeSw = (n, on) => `<div class="mdsw"><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار</button></div>`;
+const modeSw = (n, on) => `<div class="mdsw"><span class="mdl">الوضع:</span><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار</button></div>`;
 /* المرحلة: وضع التدريب (مراجعة كتابية) أو وضع الاختبار (اختيار من متعدد) */
-const stageSw = (n, si, on) => lessonOf(n).mcq ? `<div class="mdsw"><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}/${si}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/q/${n}/s/${si}'">📝 وضع الاختبار</button></div>` : "";
+const stageSw = (n, si, on) => lessonOf(n).mcq ? `<div class="mdsw"><span class="mdl">الوضع:</span><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}/${si}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/q/${n}/s/${si}'">📝 وضع الاختبار</button></div>` : "";
 function ltPicker(n) {
   const sel = v => v === String(n) ? " selected" : "";
   let h = `<select class="ltsel" onchange="location.hash='#/lt/'+this.value" aria-label="نطاق الاختبار">`;
@@ -2088,7 +2088,7 @@ function renderLT(n) {
   if (!n) n = (LT && LT.n && LT.n !== "tx" && ltScope(LT.n)) ? LT.n : curLesson && ltScope(curLesson) ? curLesson : "u" + (C.units[0] || {}).u;
   const SC = ltScope(n); if (!SC) { location.hash = "#/"; return }
   const isL = SC.kind === "l", L = isL ? lessonOf(n) : null;
-  curLesson = isL ? n : null; setBar(isL ? "اختبر نفسك — الدرس " + n : "أنشئ اختبارك", isL ? "#/l/" + n : SC.kind === "u" ? "#/u/" + SC.u : "#/st");
+  curLesson = isL ? n : null; setBar(isL ? "الدرس " + n + " — وضع الاختبار" : "أنشئ اختبارك", isL ? "#/l/" + n : SC.kind === "u" ? "#/u/" + SC.u : "#/st");
   if (!LT || LT.n !== n || PREV_ROUTE.indexOf("#/lt") !== 0) LT = { n, nm: isL ? 3 : 5, ne: isL ? 1 : 2, T: null, mode: "build" };
   const { M, E } = ltPool(n); LT.nm = Math.min(LT.nm, M.length); LT.ne = Math.min(LT.ne, E.length);
   const rec = P.quiz[n + "|T"], col = isL ? UCV(String(n).split(".")[0]) : SC.kind === "u" ? UCV(SC.u) : "#6d28d9";
@@ -2117,7 +2117,7 @@ function renderLT(n) {
       <div class="ltc"><span>✍️ مقالي</span><button onclick="A.ltN('ne',-1)" ${LT.ne <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.ne}</b><button onclick="A.ltN('ne',1)" ${LT.ne >= E.length ? "disabled" : ""}>+</button></div>
       <span class="tsp"></span><button class="btn sm" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm" onclick="A.ltPrint(0)">🖨️ اطبع</button><button class="btn sm" onclick="A.ltPrint(1)">🔑 نموذج الإجابة</button>
       ${rec ? `<small class="ltrec2">آخر نتيجة ${rec.last}% · أفضل ${rec.best}%</small>` : ""}</div>`;
-  ltView({ top: (isL ? modeSw(n, "t") : "") + (LT.mode === "result" ? "" : ltPicker(n)) + tbar, col, title: `${isL ? "اختبار الدرس " + n : "اختبار: " + SC.title} — نموذج ${T.no}`, back: isL ? `#/l/${n}/ideas` : SC.kind === "u" ? `#/u/${SC.u}` : "#/st", backT: "‹ رجوع" });
+  ltView({ top: (isL ? modeSw(n, "t") : "") + (LT.mode === "result" || isL ? "" : ltPicker(n)) + tbar, col, title: `${isL ? "اختبار الدرس " + n : "اختبار: " + SC.title} — نموذج ${T.no}`, back: isL ? `#/l/${n}/ideas` : SC.kind === "u" ? `#/u/${SC.u}` : "#/st", backT: "‹ رجوع" });
 }
 /* =================================================================
    محرّك الاختبار الإلكتروني الموحّد (اختبر نفسك، أنشئ اختبارك، اختبار الفصل الأول):

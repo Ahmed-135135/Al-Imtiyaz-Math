@@ -125,7 +125,29 @@ function mount(el, opts) {
   if (opts.lesson) st.lessons = [opts.lesson];
   let T = null;
   const counts = () => { const its = pool(U(), cuOf(), st.lessons, st.srcs); return { m: its.filter(x => x.t === "m").length, e: its.filter(x => x.t === "e").length } };
+  /* v320: من زر الوحدة أو الدرس — صفحة مبسطة: الوحدة محددة، ويختار عدد الاختياري والمقالي فقط */
+  const simple = !!(opts.unit && units[opts.unit]);
+  const simpleForm = () => {
+    const cu = cuOf(), ls = cu.lessons.filter(([n]) => lessonHas(n));
+    st.lessons = opts.lesson && ls.some(x => x[0] === opts.lesson) ? [opts.lesson] : ls.map(x => x[0]);
+    const lsn = st.lessons.length === 1 ? ls.find(x => x[0] === st.lessons[0]) : null;
+    const c = counts(); st.nm = Math.min(st.nm, c.m); st.ne = Math.min(st.ne, c.e);
+    const scope = lsn ? "الدرس " + lsn[0] + " — " + lsn[1] : cu.name + " كاملة";
+    st.title = st.title || (lsn ? "اختبار الدرس " + lsn[0] : "اختبار " + cu.name);
+    const ctr = (k, ico, t, sub, n, max) => `<div class="pu-ctr"><div class="pu-ch"><span class="pu-ci">${ico}</span><div><b>${t}</b><small>${sub}</small></div></div>
+        <div class="pu-st"><button data-d="${k},-1" ${n <= 0 ? "disabled" : ""} aria-label="أقل">−</button><b>${n}</b><button data-d="${k},1" ${n >= max ? "disabled" : ""} aria-label="أكثر">+</button></div><small class="pu-av">من ${max} متاح</small></div>`;
+    el.innerHTML = `<div class="card pu" style="--pu:${opts.col || "#6d28d9"}">
+      <div class="pu-hd">${opts.icon ? `<img class="pu-img" src="${opts.icon}" alt="">` : `<span class="pu-img e">📚</span>`}<div><small>${teacher ? "اختبار مطبوع لطلابك على" : "اختبارك على"}</small><h1>${esc(scope)}</h1>${lsn ? "" : `<p>${esc(cu.title || "")} · ${ls.length} دروس</p>`}</div></div>
+      <div class="pu-q">كم سؤالاً تريد في الاختبار؟</div>
+      <div class="pu-ctrs">${ctr("m", "☑️", "أسئلة اختيارية", "اختيار من متعدد", st.nm, c.m)}${ctr("e", "✍️", "أسئلة مقالية", "حل بالخطوات", st.ne, c.e)}</div>
+      <div class="pu-sum">📋 المجموع: <b>${st.nm + st.ne}</b> ${st.nm + st.ne > 2 && st.nm + st.ne < 11 ? "أسئلة" : "سؤالاً"} من كل دروس ${lsn ? "الدرس" : "الوحدة"} · أسئلة مختلطة من الاختبارات السابقة والكتاب والتدريبات</div>
+      <button class="btn primary lg pu-go" id="pgo" ${st.nm + st.ne ? "" : "disabled"}>✨ أنشئ الاختبار</button>
+    </div><div id="pres"></div>`;
+    el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const [k, d] = b.dataset.d.split(","), key = "n" + k; st[key] = Math.max(0, Math.min(c[k], st[key] + +d)); simpleForm() });
+    el.querySelector("#pgo").onclick = () => { T = makeTest({ ...st, units, lessons: st.lessons.slice(), srcs: { ...st.srcs }, title: st.title }); show() };
+  };
   const form = () => {
+    if (simple) return simpleForm();
     const cu = cuOf(), ls = cu.lessons.filter(([n]) => lessonHas(n));
     if (!st.lessons || !st.lessons.every(n => ls.some(x => x[0] === n))) st.lessons = ls.map(x => x[0]);
     const c = counts(); st.nm = Math.min(st.nm, c.m); st.ne = Math.min(st.ne, c.e);

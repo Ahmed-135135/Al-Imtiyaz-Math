@@ -2157,3 +2157,38 @@ body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-w
 .mzhw{inset-inline-start:auto!important;inset-inline-end:6px}
 .mzp.hw .mzpa{padding-top:26px}
 @media (max-width:600px){.ltx3 small{display:none}}
+
+/* v319: مفتاح الوضع شريط صغير، وزر الإنهاء بجانبه في صف واحد */
+.mdsw{display:inline-flex!important;align-items:center;gap:4px!important;padding:3px!important;border-radius:999px!important;margin:0 0 10px!important;width:auto;max-width:100%}
+.mdsw .mdl{font-size:.75rem;font-weight:700;color:#6b7280;padding:0 8px 0 4px;white-space:nowrap}
+.mdsw button{flex:0 0 auto!important;padding:6px 14px!important;border-radius:999px!important;font-size:.85rem;white-space:nowrap}
+.mdsw button:not(.on){color:#6b7280}
+.mdrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.mdrow .mdsw{margin:0!important}
+.mdrow .tendb.end.sm{flex:0 0 auto;margin-inline-start:auto;padding:7px 16px;font-size:.85rem;border-radius:999px}
+@media (max-width:560px){.mdsw .mdl{display:none}.mdsw button{padding:6px 10px!important;font-size:.8rem}.mdrow .tendb.end.sm{padding:7px 12px}}
+
+/* v320: صفحة «اختبار على الوحدة» المبسطة */
+.pu{max-width:760px;margin:0 auto 14px;padding:22px!important;border-radius:24px!important;border-top:6px solid var(--pu)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--pu) 7%,#fff),#fff 140px)!important}
+.pu-hd{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.pu-img{width:68px;height:68px;object-fit:contain;border-radius:18px;background:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--pu) 25%,transparent);padding:6px;flex:0 0 auto}
+.pu-img.e{display:grid;place-items:center;font-size:2.2rem}
+.pu-hd small{color:#6b7280;font-size:.85rem;font-weight:700}
+.pu-hd h1{margin:0;font-size:1.45rem;color:var(--pu);line-height:1.35}
+.pu-hd p{margin:2px 0 0;color:#6b7280;font-size:.88rem}
+.pu-q{font-weight:900;font-size:1.02rem;margin:4px 0 12px;color:#374151}
+.pu-ctrs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pu-ctr{background:#fff;border:2px solid color-mix(in srgb,var(--pu) 18%,#e5e7eb);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(30,20,60,.05)}
+.pu-ch{display:flex;align-items:center;gap:10px;align-self:stretch}
+.pu-ci{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;background:color-mix(in srgb,var(--pu) 12%,#fff)}
+.pu-ch b{display:block;font-size:1rem}.pu-ch small{color:#6b7280;font-size:.78rem}
+.pu-st{display:flex;align-items:center;gap:14px}
+.pu-st button{width:48px;height:48px;border-radius:50%;border:0;font-size:1.5rem;font-weight:900;cursor:pointer;background:color-mix(in srgb,var(--pu) 12%,#fff);color:var(--pu);transition:transform .1s}
+.pu-st button:active{transform:scale(.92)}.pu-st button:disabled{opacity:.35;cursor:not-allowed}
+.pu-st>b{min-width:56px;text-align:center;font-size:2.2rem;font-weight:900;color:var(--pu);line-height:1}
+.pu-av{color:#9ca3af;font-size:.76rem}
+.pu-sum{margin:16px 0 0;background:color-mix(in srgb,var(--pu) 7%,#fff);border-radius:14px;padding:10px 14px;font-size:.88rem;color:#4b5563;line-height:1.7}
+.pu-sum b{color:var(--pu);font-size:1.05rem}
+.pu-go{display:block;width:100%;margin-top:16px!important;padding:15px!important;font-size:1.15rem!important;border-radius:16px!important;background:linear-gradient(135deg,var(--pu),color-mix(in srgb,var(--pu) 70%,#000))!important;color:#fff!important;border:0!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pu) 35%,transparent)!important}
+@media (max-width:520px){.pu{padding:16px!important}.pu-ctrs{gap:8px}.pu-ctr{padding:10px 6px}.pu-ch{flex-direction:column;text-align:center;gap:4px}.pu-st{gap:8px}.pu-st button{width:40px;height:40px}.pu-st>b{font-size:1.8rem;min-width:40px}.pu-hd h1{font-size:1.2rem}.pu-img{width:54px;height:54px}}
+@media (prefers-color-scheme:dark){.pu{background:var(--card)!important}.pu-ctr{background:transparent}.pu-q,.pu-sum{color:#ddd}}
