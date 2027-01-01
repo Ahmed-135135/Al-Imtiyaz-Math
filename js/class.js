@@ -20,7 +20,7 @@
   function qBlkS(L, id) { const q = L && L.mz && L.mz.q[id]; return q ? `<b class="qn">س${esc(q.l || "")}</b> ${q.q}` : "" }
   function math(el) { if (el && window.IMZ_GRAPH) try { IMZ_GRAPH.mount(el) } catch (e) {} if (el && window.renderMathInElement) try { renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: false }) } catch (e) {} }
   const tex = t => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false }) } catch (e) { return esc(t) } };
-  const steps = s => (s || []).map(x => { x = String(x); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
+  const steps = s => (s || []).map(x => { x = String(x).replace(/^%R:/, ""); return x.charAt(0) === "@" ? `<p class="stp">${x.slice(1)}</p>` : x.startsWith("%GRAPH") ? (window.IMZ_GRAPH ? IMZ_GRAPH.html(x, 0, false) : "") : x.charAt(0) === "%" ? "" : `<div class="stp">\\[${x}\\]</div>` }).join("");
   function bar(title, back, right) {
     document.body.classList.remove("sess-on"); $("#bar").hidden = false; $("#barTitle").textContent = title; view().classList.toggle("wide", title === "ردّ الأستاذ");
     $("#barBack").hidden = !back; $("#barBack").onclick = typeof back === "function" ? back : () => { if (/^#/.test(back)) location.hash = back; else if (window.CL && CL.go) CL.go(back); else location.href = back };
@@ -1151,7 +1151,7 @@ ${c.live_mode !== "idle" ? `<div class="card livebar"><b>🔴 الحصة جار�
       if (!id) { b.disabled = false; b.textContent = "📤 أرسل الحل"; return }
       S.page = "sub";
       const it = S.it, wc = view().querySelector(".wcard"), photo = S.photo;
-      const SS = (it.s || []).filter(x => { x = String(x); return !(x.charAt(0) === "%" && !x.startsWith("%GRAPH")) }); let k = Math.min(1, SS.length);
+      const SS = (it.s || []).map(x => String(x).replace(/^%R:/, "")).filter(x => { x = String(x); return !(x.charAt(0) === "%" && !x.startsWith("%GRAPH")) }); let k = Math.min(1, SS.length);
       wc.classList.add("cmpw");
       wc.innerHTML = `<div class="cmp"><div class="cmpa"><div class="rvlab">✍️ حلك</div><div class="pgv" id="myv"></div></div>
           <div class="cmps"><div class="rvlab">📘 الحل النموذجي</div><div class="model" id="stp"></div>

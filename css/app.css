@@ -2400,3 +2400,19 @@ html[data-th="classic"]{--k1:#1E40AF;--k2:#6D28D9;--k3:#0F766E;--k4:#EA580C;--k5
 /* v306: التصفّح للمشاهدة فقط */
 body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .glocked.bview{margin-top:10px}
+
+/* v308: حركة خطوات الحل والإجابة */
+@media (prefers-reduced-motion:no-preference){
+.fx-step{animation:fxStep .4s cubic-bezier(.22,.8,.3,1) both}
+.fx-ok{animation:fxOk .5s cubic-bezier(.22,.8,.3,1)}
+.fx-no{animation:fxNo .45s ease-in-out}
+}
+@keyframes fxStep{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fxOk{40%{transform:scale(1.035)}}
+@keyframes fxNo{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* v309: الشرح أو التعويض في الثلث الأيمن، والحل متسلسلاً في الثلثين */
+.handwriting:has(>.sd){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-auto-flow:row dense;column-gap:14px;align-content:start}
+.handwriting:has(>.sd)>*{grid-column:2;min-width:0;overflow-x:auto}
+.handwriting:has(>.sd)>.sd{grid-column:1;border-inline-end:2px dashed rgba(120,120,150,.35);padding-inline-end:10px;font-size:.88em}
+@media (max-width:560px){.handwriting:has(>.sd){display:block}.handwriting>.sd{border:0;padding:0}}

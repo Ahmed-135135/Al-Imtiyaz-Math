@@ -298,7 +298,7 @@ const IBP_KEY = "imz_ibp";
 const ibpPref = () => { try { return localStorage.getItem(IBP_KEY) || "t" } catch (e) { return "t" } };
 function pickSteps(q) { return q.law && ibpPref() === "l" ? q.law : q.s }
 /* أسماء الطريقتين: التكامل بالأجزاء (جدول/قانون) أو المساحة بين منحنيين (تكاملان منفصلان/تكامل الفرق) */
-const swLab = q => q && q.mk === "ar" ? ["∫∫ تكاملان منفصلان", "∫ تكامل الفرق"] : ["📋 بالجدول", "📐 بالقانون"];
+const swLab = q => q && q.mk === "sub" ? ["بالتعويض", "مشتقة الداخل"] : q && q.mk === "ar" ? ["∫∫ تكاملان منفصلان", "∫ تكامل الفرق"] : ["📋 بالجدول", "📐 بالقانون"];
 function ibpSwitch(q) {
   if (!q || !q.law) return "";
   const m = ibpPref(), L = swLab(q);
@@ -337,7 +337,7 @@ function trigCycle() {
 }
 function ruleHtml(d) { return (d.rx === "trigcycle" ? trigCycle() : "") + `<div class="rule">\\[${d.r}\\]</div>` + (d.rn ? `<div class="rulenote">${d.rn}</div>` : "") }
 const escA = t => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const stepHtml = (t, d, anim) => t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>`
+const stepHtml = (t, d, anim) => t.startsWith("%R:") ? `<div class="sd">${stepHtml(t.slice(3), d, anim)}</div>` : t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>`
   : (t.startsWith("%TAB") || t.startsWith("%LAW")) && window.IMZ_IBP ? IMZ_IBP.html(t, d || 0, anim !== false)
   : t.startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(t, d || 0, anim !== false)
   : t.startsWith("%COLS") ? colsHtml(JSON.parse(t.slice(5)))
@@ -920,6 +920,9 @@ function renderMzPage(n, pg, qid) {
   if (qid && L.mz.q[qid]) { mzLast(n, pg, qid); setTimeout(() => { const el = document.getElementById("mzq-" + qid); if (!el) return; const bh = (document.querySelector(".bar") || {}).offsetHeight || 0; window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - bh - 10, behavior: "smooth" }); el.classList.add("mzflash"); setTimeout(() => el.classList.remove("mzflash"), 2200) }, 120) }
 }
 function mzRefresh(n, id) { const el = document.getElementById("mzq-" + id); if (!el) return; el.outerHTML = mzCard(n, id); const nw = document.getElementById("mzq-" + id); if (nw) { math(nw); mzMount(nw) } }
+/* v308: ظهور خطوات الحل واحدة تلو الأخرى، وحركة الإجابة — تعمل مرة واحدة عند ضغط الطالب فقط */
+function fxSteps(box) { if (!box) return; box.querySelectorAll(".handwriting").forEach(h => [...h.children].forEach((c, i) => { c.classList.add("fx-step"); c.style.animationDelay = Math.min(i * .35, 4.2).toFixed(2) + "s"; c.addEventListener("animationend", e => { if (e.target === c) { c.classList.remove("fx-step"); c.style.animationDelay = "" } }) })) }
+function fxAns(root) { if (!root) return; root.querySelectorAll(".qopt.right,.ckop.ok").forEach(b => b.classList.add("fx-ok")); root.querySelectorAll(".qopt.wrong,.ckop.bad").forEach(b => b.classList.add("fx-no")) }
 function mzCur(n, id) { const q = lessonOf(n).mz.q[id]; if (!CUR || CUR.key !== n + "|m|" + id) CUR = { kind: "mz", n, id, key: n + "|m|" + id, steps: pickSteps(q), q, t0: Date.now(), A: {} }; return CUR }
 /* ===== v270: الملزمة أولاً — بطاقة الملزمة الكبيرة في صفحة الدرس + واجب الحصة ===== */
 const LIC = {
@@ -1505,10 +1508,10 @@ window.A = {
   },
   xpick(u, id, i) { const Q = examsOf(u), q = Q.find(x => x.id === id), a = att(examKey(u, id)); delete a.reset; a.p = i; a.r = (i === q.a || (q.alt || []).includes(i)) ? 1 : 0; a.n = (a.n || 0) + 1; a.t = Date.now();
     if (a.n === 1 && lessonOf(q.l)) logEv({ kind: "exam", grading: "auto", n: q.l, i: 0, l: 0, qid: q.id, key: examKey(u, id), ok: !!a.r, label: "اختبار سابق " + (q.k || "") + " " + (q.y || "") + " — سؤال " + (q.no || "") });
-    saveP(); const y = window.scrollY; renderExamQ(u, id); window.scrollTo(0, y) },
+    saveP(); const y = window.scrollY; renderExamQ(u, id); window.scrollTo(0, y); fxAns(view()) },
   xretry(u, id) { renderExamQ.retry = true; const y = window.scrollY; renderExamQ(u, id); window.scrollTo(0, y) },
   xsend(u) { examSubmit(u); toast("📤 أُرسلت نتيجتك للمعلم" + (navigator.onLine === false ? " (ستصل عند عودة الاتصال)" : "")) },
-  qpick(oi) { const q = QZ.items[QZ.idx]; if (QZ.now && q.pick != null) return; q.pick = oi; const y = window.scrollY; drawQ(); window.scrollTo(0, y) },
+  qpick(oi) { const q = QZ.items[QZ.idx]; if (QZ.now && q.pick != null) return; q.pick = oi; const y = window.scrollY; drawQ(); window.scrollTo(0, y); if (QZ.now) fxAns(view()) },
   qmove(d) { QZ.idx = Math.max(0, Math.min(QZ.items.length - 1, QZ.idx + d)); drawQ(); window.scrollTo(0, 0) },
   qgo(k) { QZ.idx = Math.max(0, Math.min(QZ.items.length - 1, k)); drawQ(); window.scrollTo(0, 0) },
   qfinish() { const miss = QZ.items.findIndex(x => x.pick == null); if (miss >= 0) { const n = QZ.items.filter(x => x.pick == null).length; QZ.idx = miss; drawQ(); window.scrollTo(0, 0); toast("بقي " + n + " سؤال دون إجابة — نقلتك إلى السؤال " + (miss + 1)); return } finishQuiz() },
@@ -1559,8 +1562,8 @@ window.A = {
     const from = fresh.length ? fresh : others; if (from.length) { A.pick(from[Math.floor(Math.random() * from.length)].id); window.scrollTo(0, 0) }
   },
   mzk(n, id, k) { const C0 = mzCur(n, id), q = C0.q, a = att(C0.key), o = q.ck.o[k]; a.ck = k; a.r = o.ok ? 1 : 0; a.t = Date.now();
-    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", !!(MZO[id] && MZO[id].s))) } saveP(); mzRefresh(n, id) },
-  mzt(n, id, k) { if (BLOCK(n, id)) return browseModal(); mzCur(n, id); { const q = lessonOf(n).mz.q[id]; if (q && q.pg) mzLast(n, +q.pg, id) } const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id) },
+    if (!C0.logged) { C0.logged = 1; logEv(curEv(!!o.ok, "auto", !!(MZO[id] && MZO[id].s))) } saveP(); mzRefresh(n, id); fxAns(document.getElementById("mzq-" + id)) },
+  mzt(n, id, k) { if (BLOCK(n, id)) return browseModal(); mzCur(n, id); { const q = lessonOf(n).mz.q[id]; if (q && q.pg) mzLast(n, +q.pg, id) } const o = MZO[id] || (MZO[id] = {}); o[k] = !o[k]; if (k === "s" && o.s) { const a = att(n + "|m|" + id); a.c = 1; saveP() } mzRefresh(n, id); if (k === "s" && o.s) { const e0 = document.getElementById("mzq-" + id); fxSteps(e0 && e0.querySelector(".mzsol")) } },
   mzx(n, id) { delete MZO[id]; mzRefresh(n, id); const el = document.getElementById("mzq-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }) },
   mzr(n, id, r) { const C0 = mzCur(n, id), a = att(C0.key); a.r = r; a.t = Date.now();
     if (!C0.logged) { C0.logged = 1; logEv(curEv(!!r, "self", true)) } else if (C0.logged === 1 && !r !== !C0.lastOk && !C0.autoDone) errUpdate(curEv(!!r, "self", true), Date.now());

@@ -25,7 +25,7 @@ function ldHtml(L) {
   L.rows.forEach(r => { h += r.t === "p" ? `<tr class="ldp"><td></td>${degs.map(d => `<td>${sg(r.c[d])}</td>`).join("")}</tr>` : `<tr class="ldr"><td></td>${degs.map(d => `<td>${cell(r.c[d])}</td>`).join("")}</tr>` });
   return `<div class="ldwrap"><table class="ld">${h}</table></div>`;
 }
-const stepHtml = t => t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>` : t.startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(t, 0, false) : (t.startsWith("%TAB") || t.startsWith("%LAW")) && window.IMZ_IBP ? IMZ_IBP.html(t, 0, false) : t.startsWith("%COLS") ? colsHtml(JSON.parse(t.slice(5))) : t.startsWith("%LD") ? ldHtml(JSON.parse(t.slice(3))) : `<div class="eq">\\[${t}\\]</div>`;
+const stepHtml = t => t.startsWith("%R:") ? stepHtml(t.slice(3)) : t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>` : t.startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(t, 0, false) : (t.startsWith("%TAB") || t.startsWith("%LAW")) && window.IMZ_IBP ? IMZ_IBP.html(t, 0, false) : t.startsWith("%COLS") ? colsHtml(JSON.parse(t.slice(5))) : t.startsWith("%LD") ? ldHtml(JSON.parse(t.slice(3))) : `<div class="eq">\\[${t}\\]</div>`;
 
 const VPQ = h => window.IMZ_VEC && IMZ_VEC.print ? IMZ_VEC.print(h) : h;
 const rnd = n => Math.floor(Math.random() * n);
@@ -193,7 +193,7 @@ function finalSheet(U, key, sopt) {
     <div class="qx-ins"><b>تعليمات:</b><ul><li>تتكون ورقة الاختبار من جزأين: الجزء الأول أسئلة اختيار من متعدد (${M.length} سؤالاً)، والجزء الثاني أسئلة مقالية (${E.length} سؤالاً).</li>
       <li>في أسئلة الاختيار من متعدد ظلّل الدائرة التي تمثل الإجابة الصحيحة، ولكل سؤال إجابة واحدة صحيحة فقط.</li>
       <li>في الأسئلة المقالية وضّح خطوات الحل كاملة في المساحة المخصصة.</li><li>تأكد من الإجابة عن جميع الأسئلة.</li></ul></div>`;
-  const solHtml = q => `<div class="qx-sol handwriting"><span class="qx-sl">✍️ الحل</span><div class="qx-steps">${(q.s || []).map(t => t[0] === "@" ? `<span class="qx-st qx-tx">${t.slice(1)}</span>` : `<span class="qx-st">\\(\\displaystyle ${t}\\)</span>`).join(`<span class="qx-ar">⟸</span>`)}</div></div>`;
+  const solHtml = q => `<div class="qx-sol handwriting"><span class="qx-sl">✍️ الحل</span><div class="qx-steps">${(q.s || []).map(y => y.replace(/^%R:/, "")).map(t => t[0] === "@" ? `<span class="qx-st qx-tx">${t.slice(1)}</span>` : `<span class="qx-st">\\(\\displaystyle ${t}\\)</span>`).join(`<span class="qx-ar">⟸</span>`)}</div></div>`;
   const opt = (q, o, i) => `<div class="qx-o ${key && i === q.a ? "ok" : ""}"><span class="qx-b"></span><span class="qx-l">${AR[i]}</span><span class="qx-ov">\\(\\displaystyle ${o}\\)</span></div>`;
   /* الخيارات القصيرة: أربعة في سطر — المتوسطة: ٢×٢ — الطويلة جداً: تحت بعضها */
   const plen = o => o.replace(/\\(sin|cos|tan|sec|csc|cot|ln|log)/g, "www").replace(/\\(frac|dfrac|sqrt|left|right|cdot|pi|theta|infty)/g, "w").replace(/\\text\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+|[{}^_ \\]/g, "").length;

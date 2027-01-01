@@ -164,7 +164,7 @@
     while (out.length < Math.min(nq, B0.length) && r < 2000) { const a = by[keys[r % keys.length]]; if (a.length) out.push(a.splice(Math.floor(Math.random() * Math.min(a.length, a.filter(x => x.res).length || a.length)), 1)[0].qid); r++ }
     return out;
   }
-  const stepHtml = s => (s || []).map(x => String(x).charAt(0) === "@" ? `<p>${String(x).slice(1)}</p>` : String(x).startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(String(x), 0, false) : String(x).charAt(0) === "%" ? "" : `<div>\\[${x}\\]</div>`).join("");
+  const stepHtml = s => (s || []).map(y => String(y).replace(/^%R:/, "")).map(x => String(x).charAt(0) === "@" ? `<p>${String(x).slice(1)}</p>` : String(x).startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(String(x), 0, false) : String(x).charAt(0) === "%" ? "" : `<div>\\[${x}\\]</div>`).join("");
   function qCard(qid, k, tools) {
     const it = itemOf(qid); if (!it) return "";
     return `<div class="qpv ${it.essay ? "es" : ""}" data-q="${esc(qid)}"><div class="qph"><b>${k + 1}</b><span class="qty">${it.essay ? "✍️ مقالي · " + EP + " درجات" : "☑️ اختياري"}</span><span class="small">الدرس ${esc(qid.split("|")[0])} · ${esc(ideaName(qid))}${it.src ? " · من " + it.src : ""}</span>${tools || ""}</div>
