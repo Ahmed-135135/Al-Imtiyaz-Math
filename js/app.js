@@ -411,7 +411,6 @@ function bnav() {
     nv.hidden = false; document.body.classList.add("hasbnav"); return;
   }
   it.push(["#/st", '<img class="icimg" src="icons/m/finals.webp" alt="">', "الوحدات", /^#\/(st|u|l|i|t|r|b|m|mz|q|x|fe|fe1|xp|lt)(\/|$)/.test(r)]);
-  if (inClass()) it.push(["class.html", '<img class="icimg" src="icons/smart.webp" alt="">', "الحصة", false]);
   if (showAsg()) it.push(["#/as", "📝", "اختباراتي", /^#\/as/.test(r)]);
   it.push(["#/me", "📊", "تقريري", /^#\/me/.test(r)]);
   nv.innerHTML = it.map(([h, ic, t, on]) => `<a href="${h}" class="${on ? "on" : ""}"><span>${ic}</span><small>${t}</small></a>`).join("");
@@ -469,7 +468,6 @@ function renderSide() {
     </div>
     <nav class="sd-nav">
       <a class="sd-item dup ${!location.hash || location.hash === "#/" ? "on" : ""}" href="#/"><span class="si"><img class="icimg" src="icons/e/home.webp" alt=""></span><span class="st">الرئيسية</span></a>
-      ${inClass() ? `<a class="sd-item dup sd-cls" id="sdClass" href="class.html"><span class="si"><img class="icimg" src="icons/smart.webp" alt=""></span><span class="st">الحصة التفاعلية</span><i class="badge" hidden></i></a>` : ""}
       ${inClass() ? (() => { const ml = myMzLesson() || (cur && lessonOf(cur) && lessonOf(cur).mz ? cur : null); return `<a class="sd-item dup sd-mz ${location.hash === "#/mzh" ? "on" : ""}" href="#/mzh"><span class="si sdmzi">📒</span><span class="st">ملزمتي${ml ? `<small>آخر درس: ${ml}</small>` : ""}</span></a>` })() : ""}
       ${C.units.map(cu => {
         const U = UNITS[cu.u], open = !!SIDE_OPEN_UNITS[cu.u];
@@ -770,14 +768,13 @@ async function mzHomeFill() { if (TMODE() || !inClass()) return; const d = await
   if (open.length) { el.textContent = "📌 لديك " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات") + " في الملزمة"; el.parentNode.parentNode.classList.add("hashw") } }
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
-  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
+  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   view().innerHTML = teacherBanner() + guestBanner() + browseBanner() + fullBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
       <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])}</b><small>${esc(C.grade)}</small></div>
       ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
     <div id="mission">${missionHtml(null, [])}</div>${mzHomeCard()}
     <div class="gates g${ng}" id="gates">
-      ${cls ? `<a class="gate gcls" href="class.html" id="gcls"><img src="icons/smart.webp" alt=""><b>الحصة التفاعلية</b><small id="gclsS">مع الأستاذ</small></a>` : ""}
       ${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
       <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>الدروس والاختبارات السابقة وتقريري</small>" })()}</span><i class="gch">‹</i></a>
     </div>${TM || cls ? "" : contactHtml()}${TM ? "" : installOnce()}`;
@@ -785,8 +782,8 @@ function renderHome() {
 }
 /* أولوية «مهمتك الآن»: حصة الآن ← مطلوب من الأستاذ ← تابع من حيث توقفت ← ابدأ */
 function missionHtml(c, todo) {
-  const lv = c && c.live && c.live.mode !== "idle";
-  if (lv) return `<a class="mission live" href="class.html"><small>🔴 الحصة الآن</small><b>الأستاذ يشرح الآن${c.live.lesson ? " — الدرس " + esc(c.live.lesson) : ""}</b><span>${esc(c.name)}</span><em>انضم للحصة ‹</em></a>`;
+  const lv = c && c.live && c.live.mode === "practice"; /* v322: لا مدخل للحصة إلا إذا فتح الأستاذ تدريب الحصة */
+  if (lv) return `<a class="mission live" href="class.html"><small>🔴 الآن في الحصة</small><b>الأستاذ أرسل تدريب الحصة${c.live.lesson ? " — الدرس " + esc(c.live.lesson) : ""}</b><span>${esc(c.name)}</span><em>ادخل التدريب ‹</em></a>`;
   if (todo.length) { const a = todo.slice().sort((x, y) => new Date(x.due_at) - new Date(y.due_at))[0], h = (new Date(a.due_at).getTime() - asgNow()) / 36e5;
     const when = h < 0 ? "انتهى موعده — سلّمه الآن" : h < 1 ? "ينتهي خلال أقل من ساعة" : h < 24 ? "ينتهي اليوم" : h < 48 ? "ينتهي غداً" : "ينتهي بعد " + Math.round(h / 24) + " أيام";
     const st = asgState(a);
@@ -795,7 +792,7 @@ function missionHtml(c, todo) {
 }
 async function homeLive() {
   const [d, L] = await Promise.all([mycFetch(), asgFetch()]); if (!$("#gates")) return;
-  const c = d && d.class, lv = c && c.live && c.live.mode !== "idle", todo = (L || []).filter(a => ["open", "doing", "late", "retake"].includes(asgState(a)));
+  const c = d && d.class, lv = c && c.live && c.live.mode === "practice", todo = (L || []).filter(a => ["open", "doing", "late", "retake"].includes(asgState(a)));
   const m = $("#mission"); if (m) m.innerHTML = missionHtml(c, todo);
   const g = $("#gates"); g.classList.toggle("dim", !!lv);
   const cs = $("#gclsS"); if (cs && c) cs.textContent = lv ? "الحصة الآن" : c.name;
@@ -803,7 +800,7 @@ async function homeLive() {
   const as = $("#gasgS"); if (as) as.textContent = todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : "مطلوبة"}` : "لا يوجد مطلوب";
   const ga = $("#gasg"); if (ga && todo.length && !ga.querySelector(".gbadge")) ga.insertAdjacentHTML("beforeend", `<i class="gbadge">${todo.length}</i>`);
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
-  if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
+  if (MYC.live !== null && key && key !== MYC.live) toast("🔴 الأستاذ أرسل تدريب الحصة — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
   MYC.live = key;
 }
 /* «تدريباتي»: الفصلان، والوحدات، واختبارات نهاية الفصل، وتقريري */
@@ -2202,25 +2199,23 @@ const gicS = (k, a, b) => `<span class="sgic" style="--a:${a};--b:${b}"><svg vie
 async function mycCard() {
   const el = $("#myClass"); if (!el) return;
   const [d, L] = await Promise.all([mycFetch(), asgFetch()]); if (!$("#myClass")) return;
-  const c = d && d.class, lv = c && c.live && c.live.mode !== "idle", P0 = (d && d.posts) || [], un = d ? mycUnseen() : 0;
+  const c = d && d.class, lv = c && c.live && c.live.mode === "practice", P0 = (d && d.posts) || [], un = d ? mycUnseen() : 0;
   const todo = (L || []).filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), soon = todo.map(a => new Date(a.due_at).getTime()).sort((x, y) => x - y)[0];
   const left = t => { const h = (t - asgNow()) / 36e5; return h < 1 ? "ينتهي خلال أقل من ساعة" : h < 24 ? "ينتهي اليوم" : h < 48 ? "ينتهي غداً" : "ينتهي بعد " + Math.round(h / 24) + " أيام" };
-  el.innerHTML = `${lv ? `<a class="stlive" href="class.html"><span class="dot"></span><span><b>الأستاذ بدأ الحصة${c.live.mode === "practice" ? " — تدريب الحصة مفتوح" : ""}</b><small>${esc(c.name)}</small></span><b class="go">ادخل الآن ←</b></a>` : ""}
+  el.innerHTML = `${lv ? `<a class="stlive" href="class.html"><span class="dot"></span><span><b>الأستاذ أرسل تدريب الحصة — ادخل الآن</b><small>${esc(c.name)}</small></span><b class="go">ادخل الآن ←</b></a>` : ""}
     <div class="sttiles">
-      <a class="sttile cls ${lv ? "live" : ""}" href="${c ? "class.html" : "#/"}"><span class="sgic pimg"><img src="icons/smart.webp" alt=""></span><span class="stt"><b>الحصة التفاعلية</b><small>${c ? esc(c.name) : "لم يُضفك الأستاذ إلى فصل بعد"}</small>
-        <em class="${lv ? "on" : ""}">${lv ? "🔴 الحصة الآن" : "لا توجد حصة الآن"}</em></span></a>
       <a class="sttile asg ${todo.length ? "hot" : ""}" href="#/as">${gicS("w", "#f59e0b", "#c2410c")}<span class="stt"><b>اختباراتي وواجباتي</b>
         <small>${todo.length ? `${todo.length} ${todo.length === 1 ? "مطلوب" : todo.length === 2 ? "مطلوبان" : "مطلوبات"}` : "✓ لا يوجد مطلوب"}</small>
         <em class="${todo.length ? "on" : ""}">${todo.length ? left(soon) : "اعرض النتائج"}</em></span>${todo.length ? `<i class="badge">${todo.length}</i>` : ""}</a>
     </div>
-    ${c ? `<div class="stmini"><a href="class.html#sh"><span class="sgic pimg"><img class="" src="icons/e/explain.webp" alt=""></span><b>شاهد الشرح</b></a><a href="class.html#mine"><span class="sgic pimg"><img class="" src="icons/e/solve.webp" alt=""></span><b>ردّ الأستاذ</b></a><a href="class.html#pr">${gicS("tg", "#22c55e", "#15803d")}<b>حلّ بنفسك</b></a></div>` : ""}
+    ${c ? `<div class="stmini"><a href="class.html#mine"><span class="sgic pimg"><img class="" src="icons/e/solve.webp" alt=""></span><b>ردّ الأستاذ على حلولي</b></a></div>` : ""}
     ${P0.length ? `<a class="mcpost ${un ? "new" : ""}" href="#/news"><span>📢 ${un ? `<i class="badge">${un}</i> ` : ""}${esc(P0[0].body.length > 90 ? P0[0].body.slice(0, 90) + "…" : P0[0].body)}</span><small>${fmtDT(P0[0].at)} · كل الرسائل ›</small></a>` : ""}`;
   const key = lv ? c.live.mode + c.live.lesson + c.live.g : "";
-  if (MYC.live !== null && key && key !== MYC.live) toast("🔴 بدأت الحصة في فصلك — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
+  if (MYC.live !== null && key && key !== MYC.live) toast("🔴 الأستاذ أرسل تدريب الحصة — ادخل الآن", "ادخل", () => location.href = "class.html", 12000);
   MYC.live = key;
 }
 function mycLoop() { clearInterval(MYC.t); if (!asgOK()) return; MYC.t = setInterval(async () => { if (document.hidden) return; await mycFetch(true); mycCard(); if ($("#gates")) homeLive(); renderSideClass() }, 30000) }
-function renderSideClass() { const e = $("#sdClass"); if (!e || !MYC.d) return; const c = MYC.d.class; e.style.setProperty("--cc", mycColor()); e.querySelector(".st").textContent = c ? "الحصة التفاعلية: " + c.name : "الحصة التفاعلية"; const n = mycUnseen(), b = e.querySelector(".badge"); if (b) { b.hidden = !n; b.textContent = n } }
+function renderSideClass() { const e = $("#sdClass"); if (!e || !MYC.d) return; /* أُزيل مدخل الحصة من القائمة (v322) */ const c = MYC.d.class; e.style.setProperty("--cc", mycColor()); e.querySelector(".st").textContent = c ? "الحصة التفاعلية: " + c.name : "الحصة التفاعلية"; const n = mycUnseen(), b = e.querySelector(".badge"); if (b) { b.hidden = !n; b.textContent = n } }
 async function renderNews() {
   curLesson = null; setBar("رسائل الأستاذ", "#/");
   if (!asgOK()) { location.hash = "#/"; return }

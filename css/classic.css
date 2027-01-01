@@ -2192,3 +2192,5 @@ body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-w
 .pu-go{display:block;width:100%;margin-top:16px!important;padding:15px!important;font-size:1.15rem!important;border-radius:16px!important;background:linear-gradient(135deg,var(--pu),color-mix(in srgb,var(--pu) 70%,#000))!important;color:#fff!important;border:0!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pu) 35%,transparent)!important}
 @media (max-width:520px){.pu{padding:16px!important}.pu-ctrs{gap:8px}.pu-ctr{padding:10px 6px}.pu-ch{flex-direction:column;text-align:center;gap:4px}.pu-st{gap:8px}.pu-st button{width:40px;height:40px}.pu-st>b{font-size:1.8rem;min-width:40px}.pu-hd h1{font-size:1.2rem}.pu-img{width:54px;height:54px}}
 @media (prefers-color-scheme:dark){.pu{background:var(--card)!important}.pu-ctr{background:transparent}.pu-q,.pu-sum{color:#ddd}}
+/* v322: بعد إزالة بطاقة الحصة — بطاقة «اختباراتي» وحدها بعرض كامل */
+.sttiles:not(:has(.sttile:nth-child(2))){grid-template-columns:1fr!important}

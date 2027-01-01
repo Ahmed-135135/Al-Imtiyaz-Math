@@ -555,3 +555,49 @@ body.sess-on .gside{top:var(--barH,54px);max-height:calc(100vh - var(--barH,54px
 #pdfp{position:absolute;left:-20000px;top:0;width:680px;background:#fff}
 #pdfp .pdft{font-size:18px;text-align:center;margin:6px 0 10px}#pdfp .pdfs{break-inside:avoid;margin-bottom:10px}#pdfp .pdfs h3{font-size:14px;margin:4px 0}
 @media print{body.pdfing>*:not(#pdfp){display:none!important}body.pdfing #pdfp{position:static;left:auto;width:680px;margin:0 auto}@page{margin:10mm}}
+
+/* v321: أزرار لأعلى/لآخر الكتابة خارج صفحة الكتابة (في شريط الأدوات) على كل الأجهزة */
+.tonav{display:none!important}
+.tnav{display:inline-flex;gap:4px;flex:none;margin-inline-start:auto}
+.tnb{width:36px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--p);font-size:1.1rem;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+.tnb:hover{background:var(--ps,#eef)}
+.mobx,.mobx1{display:none!important}
+/* ملء الشاشة: يختفي الشريط العلوي */
+body.fsb #bar{display:none!important}
+/* الجوال: شريط أدوات أفقي واحد، وإخفاء الصفوف الزائدة */
+@media (max-width:700px){
+  .stop .ink-tb{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 4px;gap:2px;border-radius:12px}
+  .stop .ink-tb::-webkit-scrollbar{display:none}
+  .stop .ink-tb .itb{flex:none;min-width:36px;padding:4px 5px}
+  .stop .ink-tb .ink-sep{flex:none}
+  .stop .ink-tb:not(.cx) .isw:not(.on){display:none}
+  .stop .ink-tb .isw{flex:none}
+  .stop2{flex-wrap:nowrap!important;gap:5px;margin-top:0}
+  .stop2 #tb{flex:1 1 auto;min-width:0;overflow:hidden}
+  .stop .pgnav .pg.del{display:none}
+  .stop .pgnav{max-width:30vw;overflow-x:auto;scrollbar-width:none}
+  .stop .pgnav .pg{min-width:28px;padding:3px 6px}
+  .tnav{margin:0}.tnb{width:32px;height:32px;font-size:1rem}
+  .fbsess .stop2 .fbbg{display:none}
+  .fbsess .stop1 .fbt{display:none}
+  .fbsess .stop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:sticky}
+  .fbsess .stop2{display:contents}
+  .fbsess .stop2 #tb{order:1;flex:1 1 100%}
+  .fbsess .stop2 .pgnav{order:2}
+  .fbsess .stop2 .tnav{order:3}
+  .fbsess .stop1{order:4;flex:none;gap:4px;margin-inline-start:auto}.fbsess .stop1 .ssp{display:none}
+  .fbsess .stop1 button[onclick="CL.fbPdf()"]{display:none}
+  .fbsess .stop1 .btn.sm,.tnb{height:32px;min-width:32px;padding:0 8px}
+  .sess:not(.fbsess) .stop2{flex-wrap:wrap!important}
+  .sess:not(.fbsess) .stop2 #tb{flex:1 1 100%}
+  .sess:not(.fbsess) .stop2 .tnav{margin-inline-start:auto}
+  .fbsess .mmenu{position:absolute;top:100%;left:6px;right:6px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+  .mobx{display:flex!important;flex-direction:column;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+  .mobx label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700;color:var(--mute)}
+  .mobx .fbt,.mobx .fbbg{display:block!important;width:100%;font:inherit;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px}
+  .mobx1{display:block!important}
+  .bar-right .bbtn .bl{display:none}
+  .stop{padding:5px 6px!important}
+}
+/* v322: زر رجوع الطالب إلى المنصة واضح دائماً */
+.bbtn.bpl.stb{font-size:.9rem!important;padding:6px 12px!important;background:#fff!important;color:var(--p)!important;border-color:#fff!important;font-weight:900;gap:4px}
