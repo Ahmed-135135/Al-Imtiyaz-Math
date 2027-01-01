@@ -869,10 +869,16 @@ function mzPrintHtml(html) {
   window.addEventListener("afterprint", done); setTimeout(() => window.print(), 300); setTimeout(done, 60000);
 }
 /* v310: «🖨️ اطبع الملزمة» للطالب — أسئلة الملزمة بنفس ترتيبها وترقيمها وصفحاتها، مع مساحة للحل (بلا حلول) */
+/* ملفات الملزمة الأصلية (مأخوذة من ملف الوورد): ملف لكل درس وملف للوحدة */
+const MZPDF = { u4: "u4.pdf", "4.1": "4.1.pdf", "4.2": "4.2.pdf", "4.3": "4.3.pdf", "4.4": "4.4.pdf", "4.5": "4.5.pdf",
+  u5: "u5.pdf", "5.1": "5.1.pdf", "5.2": "5.2.pdf", "5.3": "5.3.pdf", "5.4": "5.4.pdf", "5.5": "5.5.pdf", "5.6": "5.6.pdf" };
 function mzPrint(ns, title) {
   if (GUEST() || BROWSE()) return BROWSE() ? browseModal() : renderLocked();
   const ok = ns.filter(n => { const L = lessonOf(n); return L && L.mz && !lockedL(n) });
   if (!ok.length) return A.ncl();
+  /* v318: إن وُجد ملف الملزمة الأصلية PDF (نفس التصميم والترقيم وعدد الصفحات) يُفتح هو للطباعة */
+  { const u = String(ok[0]).split(".")[0], all = ns.length > 1, key = all && ok.length === ns.length ? "u" + u : !all ? ok[0] : null;
+    if (key && MZPDF[key]) { const url = "mz/" + MZPDF[key]; const w = window.open(url, "_blank"); if (!w) location.href = url; return } }
   const sp = q => Math.max(28, Math.min(80, 18 + 6 * ((q.s || []).length || 3)));
   const body = ok.map(n => { const L = lessonOf(n);
     return `<section class="mzpr-l">${ns.length > 1 ? `<h2 class="mzpr-lt">الدرس ${esc(n)}: ${esc(L.t)}</h2>` : ""}${mzPages(L).map(pp => `<div class="mzpr-p"><div class="mzpr-ph">ملزمة ص ${pp.pg} · ${esc(pp.gs.map(g => g.t).join(" · "))}</div>${pp.ids.map(id => { const q = L.mz.q[id];
