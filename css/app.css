@@ -2423,3 +2423,70 @@ body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-w
 .mzpr-ph{font-weight:800;font-size:.9em;color:#4a3e42;background:#f3f0f1;border-radius:6px;padding:3px 10px;margin:10px 0 6px;break-after:avoid}
 .mzpr-sp{border:1.2px solid #bdb5b8;border-radius:8px;margin:4px 0 0 0}
 .mzpr .ps-qt svg{max-width:62mm;height:auto}
+
+/* v311: زرّا الوحدة متجاوران بلونين */
+.ubc.mzp{background:#0f766e}.ubc.pr{background:#6d28d9}
+.ubot .ubc.mzp{background:linear-gradient(135deg,#0f766e,#14b8a6)!important;color:#fff!important}.ubot .ubc.pr{background:linear-gradient(135deg,#6d28d9,#a855f7)!important;color:#fff!important}.ubot .ubc.mzp b,.ubot .ubc.mzp small,.ubot .ubc.pr b,.ubot .ubc.pr small{color:#fff!important}
+
+/* v312: زر طباعة الدرس في رأس الدرس */
+.lprb{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer;color:#fff!important;background:linear-gradient(135deg,#0f766e,#14b8a6)!important}.lprb:hover{filter:brightness(1.08)}
+
+/* v313: التكامل بالتعويض — الطريقتان متجاورتان */
+.sub2{display:grid;grid-template-columns:1fr 1.35fr;gap:0;border:1.5px solid rgba(120,120,150,.35);border-radius:14px;overflow:hidden}
+.sub2-col{padding:8px 12px;min-width:0}
+.sub2-q{border-inline-end:2px solid rgba(120,120,150,.45)}
+.sub2-h{font-weight:800;font-size:.95rem;padding-bottom:4px;margin-bottom:6px;border-bottom:1.5px solid rgba(120,120,150,.3);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sub2-h small{font-weight:600;opacity:.75;font-size:.78rem}
+.sub2-in{display:grid;grid-template-columns:1.6fr 1fr;gap:0}
+.sub2-c{min-width:0;padding-inline-end:8px}
+.sub2-u{min-width:0;padding-inline-start:10px;border-inline-start:2px dashed rgba(120,120,150,.45);font-size:.9em}
+.sub2 .handwriting{overflow-x:auto}
+@media (max-width:700px){.sub2{grid-template-columns:1fr}.sub2-q{border-inline-end:0;border-bottom:2px solid rgba(120,120,150,.45)}}
+
+/* v313: الحلول النموذجية الطويلة في عمودين: نصفها الأول يميناً وتكملتها يساراً، وبينهما خط فاصل */
+@media (min-width:701px){
+.handwriting:has(>.eq:nth-of-type(5)):not(:has(.sd,.sl,.zcols,table,svg,.ldq,.ldt)){column-count:2;column-gap:30px;column-rule:2px solid rgba(120,120,150,.4);column-fill:balance}
+.handwriting>.eq,.handwriting>.note{break-inside:avoid}
+.handwriting>.eq .katex-display{overflow-x:auto;overflow-y:hidden}
+.sub2 .handwriting{column-count:auto!important}
+}
+
+/* v314: نموذج الأستاذ في الوحدة الرابعة — الخطوات التمهيدية (الجدول، إيجاد الثوابت، إيجاد C، فك القوس) يساراً بخط متقطع، والحل الرئيسي يميناً */
+.handwriting:has(>.sl){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-auto-flow:row dense;column-gap:18px;align-content:start}
+.handwriting:has(>.sl):has(.zcols){grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.handwriting:has(>.sl)>*{grid-column:1;min-width:0;overflow-x:auto}
+.handwriting:has(>.sl)>.sl{grid-column:2;border-inline-start:2px dashed rgba(120,120,150,.45);padding-inline-start:12px;font-size:.92em}
+.handwriting:has(>.sl)>.sl .zcols{flex-wrap:wrap}
+@media (max-width:700px){.handwriting:has(>.sl){display:block}.handwriting:has(>.sl)>.sl{border:0;padding:0}.handwriting>.sl+:not(.sl){border-top:1.5px dashed rgba(120,120,150,.45);margin-top:8px;padding-top:8px}}
+
+/* v315: ترتيب إنجليزي من اليسار لليمين — ما يبدأ به الحل يكون يساراً ثم يكمل يميناً */
+@media (min-width:701px){
+.handwriting:has(>.sl){direction:ltr;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.handwriting:has(>.sl)>*{direction:rtl;grid-column:1}
+.handwriting:has(>.sl)>.sl{grid-column:2;border:0;border-left:2px dashed rgba(120,120,150,.45);padding:0 0 0 12px}
+.handwriting:has(>.sl:first-child){grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.handwriting:has(>.sl:first-child)>*{grid-column:2}
+.handwriting:has(>.sl:first-child)>.sl{grid-column:1;border-left:0;border-right:2px dashed rgba(120,120,150,.45);padding:0 12px 0 0}
+.handwriting:has(>.sl:first-child):has(.zcols){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.handwriting:has(>.eq:nth-of-type(5)):not(:has(.sd,.sl,.zcols,table,svg,.ldq,.ldt)){direction:ltr}
+.handwriting:has(>.eq:nth-of-type(5)):not(:has(.sd,.sl,.zcols,table,svg,.ldq,.ldt))>*{direction:rtl}
+}
+
+/* v316: صفحة «أنشئ اختبارك» — خطوات مرقّمة، اختيار واحد/متعدد، ملخص وزر ثابت */
+.pb-no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4F46E5;color:#fff;font-style:normal;font-size:.8rem;margin-inline-end:7px;vertical-align:middle}
+.pb-k{font-weight:600;font-size:.76rem;color:#7e7a8a;margin-inline-start:4px}
+.pb-row>label{display:flex!important;align-items:center;flex-wrap:wrap}
+.pchip.on,.pchip.all.on{background:#4F46E5!important;color:#fff!important;box-shadow:none!important}
+.pchip.rad::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid currentColor;margin-inline-end:7px;vertical-align:-1px;opacity:.7}
+.pchip.rad.on::before{background:#fff;box-shadow:inset 0 0 0 2px #4F46E5;opacity:1}
+.pchip.src{border-radius:10px!important;padding-inline-start:10px}
+.pchip.src:not(.on){background:#fff!important;color:#374151!important;box-shadow:inset 0 0 0 1.5px #cbd0dc!important}
+.pbx{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:2px solid #9aa1b3;margin-inline-end:8px;font-size:.8rem;line-height:1;vertical-align:-3px;background:#fff;color:#4F46E5;font-weight:900}
+.pchip.src.on .pbx{border-color:#fff}
+.pstep button{min-width:42px;min-height:42px;font-size:1.2rem}
+.pb-go{position:sticky;bottom:0;z-index:20;margin:16px -6px -6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fff);border-top:1.5px solid rgba(79,70,229,.18);border-radius:14px;box-shadow:0 -6px 16px rgba(30,20,60,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pb-go .btn{margin:0!important;flex:0 0 auto}
+.pb-sum{flex:1 1 260px;font-size:.88rem;line-height:1.7;color:#374151}
+.pb-sum b{color:#4F46E5}.pb-sum em{color:#b91c1c;font-style:normal}
+@media (max-width:900px){.pb-go{bottom:calc(62px + env(safe-area-inset-bottom))}.pb-go .btn{flex:1 1 100%}}
+@media (prefers-color-scheme:dark){.pb-sum{color:#ddd}.pchip.src:not(.on){background:transparent!important;color:#ddd!important}}

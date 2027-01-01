@@ -308,8 +308,18 @@ function ibpSwitch(q) {
 function ibpBoth(q) {
   const hw = st => `<div class="handwriting">${st.map(z => stepHtml(z, 0, false)).join("")}</div>`;
   if (!q.law) return hw(q.s);
+  if (q.mk === "sub") return subTwo(q);
   const m = ibpPref(), L = swLab(q);
   return `<div class="ibp-both" data-m="${m}"><div class="ibp-sw"><button class="${m === "t" ? "on" : ""}" onclick="A.ibpL(this,'t')">${L[0]}</button><button class="${m === "l" ? "on" : ""}" onclick="A.ibpL(this,'l')">${L[1]}</button></div><div class="ibp-t">${hw(q.s)}</div><div class="ibp-l">${hw(q.law)}</div></div>`;
+}
+/* v313: التكامل بالتعويض — الطريقتان متجاورتان كنموذج الأستاذ:
+   يمين: الطريقة السريعة (الخارج مشتقة الداخل) · يسار: طريقة التعويض، وفي أقصى يسارها u وdu وdx */
+function subTwo(q) {
+  const one = st => st.map(z => stepHtml(z, 0, false)).join("");
+  const lawN = q.law.filter(z => z.startsWith("%R:")).map(z => z.slice(3)), lawS = q.law.filter(z => !z.startsWith("%R:"));
+  const uB = q.s.filter(z => z.startsWith("%R:")).map(z => z.slice(3)), ch = q.s.filter(z => !z.startsWith("%R:"));
+  return `<div class="sub2"><div class="sub2-col sub2-q"><div class="sub2-h">⚡ الطريقة السريعة<small>الخارج مشتقة الداخل</small></div><div class="handwriting">${one(lawN)}${one(lawS)}</div></div>
+    <div class="sub2-col sub2-s"><div class="sub2-h">🔁 طريقة التعويض</div><div class="sub2-in"><div class="handwriting sub2-c">${one(ch)}</div><div class="handwriting sub2-u">${one(uB)}</div></div></div></div>`;
 }
 /* خطوات الحل: ملاحظة (@)، أعمدة تعويض الأصفار (%COLS)، قسمة مطوّلة (%LD)، أو معادلة */
 function colsHtml(cols) {
@@ -337,7 +347,7 @@ function trigCycle() {
 }
 function ruleHtml(d) { return (d.rx === "trigcycle" ? trigCycle() : "") + `<div class="rule">\\[${d.r}\\]</div>` + (d.rn ? `<div class="rulenote">${d.rn}</div>` : "") }
 const escA = t => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const stepHtml = (t, d, anim) => t.startsWith("%R:") ? `<div class="sd">${stepHtml(t.slice(3), d, anim)}</div>` : t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>`
+const stepHtml = (t, d, anim) => t.startsWith("%L:") ? `<div class="sl">${stepHtml(t.slice(3), d, anim)}</div>` : t.startsWith("%R:") ? `<div class="sd">${stepHtml(t.slice(3), d, anim)}</div>` : t === "%HR" ? `<hr class="dsep">` : t[0] === "@" ? `<p class="note">${t.slice(1)}</p>`
   : (t.startsWith("%TAB") || t.startsWith("%LAW")) && window.IMZ_IBP ? IMZ_IBP.html(t, d || 0, anim !== false)
   : t.startsWith("%GRAPH") && window.IMZ_GRAPH ? IMZ_GRAPH.html(t, d || 0, anim !== false)
   : t.startsWith("%COLS") ? colsHtml(JSON.parse(t.slice(5)))
@@ -838,8 +848,7 @@ function renderUnit(u) {
       const pc = lessonPct(n);
       return `<button class="utile ${pc >= 100 ? "done" : ""} ${n === ln ? "now" : ""}" onclick="location.hash='#/l/${n}${L.ideas ? "/ideas" : ""}'"><span class="unum">${pc >= 100 ? "✓" : n}</span><b>${esc(t)}</b><small>${pc >= 100 ? "الدرس " + n + " · " : ""}${parts.join(" · ")}</small><span class="upb"><span class="ltp"><i style="width:${pc}%"></i></span><em>${pc}%</em></span></button>`;
     }).join("")}</div>
-    ${av.some(([n]) => U.lessons[n].mz) && !GUEST() && !BROWSE() ? `<div class="ubot" style="--uc:${col}"><button class="ubc pr" onclick="A.mzpru(${u})"><span class="ico3d">🖨️</span><b>اطبع ملزمة الوحدة PDF</b><small>كل الدروس بنفس ترتيب الأسئلة</small></button></div>` : ""}
-    ${TMODE() ? `<div class="ubot" style="--uc:${col}"><button class="ubc pr" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><b>أنشئ اختباراً على الوحدة</b><small>للطباعة · مع نموذج الإجابة</small></button></div>` : ""}`;
+    ${(av.some(([n]) => U.lessons[n].mz) && !GUEST() && !BROWSE()) || TMODE() ? `<div class="ubot" style="--uc:${col}">${av.some(([n]) => U.lessons[n].mz) && !GUEST() && !BROWSE() ? `<button class="ubc mzp" onclick="A.mzpru(${u})"><span class="ico3d">📘</span><b>اطبع ملزمة الوحدة PDF</b><small>كل الدروس بنفس ترتيب الأسئلة</small></button>` : ""}${TMODE() ? `<button class="ubc pr" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><b>أنشئ اختباراً على الوحدة</b><small>للطباعة · مع نموذج الإجابة</small></button>` : ""}</div>` : ""}`;
 }
 
 /* =================================================================
@@ -1016,6 +1025,7 @@ function renderLesson(n, tab, pg, qid) {
       <div class="lh1"><div><span class="lhn">الدرس ${n}</span><h1>${esc(L.t)}</h1></div>
         <div class="lpct"><small>تقدّمك في الدرس</small><b>${pct}%</b></div></div>
       <div class="lprog"><i style="width:${pct}%"></i></div>
+      ${L.mz && !GUEST() && !BROWSE() ? `<button class="lprb" onclick="A.mzpr('${n}')">🖨️ اطبع الدرس PDF</button>` : ""}
     </div>`;
   if (!tab) {
     delete OPEN_STAGE[n]; /* عند دخول التدريبات من جديد تكون كل المراحل مطوية */
@@ -1064,7 +1074,7 @@ function renderLesson(n, tab, pg, qid) {
     const tBk = L.book ? tl("c-bk", "#/l/" + n + "/book", "b", "الكتاب المدرسي", bo.length + " تمريناً · حللت " + bRight) : "";
     const sec = (k, t, c) => `<div class="lsec3 ${c || ""}"><span class="lsn">${k}</span>${t}</div>`;
     h = `<div class="lh2 ${cls ? "slim" : ""}" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
-        ${cls || LK ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}</div>`;
+        ${cls || LK ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}${L.mz && !GUEST() && !BROWSE() && !lockedL(n) ? `<button class="lprb" onclick="A.mzpr('${n}')">🖨️ اطبع الدرس PDF</button>` : ""}</div>`;
     if (cls) {
       h += mzHero(n, col) + sec("②", "بعد الملزمة: تدرّب واختبر نفسك") + `<div class="ltl-g">${tTr}${tTs}${tXp}${tBk}</div>`;
       h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary><span class="stdi">${LICI("s")}</span><span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;

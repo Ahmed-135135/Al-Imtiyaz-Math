@@ -8,7 +8,7 @@ const REG = {};
 if (!window.IMTIYAZ) window.IMTIYAZ = { registerUnit(u) { if (window.IMZ_CLEAN && !(u = window.IMZ_CLEAN(u))) return; REG[u.u] = u } };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const AR = ["أ", "ب", "ج", "د"];
-const SRC = { x: "الاختبارات السابقة", b: "تمارين الكتاب", m: "ملزمة الأستاذ", i: "التدريب على الأفكار" };
+const SRC = { x: "الاختبارات السابقة", b: "تمارين الكتاب", i: "التدريب على الأفكار" };
 
 function math(el) {
   if (!el || !window.renderMathInElement) return;
@@ -119,7 +119,7 @@ function mount(el, opts) {
   const units = opts.units || REG, teacher = !!opts.teacher;
   const avail = C.units.filter(cu => units[cu.u]);
   if (!avail.length) { el.innerHTML = `<p class="empty">لا توجد بيانات وحدات بعد.</p>`; return }
-  const st = { u: opts.unit && units[opts.unit] ? +opts.unit : avail[0].u, lessons: null, srcs: { x: 1, b: 1, m: 1, i: 1 }, nm: 5, ne: 5, title: "" };
+  const st = { u: opts.unit && units[opts.unit] ? +opts.unit : avail[0].u, lessons: null, srcs: { x: 1, b: 1, m: 0, i: 1 }, nm: 5, ne: 5, title: "" };
   const cuOf = () => C.units.find(x => x.u == st.u), U = () => units[st.u];
   const lessonHas = n => { const u = U(); return (u.exams && u.exams.q.some(q => q.l === n)) || !!(u.lessons && u.lessons[n]) };
   if (opts.lesson) st.lessons = [opts.lesson];
@@ -133,17 +133,18 @@ function mount(el, opts) {
     el.innerHTML = `<div class="card pbuild">
       <h1 class="pt">🖨️ ${teacher ? "اطبع اختباراً لطلابك" : "أنشئ اختبارك واطبعه"}</h1>
       <p class="sub">${teacher ? "اختر الأسئلة، ثم اطبع الاختبار للطلاب (أو احفظه PDF وأرسله)، واطبع نموذج الإجابة لك وحدك." : "اختر الدرس أو الوحدة وعدد الأسئلة، فتُختار لك أسئلة مختلطة في كل مرة. اطبعها أو احفظها PDF وحلّها على الورق."}</p>
-      <div class="pb-row"><label>الوحدة</label><div class="pb-chips">${avail.map(x => `<button class="pchip ${x.u === st.u ? "on" : ""}" data-u="${x.u}">${esc(x.name)}</button>`).join("")}</div></div>
-      <div class="pb-row"><label>الدروس</label><div class="pb-chips">
+      <div class="pb-row"><label><i class="pb-no">١</i>اختر الوحدة <small class="pb-k">(وحدة واحدة)</small></label><div class="pb-chips">${avail.map(x => `<button class="pchip rad ${x.u === st.u ? "on" : ""}" data-u="${x.u}">${esc(x.name)}</button>`).join("")}</div></div>
+      <div class="pb-row"><label><i class="pb-no">٢</i>اختر الدروس <small class="pb-k">(درس أو أكثر، أو الوحدة كاملة)</small></label><div class="pb-chips">
         <button class="pchip all ${st.lessons.length === ls.length ? "on" : ""}" data-all="1">الوحدة كاملة</button>
         ${ls.map(([n, t]) => `<button class="pchip ${st.lessons.includes(n) && st.lessons.length !== ls.length ? "on" : ""}" data-l="${n}" title="${esc(t)}">${n} ${esc(t)}</button>`).join("")}</div></div>
-      <div class="pb-row"><label>مصادر الأسئلة</label><div class="pb-chips">
-        ${Object.keys(SRC).map(k => { const ok = k === "x" ? !!U().exams : k === "b" ? hasB : k === "m" ? hasM : hasI; return `<button class="pchip src ${st.srcs[k] && ok ? "on" : ""}" data-s="${k}" ${ok ? "" : "disabled"}>${st.srcs[k] && ok ? "✓ " : ""}${SRC[k]}</button>` }).join("")}</div>
-        <small class="pb-hint">الأفضل أن تبقى المصادر كلها مختارة ليكون الاختبار خليطاً.</small></div>
-      <div class="pb-row pb-n"><div><label>الأسئلة الاختيارية</label><div class="pstep"><button data-d="m,-1">−</button><b>${st.nm}</b><button data-d="m,1">+</button></div><small>المتاح ${c.m}</small></div>
-        <div><label>الأسئلة المقالية</label><div class="pstep"><button data-d="e,-1">−</button><b>${st.ne}</b><button data-d="e,1">+</button></div><small>المتاح ${c.e}</small></div></div>
-      <div class="pb-row"><label>عنوان الاختبار (اختياري)</label><input class="pinp" id="ptitle" value="${esc(st.title)}" placeholder="اختبار تدريبي"></div>
-      <button class="btn primary lg" id="pgo" ${st.nm + st.ne ? "" : "disabled"}>✨ أنشئ الاختبار</button>
+      <div class="pb-row"><label><i class="pb-no">٣</i>مصادر الأسئلة <small class="pb-k">(يمكنك اختيار أكثر من مصدر)</small></label><div class="pb-chips">
+        ${Object.keys(SRC).map(k => { const ok = k === "x" ? !!U().exams : k === "b" ? hasB : k === "m" ? hasM : hasI; return `<button class="pchip src ${st.srcs[k] && ok ? "on" : ""}" data-s="${k}" ${ok ? "" : "disabled"}><span class="pbx">${st.srcs[k] && ok ? "✓" : ""}</span>${SRC[k]}</button>` }).join("")}</div>
+        <small class="pb-hint">💡 الأفضل أن تبقى المصادر كلها مختارة ليكون الاختبار خليطاً.</small></div>
+      <div class="pb-row"><label><i class="pb-no">٤</i>عدد الأسئلة</label><div class="pb-n"><div><label>الأسئلة الاختيارية</label><div class="pstep"><button data-d="m,-1">−</button><b>${st.nm}</b><button data-d="m,1">+</button></div><small>المتاح ${c.m}</small></div>
+        <div><label>الأسئلة المقالية</label><div class="pstep"><button data-d="e,-1">−</button><b>${st.ne}</b><button data-d="e,1">+</button></div><small>المتاح ${c.e}</small></div></div></div>
+      <div class="pb-row"><label><i class="pb-no">٥</i>عنوان الاختبار <small class="pb-k">(اختياري)</small></label><input class="pinp" id="ptitle" value="${esc(st.title)}" placeholder="اختبار تدريبي"></div>
+      <div class="pb-go"><div class="pb-sum">📋 ${teacher ? "الاختبار" : "اختبارك"}: <b>${esc(cu.name)}</b> — <b>${st.lessons.length === ls.length ? "الوحدة كاملة" : (st.lessons.length === 1 ? "درس " : "دروس ") + st.lessons.join("، ")}</b> · <b>${st.nm}</b> اختياري و<b>${st.ne}</b> مقالي${st.nm + st.ne ? "" : " <em>— اختر عدد الأسئلة أولاً</em>"}</div>
+      <button class="btn primary lg" id="pgo" ${st.nm + st.ne ? "" : "disabled"}>✨ أنشئ الاختبار الآن</button></div>
     </div><div id="pres"></div>`;
     el.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { st.u = +b.dataset.u; st.lessons = null; form() });
     el.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { st.lessons = ls.map(x => x[0]); form() });
