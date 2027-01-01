@@ -2058,3 +2058,10 @@ body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-w
 .handwriting:has(>.sd)>*{grid-column:2;min-width:0;overflow-x:auto}
 .handwriting:has(>.sd)>.sd{grid-column:1;border-inline-end:2px dashed rgba(120,120,150,.35);padding-inline-end:10px;font-size:.88em}
 @media (max-width:560px){.handwriting:has(>.sd){display:block}.handwriting>.sd{border:0;padding:0}}
+/* v310: طباعة الملزمة للطالب */
+.mzprb{margin:0 0 10px}
+.mzpr-lt{font-size:1.15em;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid #32272b;break-after:avoid}
+.mzpr-l+.mzpr-l{break-before:page}
+.mzpr-ph{font-weight:800;font-size:.9em;color:#4a3e42;background:#f3f0f1;border-radius:6px;padding:3px 10px;margin:10px 0 6px;break-after:avoid}
+.mzpr-sp{border:1.2px solid #bdb5b8;border-radius:8px;margin:4px 0 0 0}
+.mzpr .ps-qt svg{max-width:62mm;height:auto}

@@ -838,6 +838,7 @@ function renderUnit(u) {
       const pc = lessonPct(n);
       return `<button class="utile ${pc >= 100 ? "done" : ""} ${n === ln ? "now" : ""}" onclick="location.hash='#/l/${n}${L.ideas ? "/ideas" : ""}'"><span class="unum">${pc >= 100 ? "✓" : n}</span><b>${esc(t)}</b><small>${pc >= 100 ? "الدرس " + n + " · " : ""}${parts.join(" · ")}</small><span class="upb"><span class="ltp"><i style="width:${pc}%"></i></span><em>${pc}%</em></span></button>`;
     }).join("")}</div>
+    ${av.some(([n]) => U.lessons[n].mz) && !GUEST() && !BROWSE() ? `<div class="ubot" style="--uc:${col}"><button class="ubc pr" onclick="A.mzpru(${u})"><span class="ico3d">🖨️</span><b>اطبع ملزمة الوحدة PDF</b><small>كل الدروس بنفس ترتيب الأسئلة</small></button></div>` : ""}
     ${TMODE() ? `<div class="ubot" style="--uc:${col}"><button class="ubc pr" onclick="location.hash='#/p/${u}'"><span class="ico3d">🖨️</span><b>أنشئ اختباراً على الوحدة</b><small>للطباعة · مع نموذج الإجابة</small></button></div>` : ""}`;
 }
 
@@ -850,11 +851,33 @@ const MZP = n => { const L = lessonOf(n); return !!(L && L.mz && (!MZP_ON || MZP
 function mzPages(L) { const M = L.mz, pages = {}, order = [];
   M.g.forEach(g => g.ids.forEach(id => { const q = M.q[id]; if (!q) return; const p = +q.pg || 0; if (!pages[p]) { pages[p] = { pg: p, ids: [], gs: [] }; order.push(p) } pages[p].ids.push(id); if (!pages[p].gs.includes(g)) pages[p].gs.push(g) }));
   return order.sort((a, b) => a - b).map(p => pages[p]) }
+function mzPrintHtml(html) {
+  let z = document.getElementById("pzone"); if (!z) { z = document.createElement("div"); z.id = "pzone"; document.body.appendChild(z) }
+  z.innerHTML = html; try { math(z) } catch (e) {} document.body.classList.add("printing");
+  const tt = ((z.querySelector(".ps-title h1") || {}).textContent || "").trim().replace(/["\\]/g, "").slice(0, 70);
+  z.insertAdjacentHTML("afterbegin", `<style>@page{margin:12mm 12mm 16mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:9pt sans-serif;color:#444}@bottom-left{content:"${tt}";font:8.5pt sans-serif;color:#666}}</style>`);
+  const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done) };
+  window.addEventListener("afterprint", done); setTimeout(() => window.print(), 300); setTimeout(done, 60000);
+}
+/* v310: «🖨️ اطبع الملزمة» للطالب — أسئلة الملزمة بنفس ترتيبها وترقيمها وصفحاتها، مع مساحة للحل (بلا حلول) */
+function mzPrint(ns, title) {
+  if (GUEST() || BROWSE()) return BROWSE() ? browseModal() : renderLocked();
+  const ok = ns.filter(n => { const L = lessonOf(n); return L && L.mz && !lockedL(n) });
+  if (!ok.length) return A.ncl();
+  const sp = q => Math.max(28, Math.min(80, 18 + 6 * ((q.s || []).length || 3)));
+  const body = ok.map(n => { const L = lessonOf(n);
+    return `<section class="mzpr-l">${ns.length > 1 ? `<h2 class="mzpr-lt">الدرس ${esc(n)}: ${esc(L.t)}</h2>` : ""}${mzPages(L).map(pp => `<div class="mzpr-p"><div class="mzpr-ph">ملزمة ص ${pp.pg} · ${esc(pp.gs.map(g => g.t).join(" · "))}</div>${pp.ids.map(id => { const q = L.mz.q[id];
+      return `<div class="ps-q mzpr-q"><div class="ps-qh"><span class="ps-n">${esc(q.l)}</span><div class="ps-qt">${q.q}</div></div><div class="mzpr-sp" style="height:${sp(q)}mm"></div></div>` }).join("")}</div>`).join("")}</section>` }).join("");
+  const who = B.student && B.student.name ? " · " + esc(B.student.name) : "";
+  mzPrintHtml(`<div class="psheet mzpr"><div class="ps-title"><h1>${esc(title)}</h1><p>${esc(C.appName || "الامتياز في الرياضيات")} — أ. أحمد حمدان${who}</p></div>${body}</div>`);
+  toast("اختر «حفظ كـ PDF» أو الطابعة من نافذة الطباعة");
+}
 function renderMzPages(n) {
   const L = lessonOf(n), P0 = mzPages(L); curLesson = n; setBar("الملزمة — الدرس " + n, "#/l/" + n);
   const stat = pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length; return { r, w, all: pp.ids.length } };
   const tot = P0.reduce((a, pp) => a + pp.ids.length, 0), totR = P0.reduce((a, pp) => a + stat(pp).r, 0), nx = P0.find(pp => stat(pp).r < pp.ids.length);
   view().innerHTML = `<h1 class="pt" style="margin-bottom:4px">الملزمة — ${esc(L.t)}</h1><p class="sub">نفس صفحات ملزمتك وأسئلتها وترقيمها. افتح الصفحة التي تحلّ منها.</p>
+    <button class="btn mzprb" onclick="A.mzpr('${n}')">🖨️ اطبع ملزمة الدرس PDF</button>
     ${nx ? `<a class="card mzgo" href="#/l/${n}/mz/${nx.pg}"><span>▶ تابع من <b>ص ${nx.pg}</b></span><small>حللت ${totR} من ${tot}</small></a>` : `<div class="card mzgo done"><span>🌟 أنهيت كل صفحات الملزمة</span><small>${totR} من ${tot}</small></div>`}
     <div class="mzpg">${P0.map(pp => { const st = stat(pp), full = st.r === st.all, pc = Math.round(100 * st.r / st.all);
       return `<a class="mzp ${full ? "full" : ""} ${nx && nx.pg === pp.pg ? "cur" : ""}" href="#/l/${n}/mz/${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${esc(pp.gs.map(g => g.t).join(" · "))}</small>
@@ -1522,6 +1545,8 @@ window.A = {
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
   ncl() { nclModal() },
+  mzpr(n) { const L = lessonOf(n); if (L) mzPrint([n], "ملزمة الدرس " + n + ": " + L.t) },
+  mzpru(u) { const cu = C.units.find(x => x.u == u), U = UNITS[u]; if (!cu || !U) return; mzPrint(cu.lessons.map(([n]) => n).filter(n => U.lessons[n] && U.lessons[n].mz), "ملزمة " + cu.name + ": " + cu.title) },
   lvOpen(n, k) { const x = ((LV || {})[n] || [])[k]; if (!x) return; P.vid["lv|" + n + "|" + k] = (P.vid["lv|" + n + "|" + k] || 0) + 1; saveP();
     const id = /youtu/i.test(x.u) ? ytId(x.u) : ""; if (id) openVideo(id, x.t || "شرح الدرس " + n, "lv|" + n); else window.open(x.u, "_blank", "noopener") },
   async lvSave(n) { const ta = $("#lvta"); if (!ta) return; const c = B.teacherClient && B.teacherClient(); if (!c) return toast("سجّل دخولك كمعلم أولاً");
