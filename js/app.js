@@ -881,16 +881,28 @@ function mzPrint(ns, title) {
   mzPrintHtml(`<div class="psheet mzpr"><div class="ps-title"><h1>${esc(title)}</h1><p>${esc(C.appName || "الامتياز في الرياضيات")} — أ. أحمد حمدان${who}</p></div>${body}</div>`);
   toast("اختر «حفظ كـ PDF» أو الطابعة من نافذة الطباعة");
 }
+/* v317: شبكة صفحات الملزمة الخضراء — مشتركة بين صفحة الدرس وصفحة الملزمة */
+function mzGrid(n, curPg) {
+  const L = lessonOf(n), P0 = mzPages(L), qOK = !GUEST() && !BROWSE() && !lockedL(n);
+  const stat = pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length; return { r, w, all: pp.ids.length } };
+  return `<div class="mzpg">${P0.map(pp => { const st = stat(pp), full = st.r === st.all, pc = Math.round(100 * st.r / st.all), hw = pp.gs.some(g => /الواجب|H\.W/i.test(g.t));
+    return `<div class="mzp ${full ? "full" : ""} ${hw ? "hw" : ""} ${curPg === pp.pg ? "cur" : ""}"><a class="mzpa" href="#/l/${n}/mz/${pp.pg}">${hw ? `<span class="mzhw">📌 واجب</span>` : ""}<b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${esc(pp.gs.map(g => g.t.replace(/^الواجب H\.W:\s*/, "")).join(" · "))}</small>
+      <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}</em></a>${qOK ? `<button class="mzqt" onclick="A.mzqt('${n}',${pp.pg})" title="اختبار سريع على أسئلة هذه الصفحة">⚡ اختبار سريع</button>` : ""}</div>` }).join("")}</div>`;
+}
+function lTools(n) {
+  const L = lessonOf(n), u = +String(n).split(".")[0], XQ = (examsOf(u) || []).filter(q => q.l === n), lt = quizBest(n + "|T");
+  const a = (href, ico, t, sub, c) => `<a class="ltool ${c}" href="${href}"><span>${ico}</span><span class="ltx3"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></a>`;
+  return `<div class="ltools">${L.ideas ? a("#/r/" + n, "🎯", "وضع التدريب", "الحل بعد كل سؤال", "c1") + a("#/lt/" + n, "📝", "وضع الاختبار", lt != null ? "أفضل " + lt + "%" : "درجة في النهاية", "c2") : ""}${XQ.length ? a("#/xl/" + n, "🎓", "الاختبارات السابقة", XQ.length + " سؤالاً", "c3") : ""}${L.book ? a("#/l/" + n + "/book", "📖", "الكتاب المدرسي", Object.keys(L.book.q).length + " تمريناً", "c4") : ""}</div>`;
+}
 function renderMzPages(n) {
+  if ((inClass() || TMODE()) && lessonOf(n) && lessonOf(n).ideas) { location.replace("#/l/" + n); return } /* v317: صفحة الدرس هي صفحة الملزمة نفسها */
   const L = lessonOf(n), P0 = mzPages(L); curLesson = n; setBar("الملزمة — الدرس " + n, "#/l/" + n);
   const stat = pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length; return { r, w, all: pp.ids.length } };
   const tot = P0.reduce((a, pp) => a + pp.ids.length, 0), totR = P0.reduce((a, pp) => a + stat(pp).r, 0), nx = P0.find(pp => stat(pp).r < pp.ids.length);
   view().innerHTML = `<h1 class="pt" style="margin-bottom:4px">الملزمة — ${esc(L.t)}</h1><p class="sub">نفس صفحات ملزمتك وأسئلتها وترقيمها. افتح الصفحة التي تحلّ منها.</p>
     <button class="btn mzprb" onclick="A.mzpr('${n}')">🖨️ اطبع ملزمة الدرس PDF</button>
     ${nx ? `<a class="card mzgo" href="#/l/${n}/mz/${nx.pg}"><span>▶ تابع من <b>ص ${nx.pg}</b></span><small>حللت ${totR} من ${tot}</small></a>` : `<div class="card mzgo done"><span>🌟 أنهيت كل صفحات الملزمة</span><small>${totR} من ${tot}</small></div>`}
-    <div class="mzpg">${P0.map(pp => { const st = stat(pp), full = st.r === st.all, pc = Math.round(100 * st.r / st.all);
-      return `<a class="mzp ${full ? "full" : ""} ${nx && nx.pg === pp.pg ? "cur" : ""}" href="#/l/${n}/mz/${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${esc(pp.gs.map(g => g.t).join(" · "))}</small>
-        <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}</em></a>` }).join("")}</div>`;
+    ${lTools(n)}${mzGrid(n, nx && nx.pg)}`;
   setLast("الدرس " + n + ": الملزمة");
 }
 const MZO = {}; const MZI = {}; /* اللوحات المفتوحة لكل سؤال: k اختيارات، w مساحة الحل، s الحل — وحلّ الطالب بالقلم */
@@ -941,7 +953,7 @@ function mzMount(root) {
 }
 function renderMzPage(n, pg, qid) {
   const L = lessonOf(n), P0 = mzPages(L), ix = P0.findIndex(pp => pp.pg === pg); if (ix < 0) { location.hash = "#/l/" + n + "/mz"; return }
-  const pp = P0[ix]; curLesson = n; setBar("الملزمة ص " + pg, "#/l/" + n + "/mz"); setLast("الدرس " + n + ": الملزمة ص " + pg);
+  const pp = P0[ix]; curLesson = n; setBar("الملزمة ص " + pg, (inClass() || TMODE()) && L.ideas ? "#/l/" + n : "#/l/" + n + "/mz"); setLast("الدرس " + n + ": الملزمة ص " + pg);
   let lastG = null, h = `<div class="mzstrip">${P0.map(q0 => { const full = q0.ids.every(id => mzState(n, id) === "right"); return `<a class="mzs ${q0.pg === pg ? "on" : ""} ${full ? "full" : ""}" href="#/l/${n}/mz/${q0.pg}">ص ${q0.pg}${full ? " ✓" : ""}</a>` }).join("")}</div>
     <h1 class="pt" style="margin-bottom:8px">📗 ص ${pg} — ${esc([...new Set(pp.gs.map(g => g.t.replace(/\s*[①②③④⑤⑥]$/, "")))].join(" · "))}</h1>`;
   pp.ids.forEach(id => { const g = L.mz.g.find(G => G.ids.includes(id)); if (g !== lastG) { lastG = g; if (pp.gs.length > 1 || (g.d && !/^ص /.test(g.d))) h += `<div class="mzgh"><b>${esc(g.t)}</b>${g.d && !/^ص /.test(g.d) ? `<small>${g.d}</small>` : ""}</div>` } h += mzCard(n, id) });
@@ -994,13 +1006,12 @@ function mzHero(n, col) {
     path = `<div class="nxl">طريقك في هذا الدرس</div><div class="nxp">${NM.map((t, i) => `<span class="${i < st ? "ok" : i === st ? "now" : ""}"><i></i>${i + 1} ${t}</span>`).join("")}</div>`;
     if (st > 0 && byPg) go = ns + `<a class="nxalt" href="${(go.match(/href="([^"]+)"/) || [])[1] || "#/l/" + n + "/mz"}">${nxP ? "أو تابع الملزمة: صفحة " + nxP.pg : "أو راجع الملزمة"}</a>`; else go = ns;
   }
-  const pages = byPg ? `<div class="mzh-l">صفحات الملزمة</div><div class="mzh-pg">${P0.map(pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length, full = r === pp.ids.length;
-      return `<a class="mzh-p ${full ? "full" : ""} ${last && last.pg === pp.pg ? "cur" : ""}" style="--f:${Math.round(100 * r / pp.ids.length)}%" href="#/l/${n}/mz/${pp.pg}" data-pg="${pp.pg}"><b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${r}/${pp.ids.length}${w ? ` · <i>${w}✖</i>` : ""}</small></a>` }).join("")}</div>` : "";
+  const pages = byPg ? `<div class="mzh-l">صفحات الملزمة</div>${mzGrid(n, last ? last.pg : nxP && nxP.pg)}` : "";
   setTimeout(() => { lvFill(n); mzHwFill(n) }, 0);
   return `<div class="mzhero" style="--uc:${col}"><div class="mzh-h"><span class="mzh-i">${LICI("m")}</span><span class="mzh-t"><b>ملزمة الدرس ${n}</b><small>${mo.length} سؤالاً · حللت ${mR}</small></span><em class="mzh-pc">${pc}%</em></div>
     <span class="mzh-bar"><i style="width:${pc}%"></i></span>${path}${go}<div id="mzhw"></div>${pages}
     <div class="lvid inhero" id="lvid"></div>
-    <div class="mzh-x">${byPg ? `<a href="#/l/${n}/mz"><img class="mzxi" src="${LIM.m}" alt=""><span>كل صفحات الملزمة</span></a>` : ""}${inClass() && !TMODE() ? `<a href="class.html#sb=${n}"><img class="mzxi" src="${LIM.w}" alt=""><span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
+    <div class="mzh-x">${inClass() && !TMODE() ? `<a href="class.html#sb=${n}"><img class="mzxi" src="${LIM.w}" alt=""><span>شرح الأستاذ في الحصة</span></a>` : ""}${TMODE() && byPg ? `<a href="class.html#/hw/${n}">📌 واجب أو ⚡ اختبار سريع لفصل</a>` : ""}</div></div>`;
 }
 function hwDone(n, pages) { const L = lessonOf(n); if (!L || !L.mz) return [0, 0]; const ids = mzOrder(L).filter(id => pages.includes(+L.mz.q[id].pg)); return [ids.filter(id => mzState(n, id) === "right").length, ids.length] }
 async function mzHwFill(n) {
@@ -1076,7 +1087,7 @@ function renderLesson(n, tab, pg, qid) {
     h = `<div class="lh2 ${cls ? "slim" : ""}" style="--uc:${col}"><div class="lh2t"><h1>${esc(L.t)}</h1><span class="lh2p"><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></span></div>
         ${cls || LK ? "" : nxd ? `<button class="lh2go" onclick="location.hash='#/t/${n}/${nx}/0'">▶ تابع: ${esc(nxd.n)}</button>` : `<span class="lnxd">🌟 أتقنت كل أفكار الدرس</span>`}${L.mz && !GUEST() && !BROWSE() && !lockedL(n) ? `<button class="lprb" onclick="A.mzpr('${n}')">🖨️ اطبع الدرس PDF</button>` : ""}</div>`;
     if (cls) {
-      h += mzHero(n, col) + sec("②", "بعد الملزمة: تدرّب واختبر نفسك") + `<div class="ltl-g">${tTr}${tTs}${tXp}${tBk}</div>`;
+      h += lTools(n) + mzHero(n, col);
       h += `<details class="stdet" ${sel >= 0 ? "open" : ""}><summary><span class="stdi">${LICI("s")}</span><span><b>مراحل الدرس للمراجعة الذاتية</b><small>${stages.length} ${stages.length > 2 ? "مراحل" : "مرحلة"} · تمارين متدرّجة لكل فكرة</small></span><em>▾</em></summary>${stList()}</details>`;
     } else {
       h += `<div class="lvid" id="lvid" style="--uc:${col}"></div>${(setTimeout(() => lvFill(n), 0), "")}`;
@@ -1555,6 +1566,15 @@ window.A = {
   sideToggle() { if (!DESK.matches) { openDrawer(false); return } SIDE_COLLAPSED = !SIDE_COLLAPSED; SIDE_USER = SIDE_COLLAPSED; renderSide() },
   sideUnit(u) { if (DESK.matches && SIDE_COLLAPSED) { SIDE_COLLAPSED = false; SIDE_USER = false; SIDE_OPEN_UNITS = { [u]: true }; renderSide(); return } SIDE_OPEN_UNITS = SIDE_OPEN_UNITS[u] ? {} : { [u]: true }; renderSide() },
   ncl() { nclModal() },
+  mzqt(n, pg) { const L = lessonOf(n); if (!L || !L.mz || lockedL(n)) return; const pp = mzPages(L).find(x => x.pg === pg); if (!pp) return;
+    const mk = () => { const m = [], e = []; pp.ids.forEach(id => { const q = L.mz.q[id]; if (!q) return; const G = pp.gs.find(g => g.ids.includes(id)) || { t: "" }, tag = "الملزمة ص " + pg + " · س" + q.l;
+        if (q.ck && q.ck.keep) return m.push({ id: "mz" + id, q: q.q, o: q.ck.o.map(o => o.t), a: q.ck.o.findIndex(o => o.ok), s: q.s, law: q.law, mk: q.mk, l: n, src: "m", tag });
+        const pre = !/^\\\(/.test(q.q) ? "" : /الأصلية/.test(G.t) ? "أوجد الدالة الأصلية للدالة " : /ثابت/.test(G.t) ? "أوجد الدالة \\(f(x)\\) إذا كان " : /كسور جزئية/.test(G.t) ? "" : "أوجد ";
+        e.push({ id: "mz" + id, q: pre + q.q, s: q.s, law: q.law, mk: q.mk, l: n, src: "m", tag }) });
+      const cu = C.units.find(x => x.u == String(n).split(".")[0]) || { name: "", lessons: [[n, L.t]] };
+      return { m, e, no: String(1000 + Math.floor(Math.random() * 9000)), cfg: { title: "اختبار سريع — الملزمة ص " + pg, lessons: [n] }, cu, date: new Date().toLocaleDateString("ar-QA-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) } };
+    const PR = window.IMTIYAZ_PRINT;
+    window.IMZ_TX({ title: "⚡ اختبار سريع — الملزمة ص " + pg, back: location.hash, make: mk, print: PR ? (X, key) => PR.print(key ? PR._key(X).replace("نموذج الإجابة — للمعلم فقط", "نموذج الإجابة") : PR._sheet(X, "student")) : null }) },
   mzpr(n) { const L = lessonOf(n); if (L) mzPrint([n], "ملزمة الدرس " + n + ": " + L.t) },
   mzpru(u) { const cu = C.units.find(x => x.u == u), U = UNITS[u]; if (!cu || !U) return; mzPrint(cu.lessons.map(([n]) => n).filter(n => U.lessons[n] && U.lessons[n].mz), "ملزمة " + cu.name + ": " + cu.title) },
   lvOpen(n, k) { const x = ((LV || {})[n] || [])[k]; if (!x) return; P.vid["lv|" + n + "|" + k] = (P.vid["lv|" + n + "|" + k] || 0) + 1; saveP();
