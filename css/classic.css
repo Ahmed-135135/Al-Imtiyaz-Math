@@ -2304,3 +2304,29 @@ html body .qcol .qopt.sel:not(.right):not(.wrong){box-shadow:inset 0 0 0 2.5px v
 html body .qcol .qtext{font-weight:600}
 html body .asgq.qcol.ok{border-inline-start-color:#16a34a!important}html body .asgq.qcol.no{border-inline-start-color:#dc2626!important}html body .asgq.qcol.half{border-inline-start-color:#d97706!important}
 @media (prefers-color-scheme:dark){html body .qcol{background:transparent!important}}
+
+/* v328: فيديو لكل سؤال */
+.btn.qvb{background:linear-gradient(135deg,#ef4444,#b91c1c)!important;color:#fff!important;border:0!important;font-weight:800;box-shadow:0 3px 8px rgba(185,28,28,.3)}
+.btn.qve{background:#fff!important;color:#b91c1c!important;border:1.5px dashed #fca5a5!important;padding-inline:8px}
+.qvl{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.qvp{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.qvp b{min-width:48px;font-size:.85rem;color:#6b7280}
+.qvq{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;font-weight:800;font-size:.85rem;text-decoration:none}
+.qvq::before{content:"▶"}
+.qvtg{font-size:.82rem;color:#6b7280;margin:4px 0 10px}.qvtg a{color:#0284c7;font-weight:800}
+.lvinv{margin:8px 0}.lvinv input{width:100%;font:inherit;padding:7px 10px;border:1.5px solid #e5e7eb;border-radius:10px;margin-top:4px}
+.qvmod{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px}
+.qvbox{position:relative;background:#fff;border-radius:20px;max-width:420px;width:100%;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center}
+.qvbox>b{font-size:1.1rem;display:block;margin-bottom:8px}.qvbox p{color:#4b5563;line-height:1.8;margin:0 0 14px}
+.qvbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.qvbtns .btn{min-width:150px}
+.qvx{position:absolute;top:8px;inset-inline-end:10px;border:0;background:none;font-size:1.1rem;cursor:pointer;color:#9ca3af}
+
+/* v329: سطر «تابع» + بطاقة تقريري + واجبات الملزمة في اختباراتي */
+.contbar{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:16px;text-decoration:none;color:inherit;background:linear-gradient(135deg,color-mix(in srgb,var(--uc,#4f46e5) 12%,#fff),#fff);border:2px solid color-mix(in srgb,var(--uc,#4f46e5) 35%,#e5e7eb);box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.contbar .cbi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--uc,#4f46e5);color:#fff;font-size:1rem;flex:none}
+.contbar small{display:block;font-size:.75rem;color:#6b7280;font-weight:700}.contbar b{font-size:.98rem}
+.contbar em{margin-inline-start:auto;font-style:normal;font-weight:900;color:var(--uc,#4f46e5);font-size:1.2rem}
+.gate.gme{border-top-color:#0891b2!important}
+.gate.gme .gmi{font-size:2.6rem;line-height:1;display:block}
+@media (max-width:560px){.gate.gme .gmi{font-size:2rem}}
+.mzhwc{text-decoration:none;color:inherit;display:block}
+.mzhwp{display:flex;align-items:center;gap:10px;margin-top:8px}.mzhwp .ltpb{flex:1;margin:0}.mzhwp small{white-space:nowrap;color:#6b7280;font-weight:700}

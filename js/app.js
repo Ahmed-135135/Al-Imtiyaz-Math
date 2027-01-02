@@ -730,13 +730,23 @@ function lvLoad(force) {
   LVP = (async () => { try { const c = (TMODE() && B.teacherClient && B.teacherClient()) || B.sb; const { data, error } = await c.from("lesson_videos").select("lesson,links"); if (error) throw error; LV = {}; (data || []).forEach(r => { LV[r.lesson] = Array.isArray(r.links) ? r.links : [] }) } catch (e) { LV = LV || {}; LV._err = 1 } LVP = null; return LV })();
   return LVP;
 }
+/* v328: فيديو لكل سؤال في الملزمة (روابط تليجرام) — تُحفظ في نفس جدول فيديوهات الدرس بعنصر {q, u} */
+const QV0 = { "4.3": { n10: "https://t.me/c/3038522806/136" } }; /* روابط مبدئية — ما يضيفه المعلم من المنصة يُضاف إليها */
+function qvOf(n, id) { const x = ((LV || {})[n] || []).find(y => y && y.q === id && y.u); return x ? x.u : (QV0[n] || {})[id] || "" }
+function qvCount(n, ids) { return ids.filter(id => qvOf(n, id)).length }
+function tgInvite() { const x = ((LV || {})._channel || [])[0]; return x && x.u || "" }
+function qvBtn(n, id) { const u = qvOf(n, id), TM = TMODE();
+  return (u ? `<button class="btn sm qvb" onclick="A.qvOpen('${n}','${id}')">🎬 شرح بالفيديو</button>` : "") + (TM ? `<button class="btn sm qve" onclick="A.qvEdit('${n}','${id}')" title="${u ? "تعديل رابط فيديو هذا السؤال" : "أضف رابط فيديو لهذا السؤال"}">🎬 ${u ? "✏️" : "+"}</button>` : "") }
 async function lvFill(n) {
   const el = $("#lvid"); if (!el) return; const V0 = await lvLoad(); const el2 = $("#lvid"); if (!el2 || curLesson !== n) return;
-  const links = (V0[n] || []).filter(x => x && x.u), TM = TMODE();
-  let h = links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb ${lockedL(n) ? "glk" : ""}" onclick="${lockedL(n) ? "A.ncl()" : `A.lvOpen('${n}',${k})`}"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "";
+  const all = (V0[n] || []).filter(x => x && x.u), links = all.filter(x => !x.q), TM = TMODE();
+  const L0 = lessonOf(n), qmap = L0 && L0.mz ? mzPages(L0).map(pp => ({ pg: pp.pg, ids: pp.ids.filter(id => qvOf(n, id)) })).filter(pp => pp.ids.length) : [];
+  let h = (qmap.length ? `<div class="lvh">🎬 أسئلة الملزمة المشروحة بالفيديو</div><div class="qvl">${qmap.map(pp => `<div class="qvp"><b>ص ${pp.pg}</b>${pp.ids.map(id => `<a class="qvq" href="#/l/${n}/mz/${pp.pg}/${id}">س${esc(L0.mz.q[id].l)}</a>`).join("")}</div>`).join("")}</div>
+    <p class="qvtg">📢 الفيديوهات في قناة الأستاذ على تليجرام${tgInvite() ? ` — <a href="${esc(tgInvite())}" target="_blank" rel="noopener">اشترك في القناة</a>` : ""}</p>` : "") + (links.length ? `<div class="lvh">🎬 شرح الدرس بالفيديو</div><div class="lvl">${links.map((x, k) => `<button class="lvb ${lockedL(n) ? "glk" : ""}" onclick="${lockedL(n) ? "A.ncl()" : `A.lvOpen('${n}',${k})`}"><span>▶️</span><b>${esc(x.t || (links.length > 1 ? "الجزء " + (k + 1) : "شاهد شرح الدرس"))}</b><small>${/t\.me|telegram/i.test(x.u) ? "تليجرام" : /youtu/i.test(x.u) ? "يوتيوب" : "رابط"}</small></button>`).join("")}</div>` : "");
   if (TM) h += `<details class="lved"><summary>🎬 فيديوهات الدرس (${links.length}) <span class="lvedit">✏️ ${links.length ? "تعديل" : "إضافة"}</span> <small>· يظهر لك فقط</small></summary>
-      <p class="small">ضع كل رابط في سطر. ويمكنك كتابة عنوان قبله ثم علامة | مثل: <b dir="ltr">الحصة الأولى | https://t.me/c/123/45</b></p>
-      <textarea id="lvta" dir="ltr" rows="4" placeholder="https://t.me/...">${esc(links.map(x => (x.t ? x.t + " | " : "") + x.u).join("\n"))}</textarea>
+      <p class="small">ضع كل رابط في سطر. ويمكنك كتابة عنوان قبله ثم علامة | مثل: <b dir="ltr">الحصة الأولى | https://t.me/c/123/45</b><br><b>لفيديو سؤال من الملزمة</b> اكتب رقم السؤال (ورقم الصفحة إن تكرر الرقم): <b dir="ltr">س8 | https://t.me/c/123/136</b> أو <b dir="ltr">ص29 س8 | https://t.me/c/123/136</b></p>
+      <textarea id="lvta" dir="ltr" rows="5" placeholder="https://t.me/...">${esc(all.map(x => (x.q && L0 && L0.mz.q[x.q] ? "ص" + L0.mz.q[x.q].pg + " س" + L0.mz.q[x.q].l + " | " : x.t ? x.t + " | " : "") + x.u).join("\n"))}</textarea>
+      <div class="lvinv"><label>📢 رابط دعوة القناة (يظهر للطلاب ليشتركوا): <input id="lvinv" dir="ltr" placeholder="https://t.me/+..." value="${esc(tgInvite())}"></label></div>
       <div class="lvact"><button class="btn primary" onclick="A.lvSave('${n}')">💾 احفظ للطلاب</button>${V0._err ? `<small class="lverr">تعذّر تحميل الروابط — هل نُفّذ ملف SQL الخاص بهذا التحديث؟</small>` : ""}</div></details>`;
   el2.innerHTML = h; el2.hidden = !h;
 }
@@ -766,19 +776,23 @@ function mzHomeCard() { if (TMODE() || !inClass()) return ""; const ml = myMzLes
 async function mzHomeFill() { if (TMODE() || !inClass()) return; const d = await mycFetch(); const el = $("#mzhomeS"); if (!el) return;
   const open = ((d && d.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).filter(x => { const [r, t] = hwDone(x.lesson, x.pages); return !(t && r >= t) });
   if (open.length) { el.textContent = "📌 " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات"); el.parentNode.classList.add("hashw"); el.parentNode.insertAdjacentHTML("beforeend", `<i class="gbadge">${open.length}</i>`) } }
+/* v329: سطر «تابع من حيث توقفت» في الرئيسية — آخر سؤال في الملزمة لطالب الفصل، وإلا آخر ما فتحه */
+function contBar() {
+  const ml = inClass() && myMzLesson(), last = ml && P.mzl[ml], L = ml && lessonOf(ml), lq = last && L && L.mz && L.mz.q[last.id];
+  if (lq) return `<a class="contbar" href="#/l/${ml}/mz/${last.pg}/${last.id}" style="--uc:${UCV(ml.split(".")[0])}"><span class="cbi">▶</span><span><small>تابع من حيث توقفت</small><b>الدرس ${ml} · صفحة ${last.pg} · سؤال ${esc(lq.l)}</b></span><em>‹</em></a>`;
+  const hc = homeContinue(); return hc ? `<a class="contbar" href="${hc.h}"><span class="cbi">▶</span><span><small>تابع من حيث توقفت</small><b>${esc(hc.label)}</b></span><em>‹</em></a>` : "" }
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
-  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls && !TM ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
+  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (sa ? 1 : 0) + 1 + (TM ? 0 : 1), ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   view().innerHTML = teacherBanner() + guestBanner() + browseBanner() + fullBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
       <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])} 👋</b></div>
       ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
-    <div id="mission">${missionHtml(null, [])}</div>
-    <div class="gates g${ng}" id="gates">${mzHomeCard()}
-      ${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
-      <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>كل الدروس والاختبارات السابقة</small>" })()}</span><i class="gch">‹</i></a>
+    <div id="mission">${missionHtml(null, [])}</div>${TM ? "" : contBar()}
+    <div class="gates g${ng}" id="gates">
+      <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>دروسي وملزمتي</b><small>${cls && !TM ? "الدروس والملزمة والاختبارات السابقة" : "كل الدروس والاختبارات السابقة"}</small></span><i class="gch">‹</i></a>${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}${TM ? "" : `<a class="gate gme" href="#/me"><span class="gmi">📊</span><b>تقريري</b><small>تقدّمك ودفتر أخطائك</small></a>`}
     </div>${TM || cls ? "" : contactHtml()}${TM ? "" : installOnce()}`;
-  if (ok) homeLive(); if (cls) mzHomeFill();
+  if (ok) homeLive();
 }
 /* أولوية «مهمتك الآن»: حصة الآن ← مطلوب من الأستاذ ← تابع من حيث توقفت ← ابدأ */
 function missionHtml(c, todo) {
@@ -890,7 +904,7 @@ function mzGrid(n, curPg) {
   const stat = pp => { const r = pp.ids.filter(id => mzState(n, id) === "right").length, w = pp.ids.filter(id => mzState(n, id) === "wrong").length; return { r, w, all: pp.ids.length } };
   return `<div class="mzpg">${P0.map(pp => { const st = stat(pp), full = st.r === st.all, pc = Math.round(100 * st.r / st.all), hw = pp.gs.some(g => /الواجب|H\.W/i.test(g.t));
     return `<div class="mzp ${full ? "full" : ""} ${hw ? "hw" : ""} ${curPg === pp.pg ? "cur" : ""}"><a class="mzpa" href="#/l/${n}/mz/${pp.pg}">${hw ? `<span class="mzhw">📌 واجب</span>` : ""}<b>ص ${pp.pg}${full ? " ✓" : ""}</b><small>${esc(pp.gs.map(g => g.t.replace(/^الواجب H\.W:\s*/, "")).join(" · "))}</small>
-      <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}</em></a>${qOK ? `<button class="mzqt" onclick="A.mzqt('${n}',${pp.pg})" title="اختبار سريع على أسئلة هذه الصفحة">⚡ اختبار سريع</button>` : ""}</div>` }).join("")}</div>`;
+      <span class="mzbar"><i style="width:${pc}%"></i></span><em>${st.r} من ${st.all}${st.w ? ` · <span class="mzw">${st.w} خطأ</span>` : ""}${qvCount(n, pp.ids) ? ` · 🎬 ${qvCount(n, pp.ids)}` : ""}</em></a>${qOK ? `<button class="mzqt" onclick="A.mzqt('${n}',${pp.pg})" title="اختبار سريع على أسئلة هذه الصفحة">⚡ اختبار سريع</button>` : ""}</div>` }).join("")}</div>`;
 }
 function lTools(n) {
   const L = lessonOf(n), u = +String(n).split(".")[0], XQ = (examsOf(u) || []).filter(q => q.l === n), lt = quizBest(n + "|T");
@@ -924,7 +938,7 @@ function mzCard(n, id) {
   const L = lessonOf(n), q = L.mz.q[id], key = n + "|m|" + id, a = P.att[key] || {}, st = mzState(n, id), o = MZO[id] || {}, any = o.k || o.w || o.s, vid = videoFor(n, "mz", id);
   return `<div class="card mzq ${st}" id="mzq-${id}"><div class="mzqh"><span class="lnum">${esc(q.l)}</span>${st === "right" ? `<span class="mzst ok">✔ صحيح</span>` : st === "wrong" ? `<span class="mzst no">✖ أعد حلّه</span>` : ""}</div>
     <div class="qtext">${o.w && PARTS(q) ? PARTS(q).stem : q.q}</div>
-    <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}${TBX[n] && TBX[n].ids.has(id) ? tbxBtn(n, id) : ""}</div>
+    <div class="mzact">${q.ck ? `<button class="btn sm ${o.k ? "on" : ""}" onclick="A.mzt('${n}','${id}','k')">🎯 الاختيارات</button>` : ""}<button class="btn sm ${o.w ? "on" : ""}" onclick="A.mzt('${n}','${id}','w')">✍️ مساحة الحل</button><button class="btn sm ${o.s ? "on" : ""}" onclick="A.mzt('${n}','${id}','s')">📘 الحل</button>${vid ? `<button class="btn sm" onclick="A.mzv('${n}','${id}')">▶️ شرح</button>` : ""}${qvBtn(n, id)}${TBX[n] && TBX[n].ids.has(id) ? tbxBtn(n, id) : ""}</div>
     ${o.k && q.ck ? `<div class="mzck"><b>اختر الناتج الذي وصلت إليه:</b><div class="ckops">${q.ck.o.map((x, k) => `<button class="ckop ${a.ck != null ? (x.ok ? "ok" : a.ck === k ? "bad" : "") : ""}" onclick="A.mzk('${n}','${id}',${k})" dir="ltr">\\(${x.t}\\)</button>`).join("")}</div>${a.ck != null ? ckMsg(q, a.ck) : ""}</div>` : ""}
     ${o.w ? (PARTS(q) ? partsHtml(PARTS(q), "mz|" + n + "|" + id) : `<div class="ltink mzw"><div class="ltitb" data-z="${id}"></div><div class="ltipad" data-z="${id}"></div></div>`) : ""}
     ${o.s ? `<div class="mzsol">${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}<div class="selfrow"><span>قارن بصدق:</span><button class="btn yes ${a.r === 1 ? "on" : ""}" onclick="A.mzr('${n}','${id}',1)">✔ حلّي صحيح</button><button class="btn no ${a.r === 0 ? "on" : ""}" onclick="A.mzr('${n}','${id}',0)">✖ أخطأت</button></div></div>` : ""}
@@ -963,6 +977,7 @@ function renderMzPage(n, pg, qid) {
   const pv = P0[ix - 1], nx = P0[ix + 1];
   h += `<div class="mznav">${pv ? `<a class="btn" href="#/l/${n}/mz/${pv.pg}">‹ ص ${pv.pg}</a>` : "<span></span>"}<a class="btn" href="#/l/${n}/mz">كل الصفحات</a>${nx ? `<a class="btn primary" href="#/l/${n}/mz/${nx.pg}">ص ${nx.pg} ›</a>` : "<span></span>"}</div>`;
   view().innerHTML = h; math(view()); mzMount(view()); window.scrollTo(0, 0); tbxLoad(n);
+  if (!LV) lvLoad().then(() => { if (curLesson !== n || !/\/mz\//.test(location.hash)) return; pp.ids.forEach(id => { if (qvOf(n, id) && !(QV0[n] || {})[id] || TMODE()) mzRefresh(n, id) }) });
   { const on = view().querySelector(".mzs.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }) }
   if (qid && L.mz.q[qid]) { mzLast(n, pg, qid); setTimeout(() => { const el = document.getElementById("mzq-" + qid); if (!el) return; const bh = (document.querySelector(".bar") || {}).offsetHeight || 0; window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - bh - 10, behavior: "smooth" }); el.classList.add("mzflash"); setTimeout(() => el.classList.remove("mzflash"), 2200) }, 120) }
 }
@@ -1590,11 +1605,34 @@ window.A = {
     window.IMZ_TX({ title: "⚡ اختبار سريع — الملزمة ص " + pg, back: location.hash, make: mk, print: PR ? (X, key) => PR.print(key ? PR._key(X).replace("نموذج الإجابة — للمعلم فقط", "نموذج الإجابة") : PR._sheet(X, "student")) : null }) },
   mzpr(n) { const L = lessonOf(n); if (L) mzPrint([n], "ملزمة الدرس " + n + ": " + L.t) },
   mzpru(u) { const cu = C.units.find(x => x.u == u), U = UNITS[u]; if (!cu || !U) return; mzPrint(cu.lessons.map(([n]) => n).filter(n => U.lessons[n] && U.lessons[n].mz), "ملزمة " + cu.name + ": " + cu.title) },
+  qvOpen(n, id) { const u = qvOf(n, id); if (!u) return; if (lockedL(n)) return A.ncl(); const L = lessonOf(n), q = L && L.mz && L.mz.q[id];
+    P.vid["qv|" + n + "|" + id] = (P.vid["qv|" + n + "|" + id] || 0) + 1; saveP();
+    const yt = /youtu/i.test(u) ? ytId(u) : ""; if (yt) return openVideo(yt, "شرح س" + (q ? q.l : "") + " — الدرس " + n, "qv|" + n);
+    const go = () => { const w = window.open(u, "_blank", "noopener"); if (!w) location.href = u };
+    let seen = false; try { seen = localStorage.getItem("imz_tg_ok") === "1" } catch (e) {}
+    if (seen) return go();
+    const inv = tgInvite(), m = document.createElement("div"); m.className = "qvmod"; m.innerHTML = `<div class="qvbox"><b>🎬 الفيديو في قناة الأستاذ على تليجرام</b><p>سيُفتح الفيديو في تطبيق تليجرام على هذا السؤال مباشرة. القناة خاصة، فيجب أن تكون <b>مشتركاً فيها</b> لترى الفيديو.</p>
+      <div class="qvbtns">${inv ? `<a class="btn" href="${esc(inv)}" target="_blank" rel="noopener">📢 اشترك في القناة</a>` : ""}<button class="btn primary" id="qvgo">▶️ شاهد الفيديو</button></div><button class="qvx" aria-label="إغلاق">✕</button></div>`;
+    document.body.appendChild(m); const close = () => m.remove(); m.querySelector(".qvx").onclick = close; m.onclick = e => { if (e.target === m) close() };
+    m.querySelector("#qvgo").onclick = () => { try { localStorage.setItem("imz_tg_ok", "1") } catch (e) {} close(); go() } },
+  async qvEdit(n, id) { const c = B.teacherClient && B.teacherClient(); if (!c) return toast("سجّل دخولك كمعلم أولاً"); const L = lessonOf(n), q = L.mz.q[id], cur = qvOf(n, id);
+    const v = window.prompt("رابط فيديو س" + q.l + " (ص " + q.pg + ") — الصقه هنا، أو امسحه لحذف الفيديو:", cur); if (v == null) return; const u = v.trim();
+    if (u && !/^https?:\/\/\S+$/i.test(u)) return toast("رابط غير صحيح"); await lvLoad(true);
+    const links = ((LV || {})[n] || []).filter(x => x && x.u && x.q !== id); if (u) links.push({ q: id, u });
+    const { error } = await c.from("lesson_videos").upsert({ lesson: n, links, updated_at: new Date().toISOString() });
+    if (error) return toast("تعذّر الحفظ"); if (!u && (QV0[n] || {})[id]) delete QV0[n][id]; await lvLoad(true); mzRefresh(n, id); toast(u ? "حُفظ فيديو السؤال ✓ يراه الطلاب الآن" : "حُذف فيديو السؤال") },
   lvOpen(n, k) { const x = ((LV || {})[n] || [])[k]; if (!x) return; P.vid["lv|" + n + "|" + k] = (P.vid["lv|" + n + "|" + k] || 0) + 1; saveP();
     const id = /youtu/i.test(x.u) ? ytId(x.u) : ""; if (id) openVideo(id, x.t || "شرح الدرس " + n, "lv|" + n); else window.open(x.u, "_blank", "noopener") },
   async lvSave(n) { const ta = $("#lvta"); if (!ta) return; const c = B.teacherClient && B.teacherClient(); if (!c) return toast("سجّل دخولك كمعلم أولاً");
-    const links = []; for (const line of ta.value.split(/\n+/)) { const t = line.trim(); if (!t) continue; const m = t.split("|"); const u = m.pop().trim(), title = m.join("|").trim();
-      if (!/^https?:\/\/\S+$/i.test(u)) return toast("رابط غير صحيح: " + u.slice(0, 40)); links.push(title ? { t: title, u } : { u }) }
+    const L0 = lessonOf(n), links = []; for (const line of ta.value.split(/\n+/)) { const t = line.trim(); if (!t) continue; const m = t.split("|"); const u = m.pop().trim(), title = m.join("|").trim();
+      if (!/^https?:\/\/\S+$/i.test(u)) return toast("رابط غير صحيح: " + u.slice(0, 40));
+      const qm = title.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).match(/^(?:ص\s*(\d+)\s*)?س\s*(\d+)$/);
+      if (qm && L0 && L0.mz) { const ids = Object.keys(L0.mz.q).filter(id => !L0.mz.q[id].hid && String(L0.mz.q[id].l) === qm[2] && (!qm[1] || String(L0.mz.q[id].pg) === qm[1]));
+        if (!ids.length) return toast("لا يوجد في ملزمة الدرس " + n + " سؤال بهذا الرقم: " + title); if (ids.length > 1) return toast("الرقم " + title + " مكرر في الملزمة — اكتب الصفحة معه مثل: ص29 س8");
+        links.push({ q: ids[0], u }); continue }
+      links.push(title ? { t: title, u } : { u }) }
+    const inv = ($("#lvinv") || {}).value; if (inv != null && inv.trim() !== tgInvite()) { const iv = inv.trim(); if (iv && !/^https?:\/\/\S+$/i.test(iv)) return toast("رابط الدعوة غير صحيح");
+      await c.from("lesson_videos").upsert({ lesson: "_channel", links: iv ? [{ u: iv }] : [], updated_at: new Date().toISOString() }) }
     const { error } = await c.from("lesson_videos").upsert({ lesson: n, links, updated_at: new Date().toISOString() });
     if (error) return toast("تعذّر الحفظ — نفّذ ملف SQL الخاص بهذا التحديث أولاً"); await lvLoad(true); lvFill(n); toast(links.length ? "حُفظت روابط الفيديو ✓ يراها الطلاب الآن" : "حُذفت روابط الفيديو") },
   psol(b) { const c = b.closest(".pcell"), el = c && c.querySelector(".psol"); if (!el) return; el.hidden = !el.hidden; b.classList.toggle("on", !el.hidden);
@@ -2270,7 +2308,12 @@ async function renderAsgList() {
   curLesson = null; setBar("اختباراتي وواجباتي", ASG_FROM);
   if (!asgOK()) { location.hash = "#/"; return }
   view().innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
-  const L = await asgFetch(true);
+  const [L, dC] = await Promise.all([asgFetch(true), inClass() ? mycFetch().catch(() => null) : null]);
+  /* v329: واجبات الملزمة (صفحات يحددها الأستاذ) تظهر هنا أيضاً */
+  const MH = ((dC && dC.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).map(x => { const [r, t] = hwDone(x.lesson, x.pages); return Object.assign({ r, t, ok: t && r >= t, pg: x.pages.slice().sort((a, b) => a - b) }, x) });
+  const mhOpen = MH.filter(x => !x.ok), mhDone = MH.filter(x => x.ok);
+  const mhCard = x => `<a class="card asgi mzhwc" href="#/l/${x.lesson}/mz/${x.pg[0]}"><div class="asgh"><span class="chip">📒 واجب الملزمة</span><b>الدرس ${esc(x.lesson)} — ${x.pg.length > 1 ? "الصفحات" : "صفحة"} ${x.pg.join("، ")}</b></div>${x.note ? `<p class="small">${esc(x.note)}</p>` : ""}<div class="mzhwp"><span class="ltpb"><i style="width:${x.t ? Math.round(100 * x.r / x.t) : 0}%"></i></span><small>حللت ${x.r} من ${x.t}</small><em class="btn sm primary">${x.r ? "أكمل" : "ابدأ"} ‹</em></div></a>`;
+  const mhRow = x => `<a class="ar-row" href="#/l/${x.lesson}/mz/${x.pg[0]}"><span class="ar-d">${(() => { try { const d0 = x.created_at || x.at; return d0 ? new Date(d0).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" }) : "" } catch (e) { return "" } })()}</span><span class="ar-t">📒 <span class="ar-n">واجب الملزمة ص ${x.pg.join("، ")}</span><span class="ar-c">${esc(x.lesson)}</span></span><span class="ar-r g">✓ أنجزته</span><span class="ar-a">الصفحة ‹</span></a>`;
   const K = { open: ["🟢 متاح الآن", "ابدأ"], doing: ["⏳ بدأته ولم تسلّمه", "أكمل"], late: ["⏰ انتهى الموعد — تستطيع التسليم متأخراً", "ابدأ"], retake: ["🔁 سمح لك الأستاذ بإعادته", "أعد الاختبار"], sent: ["✅ سلّمته — النتيجة بعد الموعد", ""], result: ["📊 النتيجة متاحة", "اعرض النتيجة"], missed: ["❌ فاتك هذا الاختبار", ""] };
   const card = a => { const st = asgState(a), hw = a.kind !== "test", lastS = (a.subs || []).filter(x => x.submitted_at).slice(-1)[0], k = st === "sent" && hw ? (lastS && lastS.pending ? [asgMc(a, lastS) ? `☑️ درجة الاختيارات: <b>${asgMc(a, lastS)}</b> — ✍️ الدرجة الكاملة بعد تصحيح المقالي` : "✍️ سلّمته — ينتظر تصحيح الأستاذ", ""] : lastS && lastS.score != null ? ["✅ صُحّح واجبك — الحل يظهر بعد الموعد", ""] : K[st]) : K[st], subs = a.subs || [], sc = subs.filter(x => x.score != null).map(x => x.score + "%").join(" ثم ") + (subs.some(x => x.pending && x.submitted_at) && st === "result" ? " ⏳ المقالي قيد التصحيح" : "");
     return `<div class="card asgi s-${st}"><div class="asgh"><span class="chip">${a.kind === "test" ? "📝 اختبار" : "📚 واجب"}</span><b>${esc(a.title)}</b></div>
@@ -2293,10 +2336,10 @@ async function renderAsgList() {
   const tab = ASG.tab || "all", flt = a => tab === "all" || (tab === "t" && a.kind === "test") || (tab === "h" && a.kind !== "test") || (tab === "m" && asgState(a) === "missed");
   const rs = rest.filter(flt);
   const box = (c, n, t) => `<div class="ar-s" style="--c:${c}"><b>${n}</b><small>${t}</small></div>`;
-  view().innerHTML = `<div class="ar-sum">${box("#ea580c", now.length, "📝 مطلوب الآن")}${box("#15803d", done.length, "✅ أنجزت")}${box("#4f46e5", avg == null ? "—" : avg + "%", "📊 متوسطك")}${box("#b91c1c", missedN, "❌ فاتك")}</div>
-    ${now.length ? `<h3 class="sec">🔥 المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="ar-none">✓ لا يوجد مطلوب الآن</div>`}
-    ${rest.length ? `<h3 class="sec">📚 السابقة</h3><div class="ar-tabs">${[["all", "الكل"], ["t", "الاختبارات"], ["h", "الواجبات"], ["m", "فاتني"]].map(([k, t]) => `<button class="${tab === k ? "on" : ""}" onclick="A.asgTab('${k}')">${t}</button>`).join("")}</div>
-      <div class="ar-list">${rs.length ? rs.map(row).join("") : `<p class="empty">لا يوجد شيء هنا</p>`}</div>` : ""}`;
+  view().innerHTML = `<div class="ar-sum">${box("#ea580c", now.length + mhOpen.length, "📝 مطلوب الآن")}${box("#15803d", done.length + mhDone.length, "✅ أنجزت")}${box("#4f46e5", avg == null ? "—" : avg + "%", "📊 متوسطك")}${box("#b91c1c", missedN, "❌ فاتك")}</div>
+    ${now.length + mhOpen.length ? `<h3 class="sec">🔥 المطلوب الآن</h3>${now.map(card).join("")}${mhOpen.map(mhCard).join("")}` : `<div class="ar-none">✓ لا يوجد مطلوب الآن</div>`}
+    ${rest.length + mhDone.length ? `<h3 class="sec">📚 السابقة</h3><div class="ar-tabs">${[["all", "الكل"], ["t", "الاختبارات"], ["h", "الواجبات"], ["m", "فاتني"]].map(([k, t]) => `<button class="${tab === k ? "on" : ""}" onclick="A.asgTab('${k}')">${t}</button>`).join("")}</div>
+      <div class="ar-list">${rs.length + (tab === "all" || tab === "h" ? mhDone.length : 0) ? rs.map(row).join("") + (tab === "all" || tab === "h" ? mhDone.map(mhRow).join("") : "") : `<p class="empty">لا يوجد شيء هنا</p>`}</div>` : ""}`;
 }
 /* اختيار الأسئلة: من الأسئلة المحجوزة لدروس الاختبار، بترتيب ثابت لكل طالب */
 function asgRng(seed) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
