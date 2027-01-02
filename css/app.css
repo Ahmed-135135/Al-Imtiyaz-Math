@@ -2552,3 +2552,46 @@ body.nocopy .view,body.nocopy #view{-webkit-user-select:none;user-select:none;-w
 @media (prefers-color-scheme:dark){.pu{background:var(--card)!important}.pu-ctr{background:transparent}.pu-q,.pu-sum{color:#ddd}}
 /* v322: بعد إزالة بطاقة الحصة — بطاقة «اختباراتي» وحدها بعرض كامل */
 .sttiles:not(:has(.sttile:nth-child(2))){grid-template-columns:1fr!important}
+
+/* v323: رئيسية الطالب — ترحيب رفيع + ثلاث بطاقات متساوية (ملزمتي · اختباراتي · الوحدات) */
+.hw{padding:6px 12px!important;gap:10px!important;margin-bottom:10px!important;border-radius:14px!important}
+.hw .hav .av{width:36px!important;height:36px!important;font-size:1.15rem!important}
+.hwt b{font-size:1rem!important}
+.hwp{display:flex!important;align-items:center;gap:8px;min-width:0!important}
+.hwp small{display:inline!important}.hwp b{font-size:1rem!important}.hwp .ltp{width:70px;margin:0!important}
+.gates.g3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.gates.g3 .gate{min-height:150px!important;grid-column:auto!important;flex-direction:column!important;justify-content:center!important;text-align:center!important;padding:14px 8px!important}
+.gates.g3 .gate span{flex:none!important}.gates.g3 .gst .gch{display:none}
+.gate.gmz{--gc:#6d28d9;border-top-color:#6d28d9!important}
+.gate.gmz img{width:56px;height:56px;object-fit:contain}
+.gate.gmz.hashw{background:#fffbeb!important}.gate.gmz.hashw small{color:#b45309!important;font-weight:800}
+@media (max-width:560px){
+  .gates.g3{gap:8px!important}
+  .gates.g3 .gate{min-height:118px!important;padding:10px 4px!important;border-radius:16px!important}
+  .gates.g3 .gate img{width:42px!important;height:42px!important}
+  .gates.g3 .gate b{font-size:.86rem!important;line-height:1.35}
+  .gates.g3 .gate small{font-size:.68rem!important;line-height:1.35}
+  .hwp .ltp{width:48px}
+}
+
+/* v324: اختباراتي وواجباتي — ملخّص وأسطر مختصرة */
+.ar-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+.ar-s{background:var(--card,#fff);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.05);border-top:4px solid var(--c)}
+.ar-s b{display:block;font-size:1.4rem;color:var(--c);font-weight:900;line-height:1.25}.ar-s small{font-size:.76rem;color:#6b7280;font-weight:700}
+.ar-none{background:#f0fdf4;color:#15803d;border:1.5px dashed #86efac;border-radius:14px;padding:12px;text-align:center;font-weight:800;margin:0 0 14px}
+.ar-tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.ar-tabs button{padding:5px 14px;border-radius:999px;background:var(--card,#fff);border:1.5px solid #e5e7eb;font:inherit;font-size:.82rem;font-weight:700;color:#4b5563;cursor:pointer}
+.ar-tabs button.on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.ar-list{background:var(--card,#fff);border-radius:16px;box-shadow:0 3px 10px rgba(0,0,0,.05);overflow:hidden}
+.ar-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}
+.ar-row:last-child{border-bottom:0}.ar-row:hover{background:rgba(79,70,229,.04)}
+.ar-d{width:70px;font-size:.78rem;color:#6b7280;font-weight:700;flex:none}
+.ar-t{flex:1;min-width:0;font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:6px;overflow:hidden}
+.ar-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-c{font-size:.72rem;background:#eef2ff;color:#4338ca;border-radius:999px;padding:1px 8px;font-weight:800;white-space:nowrap;flex:none}
+.ar-r{min-width:66px;text-align:center;border-radius:999px;padding:3px 10px;font-weight:900;font-size:.84rem;flex:none;white-space:nowrap}
+.ar-r.g{background:#dcfce7;color:#15803d}.ar-r.y{background:#fef9c3;color:#a16207}.ar-r.red{background:#fee2e2;color:#b91c1c}.ar-r.b{background:#e0f2fe;color:#0369a1}.ar-r.w{background:#f3f4f6;color:#6b7280}
+.ar-a{flex:none;color:#9ca3af;font-weight:800;width:74px;text-align:left;font-size:.78rem}
+.ar-a.tr{color:#4f46e5;background:#fff;border:1.5px solid #c7d2fe;border-radius:10px;padding:4px 6px;text-align:center;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+@media (max-width:520px){.ar-sum{grid-template-columns:repeat(2,1fr)}.ar-d{width:46px;font-size:.72rem;line-height:1.3}.ar-a{width:60px}.ar-t{font-size:.86rem}.ar-r{min-width:54px;padding:3px 7px;font-size:.78rem}.ar-row{gap:6px;padding:10px}}
+.ar-sum ~ .asgi{border:2px solid #fb923c!important;border-inline-start-width:2px!important;background:linear-gradient(135deg,#fff7ed,#fff)!important}

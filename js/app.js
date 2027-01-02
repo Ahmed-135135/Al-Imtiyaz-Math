@@ -762,21 +762,21 @@ async function renderMyMz() {
   view().innerHTML = h; setLast("ملزمتي");
 }
 function mzHomeCard() { if (TMODE() || !inClass()) return ""; const ml = myMzLesson(), last = ml && P.mzl[ml];
-  return `<a class="mzhome" href="#/mzh"><span class="mzh-i">${LICI("m")}</span><span class="mzh-t"><b>📒 ملزمتي</b><small id="mzhomeS">${last ? "آخر ما حللته: الدرس " + ml + " · صفحة " + last.pg : "واجبات الملزمة وتقدّمك في كل درس"}</small></span><em>‹</em></a>` }
+  return `<a class="gate gmz" href="#/mzh">${LICI("m")}<b>ملزمتي</b><small id="mzhomeS">${last ? "آخر صفحة: " + ml + " · ص " + last.pg : "تقدّمك في كل درس"}</small></a>` }
 async function mzHomeFill() { if (TMODE() || !inClass()) return; const d = await mycFetch(); const el = $("#mzhomeS"); if (!el) return;
   const open = ((d && d.hw) || []).filter(x => lessonOf(x.lesson) && (x.pages || []).length).filter(x => { const [r, t] = hwDone(x.lesson, x.pages); return !(t && r >= t) });
-  if (open.length) { el.textContent = "📌 لديك " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات") + " في الملزمة"; el.parentNode.parentNode.classList.add("hashw") } }
+  if (open.length) { el.textContent = "📌 " + (open.length === 1 ? "واجب واحد" : open.length === 2 ? "واجبان" : open.length + " واجبات"); el.parentNode.classList.add("hashw"); el.parentNode.insertAdjacentHTML("beforeend", `<i class="gbadge">${open.length}</i>`) } }
 function renderHome() {
   curLesson = null; setBar(C.appName, "");
-  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
+  const TM = TMODE(), ok = asgOK(), cls = inClass(), sa = showAsg(), ng = (cls && !TM ? 1 : 0) + (sa ? 1 : 0) + 1, ls = []; for (const U of Object.values(UNITS)) ls.push(...Object.keys(U.lessons));
   const pct = ls.length ? Math.round(ls.reduce((a, n) => a + lessonPct(n), 0) / ls.length) : 0;
   view().innerHTML = teacherBanner() + guestBanner() + browseBanner() + fullBanner() + `<div class="hw"><button class="hav" onclick="A.avatar()" title="غيّر صورتك الرمزية">${avatarHtml("md")}</button>
-      <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])}</b><small>${esc(C.grade)}</small></div>
+      <div class="hwt"><b>مرحباً ${esc(TM ? B.student.name : B.student.name.split(" ")[0])} 👋</b></div>
       ${TM ? "" : `<div class="hwp"><small>تقدّمك</small><b>${pct}%</b><span class="ltp"><i style="width:${pct}%"></i></span></div>`}</div>
-    <div id="mission">${missionHtml(null, [])}</div>${mzHomeCard()}
-    <div class="gates g${ng}" id="gates">
+    <div id="mission">${missionHtml(null, [])}</div>
+    <div class="gates g${ng}" id="gates">${mzHomeCard()}
       ${sa ? `<a class="gate gasg" href="#/as" id="gasg"><img src="icons/u/fin.webp" alt=""><b>اختباراتي وواجباتي</b><small id="gasgS">…</small></a>` : ""}
-      <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>الدروس والاختبارات السابقة وتقريري</small>" })()}</span><i class="gch">‹</i></a>
+      <a class="gate gst" href="#/st"><img src="icons/m/finals.webp" alt=""><span><b>الوحدات والدروس</b>${(() => { const hc = TM ? null : homeContinue(); return hc ? `<small class="gcont" onclick="event.preventDefault();event.stopPropagation();location.hash='${hc.h}'">▶ تابع: ${esc(hc.label)}</small>` : "<small>كل الدروس والاختبارات السابقة</small>" })()}</span><i class="gch">‹</i></a>
     </div>${TM || cls ? "" : contactHtml()}${TM ? "" : installOnce()}`;
   if (ok) homeLive(); if (cls) mzHomeFill();
 }
@@ -1486,6 +1486,16 @@ let RULE_OPEN = false;
 function themeNow() { try { const t = localStorage.getItem("imz-theme"); return t === "classic" || t === "new" || t === "pastel" ? t : "imz" } catch (e) { return "imz" } }
 window.A = {
   /* بدء الاختبار/الواجب بضغطة: الواجب مباشرة، والاختبار المؤقَّت بنافذة تأكيد صغيرة */
+  asgTab(k) { ASG.tab = k; renderAsgList() },
+  asgPrac(id) { /* v324: تدريب على اختبار فاتك — نفس الأسئلة بلا درجة تُحسب */
+    const a = (ASG.lastL || []).find(x => x.id === id); if (!a) return;
+    const qids = a.qids && a.qids.length ? a.qids : asgPick(a, 1);
+    const mk = () => { const m = [], e = []; qids.forEach((qid, i) => { const it = asgItem(qid); if (!it) return; const n = String(qid).split("|")[0];
+        if (it.essay) e.push({ id: "ap" + i, q: it.q, s: it.s, l: n, src: "x", tag: "" });
+        else if (it.o) m.push({ id: "ap" + i, q: it.q, o: it.o.map(o => typeof o === "string" ? o : o.t), a: typeof it.a === "number" ? it.a : it.o.findIndex(o => o.ok), s: it.s, l: n, src: "x", tag: "" }) });
+      const ls = a.lessons || [], n0 = ls[0] || "4.1", cu = C.units.find(x => x.u == String(n0).split(".")[0]) || { name: "", lessons: [] };
+      return { m, e, no: String(1000 + Math.floor(Math.random() * 9000)), cfg: { title: "تدريب: " + a.title, lessons: ls }, cu, date: new Date().toLocaleDateString("ar-QA-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) } };
+    window.IMZ_TX({ title: "🔁 تدريب: " + a.title, back: "#/as", make: mk }) },
   asgGo(id) {
     const a = (ASG.lastL || []).find(x => x.id === id); const go = () => { try { sessionStorage.setItem("imz_asg_go", id) } catch (e) {} location.hash = "#/as/" + id };
     if (!a) { location.hash = "#/as/" + id; return }
@@ -2266,9 +2276,25 @@ async function renderAsgList() {
       <div class="asgs">${k[0]}${sc ? ` — <b>${sc}</b>` : ""}</div>${["open", "late", "retake"].includes(st) ? `<div class="small asgnote">${a.kind === "test" ? "📊 النتيجة والحل بعد انتهاء الموعد" : "📊 الدرجة بعد التصحيح، والحل بعد الموعد"}</div>` : ""}${k[1] ? `<button class="btn ${st === "result" ? "" : "primary"}" onclick="A.asgGo('${a.id}')">${k[1]}</button>` : ""}</div>` };
   ASG.lastL = L;
   const now = L.filter(a => ["open", "doing", "late", "retake"].includes(asgState(a))), rest = L.filter(a => !now.includes(a));
-  view().innerHTML = `<h1 class="pt">📝 اختباراتي وواجباتي</h1><p class="sub">ما يرسله لك الأستاذ. لكل اختبار محاولة واحدة ونتيجته بعد انتهاء الموعد، ودرجة الواجب تظهر بعد تصحيحه.</p>
-    ${now.length ? `<h3 class="sec">المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="card"><p class="empty">لا يوجد مطلوب الآن ✓</p></div>`}
-    ${rest.length ? `<h3 class="sec">السابقة</h3>${rest.map(card).join("")}` : ""}`;
+  /* v324: ملخّص + المطلوب الآن + السابقة أسطراً مختصرة */
+  const lastSc = a => { const x = (a.subs || []).filter(y => y.submitted_at && y.score != null).slice(-1)[0]; return x ? x.score : null };
+  const done = L.filter(a => (a.subs || []).some(x => x.submitted_at)), scs = L.map(lastSc).filter(x => x != null), avg = scs.length ? Math.round(scs.reduce((p, q) => p + q, 0) / scs.length) : null;
+  const missedN = rest.filter(a => asgState(a) === "missed").length;
+  const chipOf = a => { const ls = a.lessons || []; if (ls.length === 1) return ls[0]; const us = [...new Set(ls.map(n => String(n).split(".")[0]))]; return us.length === 1 && ls.length ? "الوحدة " + us[0] : "" };
+  const nameOf = a => String(a.title || "").replace(/\s*[—–-]\s*(الدرس|الوحدة)\s*[\d.]+\s*$/, "").replace(/^اختبار\s+(?=بداية)/, "");
+  const icoOf = a => /بداية الحصة/.test(a.title || "") ? "⚡" : a.kind === "test" ? "📝" : "📌";
+  const shortD = d => { try { return new Date(d).toLocaleDateString("ar-QA-u-nu-latn", { day: "numeric", month: "long" }) } catch (e) { return "" } };
+  const row = a => { const st = asgState(a), sc = lastSc(a), pend = (a.subs || []).some(x => x.pending && x.submitted_at);
+    const badge = st === "missed" ? `<span class="ar-r red">فاتك</span>` : st === "result" && sc != null && !pend ? `<span class="ar-r ${sc >= 80 ? "g" : sc >= 50 ? "y" : "red"}">${sc}%</span>` : pend ? `<span class="ar-r w">⏳ يُصحَّح</span>` : st === "sent" ? `<span class="ar-r b">✓ سلّمته</span>` : `<span class="ar-r w">—</span>`;
+    const act = st === "missed" ? `<button class="ar-a tr" onclick="event.stopPropagation();A.asgPrac('${a.id}')">🔁 تدرّب</button>` : st === "result" ? `<span class="ar-a">النتيجة ‹</span>` : st === "sent" ? `<span class="ar-a">بعد الموعد</span>` : `<span class="ar-a"></span>`;
+    return `<div class="ar-row" onclick="A.asgGo('${a.id}')" role="button" tabindex="0"><span class="ar-d">${shortD(a.due_at)}</span><span class="ar-t">${icoOf(a)} <span class="ar-n">${esc(nameOf(a))}</span>${chipOf(a) ? `<span class="ar-c">${esc(chipOf(a))}</span>` : ""}</span>${badge}${act}</div>` };
+  const tab = ASG.tab || "all", flt = a => tab === "all" || (tab === "t" && a.kind === "test") || (tab === "h" && a.kind !== "test") || (tab === "m" && asgState(a) === "missed");
+  const rs = rest.filter(flt);
+  const box = (c, n, t) => `<div class="ar-s" style="--c:${c}"><b>${n}</b><small>${t}</small></div>`;
+  view().innerHTML = `<div class="ar-sum">${box("#ea580c", now.length, "📝 مطلوب الآن")}${box("#15803d", done.length, "✅ أنجزت")}${box("#4f46e5", avg == null ? "—" : avg + "%", "📊 متوسطك")}${box("#b91c1c", missedN, "❌ فاتك")}</div>
+    ${now.length ? `<h3 class="sec">🔥 المطلوب الآن</h3>${now.map(card).join("")}` : `<div class="ar-none">✓ لا يوجد مطلوب الآن</div>`}
+    ${rest.length ? `<h3 class="sec">📚 السابقة</h3><div class="ar-tabs">${[["all", "الكل"], ["t", "الاختبارات"], ["h", "الواجبات"], ["m", "فاتني"]].map(([k, t]) => `<button class="${tab === k ? "on" : ""}" onclick="A.asgTab('${k}')">${t}</button>`).join("")}</div>
+      <div class="ar-list">${rs.length ? rs.map(row).join("") : `<p class="empty">لا يوجد شيء هنا</p>`}</div>` : ""}`;
 }
 /* اختيار الأسئلة: من الأسئلة المحجوزة لدروس الاختبار، بترتيب ثابت لكل طالب */
 function asgRng(seed) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
