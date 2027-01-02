@@ -2010,13 +2010,13 @@ function renderExamQ(u, id) {
   setBar(UNITS[u].exams.t + " — " + title, XF ? "#/xl/" + XF.l : "#/x/" + u); setLast(isFinal(u) ? UNITS[u].exams.t + ": سؤال " + title : UNITS[u].exams.t + " (" + uname(u) + "): سؤال " + title + " (" + q.y + ")");
   if (q.t === "e") {
     CUR = { kind: "exam", u, id, key: k, steps: pickSteps(q), q };
-    view().innerHTML = `<div class="qlayout"><div class="qside"><div class="card qcard">${examHead(u, q, Q)}</div><div class="card hints" id="hints" hidden></div>${examNums(u, q, Q)}</div><div class="qmain">${BROWSE() ? bLockCard() : solveHtml()}</div></div>`;
+    view().innerHTML = `<div class="qlayout"><div class="qside"><div class="card qcard qcol" style="--qc:${QCOL[Math.max(0, Q.indexOf(q)) % QCOL.length]}">${examHead(u, q, Q)}</div><div class="card hints" id="hints" hidden></div>${examNums(u, q, Q)}</div><div class="qmain">${BROWSE() ? bLockCard() : solveHtml()}</div></div>`;
     if (BROWSE()) { math(view().querySelector(".qside")); return }
     mountSolve(); math(view().querySelector(".qside")); return;
   }
   const a = P.att[k], picked = a && a.p != null && !a.reset && !renderExamQ.retry ? a.p : null; renderExamQ.retry = false;
   const okp = i => i === q.a || (q.alt || []).includes(i), ok = picked != null && okp(picked), nx = Q[Q.indexOf(q) + 1];
-  view().innerHTML = `<div class="card quiz">${examHead(u, q, Q)}
+  view().innerHTML = `<div class="card quiz qcol" style="--qc:${QCOL[Math.max(0, Q.indexOf(q)) % QCOL.length]}">${examHead(u, q, Q)}
     <div class="qopts">${q.o.map((o, i) => { const cls = picked == null ? "" : okp(i) ? "right" : i === picked ? "wrong" : "dim";
       return `<button class="qopt ${cls}" ${picked != null || BROWSE() ? "disabled" : ""} ${BROWSE() ? "" : `onclick="A.xpick(${u},'${id}',${i})"`}><span class="ql">${AR[i]}</span><span class="qv">\\(${o}\\)</span></button>` }).join("")}</div>
     ${picked != null ? `<div class="qfb ${ok ? "ok" : "no"}"><b>${ok ? "✓ إجابة صحيحة، أحسنت!" : "✗ إجابة غير صحيحة — الصحيح هو (" + AR[q.a] + ")"}</b>
@@ -2393,7 +2393,7 @@ function asgDraw() {
   const Z = ASG.cur; if (!Z) return; const N = Z.items.length, q = Z.items[Z.idx], it = q.it;
   if (Z.I) { try { Z.I.destroy && Z.I.destroy() } catch (e) {} Z.I = null }
   const order = it.essay ? [] : asgShuf(it.o.map((_, i) => i), asgRng(B.student.code + "|" + q.qid)), left = Z.items.filter(x => !asgDone(Z, x)).length, h = Z.ess[q.qid] || {};
-  view().innerHTML = `<div class="card quiz"><div class="qtop"><span class="chip">${esc(Z.a.title)}</span>${Z.end ? `<span class="qclock">⏱️ <b id="asgt">${fmtTime(Z.end - asgNow())}</b></span>` : ""}</div>
+  view().innerHTML = `<div class="card quiz qcol" style="--qc:${QCOL[Z.idx % QCOL.length]}"><div class="qtop"><span class="chip">${esc(Z.a.title)}</span>${Z.end ? `<span class="qclock">⏱️ <b id="asgt">${fmtTime(Z.end - asgNow())}</b></span>` : ""}</div>
     <div class="qprog"><b>السؤال ${Z.idx + 1} من ${N}</b><small class="qleft">${left ? "بقي " + left + " دون إجابة" : "✓ أجبت عن كل الأسئلة"}</small></div>
     <div class="qdots">${Z.items.map((x, k) => `<button class="qd ${k === Z.idx ? "cur" : ""} ${asgDone(Z, x) ? "a" : ""} ${x.it.essay ? "e" : ""}" onclick="A.agGo(${k})">${x.it.essay ? "✍️" : k + 1}</button>`).join("")}</div>
     ${it.essay ? `<span class="chip esq">✍️ سؤال مقالي · ${ASG_EP} درجات</span>` : ""}<div class="qtext">${it.q}</div>
@@ -2449,10 +2449,10 @@ async function asgResult(a) {
       <div class="asgscore">${subs.map(x => x.pending ? `<div><b>⏳</b><small>المقالي قيد التصحيح عند الأستاذ — الاختياري: ${x.correct} من ${(x.qids || []).filter(q => !asgIsE(q)).length}</small></div>` : `<div><b>${x.score}%</b><small>${x.correct} من ${x.total}${subs.length > 1 ? " · المحاولة " + x.attempt : ""}${x.late ? " · متأخر" : ""}</small></div>`).join("")}</div></div>
     ${(S.qids || []).map((qid, k) => { const it = asgItem(qid); if (!it) return "";
       if (it.essay) { const h = (S.essay || {})[qid], rv = (S.review || {})[qid], sc = rv ? rv.sc : null, cls = S.pending ? "" : sc === ASG_EP ? "ok" : sc ? "half" : "no";
-        return `<div class="card asgq ${cls}"><div class="qprog"><b>السؤال ${k + 1} ✍️</b><span>${S.pending ? "⏳ قيد التصحيح" : !h ? "— لم تحل" : sc + " من " + ASG_EP}</span></div><div class="qtext">${it.q}</div>
+        return `<div class="card asgq qcol ${cls}" style="--qc:${QCOL[k % QCOL.length]}"><div class="qprog"><b>السؤال ${k + 1} ✍️</b><span>${S.pending ? "⏳ قيد التصحيح" : !h ? "— لم تحل" : sc + " من " + ASG_EP}</span></div><div class="qtext">${it.q}</div>
           ${h ? `<p class="small">حلك${rv && rv.ink ? " وتصحيح الأستاذ بالأحمر" : ""}:</p><div class="board sm asgrv" data-q="${esc(qid)}"></div>` : ""}
           <details ${S.pending || sc === ASG_EP ? "" : "open"}><summary>الحل النموذجي</summary>${(it.s || []).map(t => stepHtml(t)).join("")}</details></div>` } const p = (S.answers || {})[qid], ok = p != null && it.o[p] && it.o[p].ok;
-      return `<div class="card asgq ${ok ? "ok" : "no"}"><div class="qprog"><b>السؤال ${k + 1}</b><span>${ok ? "✓ صحيح" : p == null ? "— لم تجب" : "✗ خطأ"}</span></div><div class="qtext">${it.q}</div>
+      return `<div class="card asgq qcol ${ok ? "ok" : "no"}" style="--qc:${QCOL[k % QCOL.length]}"><div class="qprog"><b>السؤال ${k + 1}</b><span>${ok ? "✓ صحيح" : p == null ? "— لم تجب" : "✗ خطأ"}</span></div><div class="qtext">${it.q}</div>
         <div class="qopts">${it.o.map((o, oi) => `<div class="qopt ${o.ok ? "right" : oi === p ? "wrong" : "dim"}"><span class="qv">\\(${o.t}\\)</span>${oi === p ? " ← إجابتك" : ""}</div>`).join("")}</div>
         <details ${ok ? "" : "open"}><summary>الحل</summary>${ibpBoth(it)}</details></div>` }).join("")}
     <div class="pp-act"><a class="btn lg" href="#/as">‹ اختباراتي وواجباتي</a></div>`;
