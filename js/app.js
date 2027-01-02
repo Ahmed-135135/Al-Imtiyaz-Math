@@ -2080,7 +2080,7 @@ function ltMake(n, nm, ne) {
     date: new Date().toLocaleDateString("ar-QA-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) };
 }
 /* «اختبر نفسك»: وضعان للدرس نفسه — تدريب (الحل بعد كل سؤال) أو اختبار (درجة في النهاية) */
-const modeSw = (n, on) => `<div class="mdsw"><span class="mdl">الوضع:</span><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار</button></div>`;
+const modeSw = (n, on) => `<div class="mdsw"><span class="mdl">الوضع:</span><button class="mr ${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}'">🎲 وضع التدريب</button><button class="mt ${on === "t" ? "on" : ""}" onclick="location.hash='#/lt/${n}'">📝 وضع الاختبار</button></div>`;
 /* المرحلة: وضع التدريب (مراجعة كتابية) أو وضع الاختبار (اختيار من متعدد) */
 const stageSw = (n, si, on) => lessonOf(n).mcq ? `<div class="mdsw"><span class="mdl">الوضع:</span><button class="${on === "r" ? "on" : ""}" onclick="location.hash='#/r/${n}/${si}'">🎲 وضع التدريب</button><button class="${on === "t" ? "on" : ""}" onclick="location.hash='#/q/${n}/s/${si}'">📝 وضع الاختبار</button></div>` : "";
 function ltPicker(n) {
@@ -2119,10 +2119,10 @@ function renderLT(n) {
       <div class="pp-act"><button class="btn" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn" onclick="A.ltBack()">✏️ غيّر عدد الأسئلة</button></div></div>`;
     return;
   }
-  const tbar = LT.mode === "result" ? "" : `<div class="card ltbar" style="--uc:${col}">
+  const tbar = LT.mode === "result" ? "" : `<div class="card ltbar" style="--uc:${col}"><span class="ltbl">عدد الأسئلة</span>
       <div class="ltc"><span>☑️ اختياري</span><button onclick="A.ltN('nm',-1)" ${LT.nm <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.nm}</b><button onclick="A.ltN('nm',1)" ${LT.nm >= M.length ? "disabled" : ""}>+</button></div>
       <div class="ltc"><span>✍️ مقالي</span><button onclick="A.ltN('ne',-1)" ${LT.ne <= 0 || LT.nm + LT.ne <= 1 ? "disabled" : ""}>−</button><b>${LT.ne}</b><button onclick="A.ltN('ne',1)" ${LT.ne >= E.length ? "disabled" : ""}>+</button></div>
-      <span class="tsp"></span><button class="btn sm" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm" onclick="A.ltPrint(0)">🖨️ اطبع</button><button class="btn sm" onclick="A.ltPrint(1)">🔑 نموذج الإجابة</button>
+      <span class="tsp"></span><button class="btn sm ltb-new" onclick="A.ltGo()">🎲 أسئلة أخرى</button><button class="btn sm ltb-pr" onclick="A.ltPrint(0)">🖨️ اطبع</button>
       ${rec ? `<small class="ltrec2">آخر نتيجة ${rec.last}% · أفضل ${rec.best}%</small>` : ""}</div>`;
   ltView({ top: (isL ? modeSw(n, "t") : "") + (LT.mode === "result" || isL ? "" : ltPicker(n)) + tbar, col, title: `${isL ? "اختبار الدرس " + n : "اختبار: " + SC.title} — نموذج ${T.no}`, back: isL ? `#/l/${n}/ideas` : SC.kind === "u" ? `#/u/${SC.u}` : "#/st", backT: "‹ رجوع" });
 }
@@ -2142,16 +2142,17 @@ function renderTX() {
   ltView({ top, col: "#6d28d9", title: LT.ext.title + " — نموذج " + LT.T.no, back: LT.ext.back, backT: "‹ رجوع" });
 }
 const fmtH = x => { const w = Math.floor(x), h = x - w >= .5; return h ? (w ? w + "½" : "½") : String(w) };
+const QCOL = ["#2563eb", "#0d9488", "#7c3aed", "#db2777", "#d97706"]; /* v326: لون مختلف لكل سؤال بالتناوب */
 function ltView(o) {
   const T = LT.T, N = T.m.length + T.e.length, done = LT.mode === "result", sc = ltScore(); LT.ink = LT.ink || {};
   let k = 0;
   const mH = T.m.map((q, j) => { const p = LT.pick[j], ok = p === q.a || (q.alt || []).includes(p);
-    return `<div class="card ltq ${done ? (ok ? "ok" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">☑️ اختياري${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : p == null ? "— 0" : "✖ 0"}</b>` : ""}</div>
+    return `<div class="card ltq mc ${done ? (ok ? "ok" : "no") : p != null ? "ans" : ""}" style="--qc:${QCOL[j % QCOL.length]}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small ltty">☑️ اختياري${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${ok ? "✔ 1" : p == null ? "— 0" : "✖ 0"}</b>` : ""}</div>
       <div class="qtext">${window.IMZ_VEC && IMZ_VEC.test ? IMZ_VEC.test(q.q, done) : q.q}</div><div class="qopts">${q.o.map((x, i) => { let c = ""; if (done) c = i === q.a ? "right" : i === p ? "wrong" : "dim"; else if (i === p) c = "sel";
         return `<button class="qopt ${c}" ${done ? "disabled" : ""} onclick="A.ltPick(${j},${i})"><span class="ql">${AR[i]}</span><span class="qv">\\(${x}\\)</span></button>` }).join("")}</div>
       ${done ? `<details ${ok ? "" : "open"}><summary>عرض الحل</summary>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</details>` : ""}</div>` }).join("");
   const eH = T.e.map((q, j) => { const v = LT.self[j], has = LT.ink[j] && LT.ink[j].s && LT.ink[j].s.length;
-    return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small">✍️ مقالي${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${v == null ? "⏳ قيّمه" : v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
+    return `<div class="card ltq es ${done && v != null ? (v === 1 ? "ok" : v ? "mid" : "no") : ""}" style="--qc:${QCOL[(T.m.length + j) % QCOL.length]}"><div class="ltqh"><span class="ltqn">${++k}</span><span class="small ltty">✍️ مقالي${done && q.tag ? " · " + esc(q.tag) : ""}</span>${done ? `<b class="ltm">${v == null ? "⏳ قيّمه" : v === 1 ? "✔ 1" : v ? "⚠ ½" : "✖ 0"}</b>` : ""}</div>
       <div class="qtext">${window.IMZ_VEC && IMZ_VEC.test ? IMZ_VEC.test(q.q, done) : q.q}</div>
       ${done ? `${has ? `<div class="ltmine"><b>حلّك</b><div class="ltipv" data-j="${j}"></div></div>` : ""}<div class="ltsol"><b>الحل النموذجي — قارنه بحلّك</b>${ibpBoth({ s: q.s || [], law: q.law, mk: q.mk })}</div>
         <div class="ltself"><span>قيّم حلّك:</span><button class="${v === 1 ? "on" : ""}" onclick="A.ltSelf(${j},1)">✔ صحيح</button><button class="${v === .5 ? "on" : ""}" onclick="A.ltSelf(${j},.5)">⚠ صحيح جزئياً</button><button class="${v === 0 ? "on" : ""}" onclick="A.ltSelf(${j},0)">✖ خطأ</button></div>`
@@ -2162,10 +2163,11 @@ function ltView(o) {
       ${T.m.length ? `<div><small>نتيجة الاختياري</small><b>${mGot} / ${T.m.length}</b></div>` : ""}
       ${T.e.length ? `<div><small>المقالي</small><b>${eLeft ? `⏳ قيّم ${eLeft}` : fmtH(T.e.reduce((a, q, j) => a + (LT.self[j] || 0), 0)) + " / " + T.e.length}</b></div>` : ""}
       <div class="ltfin"><small>الدرجة النهائية</small><b>${eLeft ? "تظهر بعد تقييم المقالي" : `${fmtH(sc.got)} / ${N} · ${sc.pct}%`}</b></div></div>`;
-  view().innerHTML = o.top + `<div class="card lthead" style="--uc:${o.col}"><b>${esc(o.title)}</b>${done ? "" : `<span class="small">${left ? "بقي " + left + " اختياري دون إجابة" : T.m.length ? "✓ أجبت عن كل الاختياري" : ""}</span>`}</div>
+  const ansN = T.m.length - left;
+  view().innerHTML = o.top + `<div class="card lthead" style="--uc:${o.col}"><small class="ltttl">${esc(o.title)}</small>${done ? "" : `<div class="ltprog"><b>أجبت ${ansN} من ${T.m.length} اختياري${T.e.length ? ` · ${T.e.length} مقالي` : ""}</b><span class="ltpb"><i style="width:${T.m.length ? Math.round(100 * ansN / T.m.length) : 100}%"></i></span></div>`}</div>
     ${res}${mH}${eH}
     <div class="pp-act">${done ? `<button class="btn primary lg" onclick="A.ltGo()">🎲 اختبار جديد</button><button class="btn lg" onclick="A.ltPrint(1)">🔑 اطبع نموذج الإجابة</button><button class="btn lg" onclick="location.hash='${o.back}'">${o.backT}</button>`
-      : `<button class="btn primary lg" onclick="A.ltFinish()">✓ أنهيت — صحّح</button>`}</div>`;
+      : `<button class="btn primary lg ltfinb" onclick="A.ltFinish()">✅ سلّم واعرض النتيجة</button>`}</div>`;
   math(view());
   if (window.Ink) {
     view().querySelectorAll(".ltipad").forEach(el => { const j = +el.dataset.j, d = LT.ink[j], w = el.clientWidth || 600, u = px => Math.round(px * 1000 / w);
@@ -2564,6 +2566,7 @@ function markLocks() {
 new MutationObserver(() => { clearTimeout(markLocks._t); markLocks._t = setTimeout(markLocks, 30) }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
 function render() {
   PREV_ROUTE = CUR_ROUTE; CUR_ROUTE = location.hash;
+  document.body.dataset.md = /^#\/lt\//.test(location.hash) ? "t" : /^#\/r\//.test(location.hash) ? "r" : /^#\/tx/.test(location.hash) ? "t" : ""; /* v325: لون الصفحة يتبع الوضع */
   const QRX = /^#\/((t|r|b|m|tx)\/|x\/\d+\/\w|mz\/[\d.]+\/\d)/, isQ = QRX.test(location.hash), wasQ = QRX.test(PREV_ROUTE);
   if (!/^#\/q\//.test(location.hash)) { clearInterval(qzTimer); QZ = null }
   if (!/^#\/(t|b|m|x|w)\//.test(location.hash + "/")) W = null;
